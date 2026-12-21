@@ -755,7 +755,7 @@ const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR"
 let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected on a first visit
 try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{} // later visits: the last country used
 
-// The services in the tabbed block (rows 5 to 7).
+// The services in the tabbed block (rows 5 to 8).
 const TAB_SERVICES = HOME_SERVICES;
 let homeService = TAB_SERVICES[0][0];
 try{ const t = localStorage.getItem("svctab"); if(TAB_SERVICES.some(([n]) => n === t)) homeService = t; }catch{}
@@ -778,12 +778,15 @@ const ROWS = () => {
       "&first_air_date.gte=" + isoDay(new Date(now - 730 * 864e5)) + "&first_air_date.lte=" + isoDay(now), "tv"],
     ["Popular TV from " + countryName(homeRegion), "flag",
       base + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion, "tv"],
-    // Rows 5 to 7: the chosen service, movies and TV shows mixed.
+    // Rows 5 to 8: the chosen service, movies and TV shows mixed.
     ...(() => {
       const id = TAB_SERVICES.find(([n]) => n === homeService)[1];
       const q = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(id);
       const yearAgo = isoDay(new Date(now - 365 * 864e5)), today = isoDay(now);
       return [
+        ["Popular on " + homeService, "none", {sort:"popularity",
+          movie:q + "&sort_by=popularity.desc",
+          tv:q + "&sort_by=popularity.desc"}, "mix"],
         ["New on " + homeService, "new", {sort:"popularity",
           movie:q + "&sort_by=popularity.desc&primary_release_date.gte=" + yearAgo + "&primary_release_date.lte=" + today,
           tv:q + "&sort_by=popularity.desc&first_air_date.gte=" + yearAgo + "&first_air_date.lte=" + today}, "mix"],
@@ -795,7 +798,6 @@ const ROWS = () => {
           tv:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion}, "mix"],
       ];
     })(),
-    ...HOME_SERVICES.map(([name, id]) => ["Popular on " + name, id, base + "&with_watch_providers=" + id]),
   ];
 };
 
@@ -904,7 +906,7 @@ function buildHome(){
   });
 }
 
-// Netflix / Prime Video / Disney+ switch above rows 5 to 7.
+// Service switch above rows 5 to 8.
 const tabEls = {};
 function buildServiceTabs(){
   const bar = el("div", "chips svctabs");
