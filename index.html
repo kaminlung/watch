@@ -124,7 +124,7 @@ details.others[open]>summary{margin-bottom:12px}
 .car.loading{opacity:.35}
 .card{position:relative;flex:none;width:clamp(84px,calc((100dvh - 440px)/3),120px);padding:0;min-height:0;background:none;color:var(--fg);text-align:left;font-weight:400;scroll-snap-align:start;border-radius:8px}
 .card img,.card i{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:var(--line)}
-.rate{position:absolute;top:7px;left:7px;padding:1px 7px;border-radius:8px;background:var(--acc);color:#1a1203;font-style:normal;font-size:.75rem;font-weight:700}
+.rate{position:absolute;top:7px;left:7px;padding:2px 8px 2px 7px;border-radius:99px;background:rgba(12,11,10,.45);border:1px solid rgba(246,220,155,.35);color:#f6dc9b;font-style:normal;font-size:.75rem;font-weight:600;line-height:1.3;-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .card span{display:block;margin-top:4px;font-size:.8rem;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .card.sk{pointer-events:none}
 .card.sk i{animation:pulse 1.2s ease-in-out infinite}
@@ -657,7 +657,7 @@ function fillRow(car, query){
       const m = {id:x.id, title:x.title, year:(x.release_date || "").slice(0, 4), poster:POSTER + x.poster_path};
       const b = el("button", "card");
       b.append(Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}), el("span", null, m.title));
-      if(x.vote_count > 0) b.append(el("em", "rate", x.vote_average.toFixed(1)));
+      if(x.vote_count > 0) b.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
       b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
       b.onclick = () => openMovie(m);
       return b;
