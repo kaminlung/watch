@@ -620,9 +620,10 @@ function shareButton(m){
   const label = el("span", null, "Share"), b = el("button", "pill");
   b.type = "button"; b.append(svg, label);
   b.onclick = async () => {
-    const url = shareUrl(m), title = m.title + (m.year ? " (" + m.year + ")" : "");
+    const url = shareUrl(m);
     try{
-      if(navigator.share){ await navigator.share({title:title + " – where to watch", text:"Where to watch " + title, url}); return; }
+      // Only the link is shared (no title or text), so "Copy" in the share sheet copies exactly the URL.
+      if(navigator.share){ await navigator.share({url}); return; }
     }catch(err){ if(err.name === "AbortError") return; } // closed the share sheet: nothing to do
     try{ await navigator.clipboard.writeText(url); }
     catch{ const t = Object.assign(document.createElement("textarea"), {value:url}); document.body.append(t); t.select(); try{ document.execCommand("copy"); }catch{} t.remove(); }
