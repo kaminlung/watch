@@ -135,7 +135,13 @@ details.others[open]>summary{margin-bottom:12px}
 .stickybar{position:sticky;top:0;z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
 .stickybar.stuck{background:rgba(9,9,11,.72);border-bottom-color:var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
-.stickybar.fstick{top:var(--bar1,62px);z-index:19} /* the filter bar sticks right under the country row, while the grid is on screen */
+.stickybar.fstick{top:var(--bar1,62px);z-index:19;transition:top .25s cubic-bezier(.2,.7,.2,1),background-color .2s,border-color .2s}
+/* The filter bar first sticks under the country row; once stuck it slides to the very top, takes over (the country row fades out) and gets its own country chip. */
+.stickybar.fstick.stuck{top:0}
+.home.merged .stickybar:not(.fstick){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
+.fstick .cc-chip{display:none}
+.fstick.stuck .cc-chip{display:inline-flex;align-items:center;animation:fadein .25s ease-out}
+@keyframes fadein{from{opacity:0}}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
@@ -901,14 +907,13 @@ function updateChipFade(box = chipsBox){
 
 // A bar gets its frosted background once it is stuck: when the 1px marker that sits above it has scrolled past `offset`.
 const stickyBars = [];
-let stickyWait = false;
-function updateSticky(){ for(const [mark, bar, offset] of stickyBars) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset()); }
+function updateSticky(){
+  for(const [mark, bar, offset] of stickyBars) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
+  const f = document.querySelector(".fstick");
+  if(f) $("home").classList.toggle("merged", f.classList.contains("stuck")); // the filter bar has taken over from the country row
+}
 function watchSticky(mark, bar, offset){ stickyBars.push([mark, bar, offset]); updateSticky(); }
-addEventListener("scroll", () => {
-  if(stickyWait) return;
-  stickyWait = true;
-  requestAnimationFrame(() => { stickyWait = false; updateSticky(); });
-}, {passive:true});
+addEventListener("scroll", updateSticky, {passive:true}); // scroll events come at most once per frame; two small measurements each
 
 // Built once. Changing country only updates the chips' look and the rows' content.
 function buildHome(){
@@ -1208,6 +1213,7 @@ function renderBar(){
   set(chipEl.platform, withMore([...browse.platforms], "Platform"), browse.platforms.size > 0);
   set(chipEl.type, labelOf(TYPES, browse.type), browse.type !== "all");
   set(chipEl.genre, withMore(GENRES.map(g => g[0]).filter(g => browse.genres.has(g)), "Genre"), browse.genres.size > 0);
+  set(chipEl.country, flag(homeRegion) + " " + countryName(homeRegion), false);
   set(chipEl.made, "Made in " + countryName(homeRegion), browse.madeIn);
   chipEl.made.setAttribute("aria-pressed", String(browse.madeIn));
 }
@@ -1290,6 +1296,7 @@ function buildBrowse(){
   const chip = (key, cls, onclick) => { const b = el("button", "chipb" + cls); b.type = "button"; b.onclick = onclick; chipEl[key] = b; bar.append(b); return b; };
   chip("filters", "", openFilters);
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
+  chip("country", " dd cc-chip", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
   chip("platform", " dd", e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
