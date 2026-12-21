@@ -542,7 +542,8 @@ const ALL_IDS = HOME_SERVICES.map(s => s[1]).join("|");
 const TOP_COUNTRIES = ["NL","HK","JP","US","KR","TH"]; // shown first, in this order, then a divider
 const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR","MX","ES","IT","SE","SG","TW"]
   .sort((a, b) => countryName(a).localeCompare(countryName(b)))];
-let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected every time the site opens
+let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected on a first visit
+try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{} // later visits: the last country used
 
 const isoDay = d => d.toISOString().slice(0, 10);
 const ROWS = () => {
@@ -611,7 +612,7 @@ function renderHome(){
     if(i === TOP_COUNTRIES.indexOf("US") + 1 || i === TOP_COUNTRIES.length) chips.append(el("span", "sep"));
     const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
     b.setAttribute("aria-pressed", String(cc === homeRegion));
-    b.onclick = () => { homeRegion = cc; renderHome(); };
+    b.onclick = () => { homeRegion = cc; try{ localStorage.setItem("region", cc); }catch{} renderHome(); };
     if(cc === homeRegion) selectedChip = b;
     chips.append(b);
   });
