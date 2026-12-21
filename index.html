@@ -200,7 +200,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
 .tile span{text-align:center;line-height:1.2}
 .tile b{margin-top:auto;font-size:.95rem}
-.tile.none{opacity:.5}
+.tile.none{opacity:.5;cursor:default}
 .tile.none .ico{filter:grayscale(1)}
 .tile[aria-pressed="true"]{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(224,180,90,.25)}
 .panel .svch{margin-bottom:6px}
@@ -616,6 +616,7 @@ function renderDetails(movie, data, info){
       const tiles = el("div", "tiles");
       mainNames.forEach(name => {
         const t = el("button", "tile" + (total(name) ? "" : " none"));
+        t.disabled = !total(name); // nothing to show, so it can't be opened
         t.setAttribute("aria-pressed", String(name === selected));
         t.append(logoFor(name), el("span", null, name), el("b", null, total(name) ? String(total(name)) : "–"));
         t.onclick = () => { // only the panel below changes; the tiles stay as they are
