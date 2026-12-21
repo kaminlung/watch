@@ -89,6 +89,8 @@ form button{z-index:2;position:absolute;right:6px;top:50%;transform:translateY(-
 .about{margin:0 0 16px;font-size:.875rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
+.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;cursor:pointer}
+.about .desc.open{-webkit-line-clamp:unset;display:block}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
 .about a:hover{color:var(--acc)}
 .ratings{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:.9rem;color:var(--mut)}
@@ -143,13 +145,14 @@ body:has(dialog[open]){overflow:hidden}
 dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
   /* the movie still (set from JS as --bd) sits under a dark fade so the glass panels stay readable */
   background:radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%),var(--bd,none) center top/cover no-repeat,radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
-  box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
+  box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+dialog[open]{display:flex;flex-direction:column}
 dialog:focus{outline:none}
 dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.top{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
+.top{position:relative;flex:none;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
 .handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
 .x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
-#detail{padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#detail{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
 .poster{box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--line)}
 /* soft entrance: details fade up one after another */
@@ -185,7 +188,8 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .1s;font-weight:400;font-size:.75rem}
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
-.tile b{font-size:.95rem}
+.tile span{text-align:center;line-height:1.2}
+.tile b{margin-top:auto;font-size:.95rem}
 .tile.none{opacity:.5}
 .tile.none .ico{filter:grayscale(1)}
 .tile[aria-pressed="true"]{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(224,180,90,.25)}
@@ -380,7 +384,7 @@ function openSheet(m){
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
-  sheet.scrollTop = 0;
+  $("detail").scrollTop = 0;
   sheet.style.removeProperty("--bd"); // the previous movie's still goes away while the new one loads
   showMovie(m);
 }
@@ -396,45 +400,50 @@ $("closeSheet").onclick = () => sheet.close();
 sheet.addEventListener("click", e => { if(e.target === sheet) sheet.close(); }); // tap on the dimmed area
 
 // Drag the drawer down to close.
-// Touch: a drag that starts in the top part of the drawer (or any downward drag while the content is
-// scrolled to the top) moves the drawer. Everything else scrolls the content as usual.
+// The handle and ✕ stay fixed at the top; only #detail scrolls. Touch: a downward drag that starts in the
+// upper part of the drawer (or any downward drag while the content is at its top) moves the drawer.
+// The drawer closes only when it is dragged down until its top is in the bottom 20% of the screen.
 {
   const ZONE = 150; // px from the top of the drawer that count as "upper part"
-  let startY = null, mode = null, inZone = false;
+  const detail = $("detail");
+  let startY = null, mode = null, inZone = false, outside = false, lastDy = 0;
   const setY = dy => { sheet.style.transform = "translateY(" + Math.max(0, dy) + "px)"; };
-  const finish = dy => {
+  const pastLine = () => sheet.getBoundingClientRect().top > innerHeight * 0.8;
+  const settle = () => { // after a drag: close if far enough down, otherwise spring back
     sheet.style.transition = "";
-    if(mode === "drag" && dy > 100) sheet.close(); else sheet.style.transform = "";
-    startY = null; mode = null;
+    if(pastLine()){
+      sheet.style.transform = "translateY(" + innerHeight + "px)";
+      setTimeout(() => sheet.close(), 220);
+    }else sheet.style.transform = "";
   };
-  let lastDy = 0;
   sheet.addEventListener("touchstart", e => {
-    if(e.touches.length !== 1 || e.target.closest(".x")) { startY = null; return; }
-    startY = e.touches[0].clientY; lastDy = 0; mode = null;
-    inZone = startY - sheet.getBoundingClientRect().top < ZONE;
+    startY = null; mode = null;
+    if(e.touches.length !== 1 || e.target.closest(".x")) return;
+    const r = sheet.getBoundingClientRect(), t = e.touches[0];
+    startY = t.clientY; lastDy = 0;
+    outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
+    inZone = startY - r.top < ZONE;
   }, {passive:true});
   sheet.addEventListener("touchmove", e => {
     if(startY == null) return;
+    if(outside){ e.preventDefault(); return; } // never scroll the page behind
     const dy = e.touches[0].clientY - startY; lastDy = dy;
-    if(mode == null && Math.abs(dy) > 6) {
-      mode = (dy > 0 && (inZone || sheet.scrollTop <= 0)) ? "drag" : "scroll";
+    if(mode == null && Math.abs(dy) > 4){
+      mode = (dy > 0 && (inZone || detail.scrollTop <= 0)) ? "drag" : "scroll";
       if(mode === "drag") sheet.style.transition = "none";
     }
-    if(mode === "drag") { e.preventDefault(); setY(dy); }
+    if(mode === "drag"){ e.preventDefault(); setY(dy); }
+    else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // short drawer: nothing to scroll
   }, {passive:false});
-  sheet.addEventListener("touchend", () => { if(startY != null) finish(lastDy); });
-  sheet.addEventListener("touchcancel", () => { if(startY != null) finish(0); });
+  const end = () => { if(startY == null) return; const was = mode; startY = null; mode = null; if(was === "drag") settle(); };
+  sheet.addEventListener("touchend", end);
+  sheet.addEventListener("touchcancel", end);
 
   // Mouse: drag the handle.
   const grab = $("grab"); let mStart = null;
   grab.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.target.closest(".x")) return; mStart = e.clientY; grab.setPointerCapture(e.pointerId); sheet.style.transition = "none"; });
   grab.addEventListener("pointermove", e => { if(mStart != null) setY(e.clientY - mStart); });
-  const mEnd = e => {
-    if(mStart == null) return;
-    const dy = e.clientY - mStart; mStart = null;
-    sheet.style.transition = "";
-    if(dy > 100) sheet.close(); else sheet.style.transform = "";
-  };
+  const mEnd = () => { if(mStart == null) return; mStart = null; settle(); };
   grab.addEventListener("pointerup", mEnd);
   grab.addEventListener("pointercancel", mEnd);
 }
@@ -482,9 +491,23 @@ function renderDetails(movie, data, info){
 
   let selected = null; // the service whose countries are showing
   const results = el("div");
+  // Swap the content and glide the height from the old size to the new one, so nothing below jumps.
+  const swap = nodes => {
+    const old = results.offsetHeight;
+    results.replaceChildren(...nodes);
+    if(!old || matchMedia("(prefers-reduced-motion:reduce)").matches || !results.animate) return;
+    const now = results.offsetHeight;
+    nodes.forEach(n => n.animate && n.animate([{opacity:.3}, {opacity:1}], {duration:220, easing:"ease-out"}));
+    if(now === old) return;
+    // Extra padding (cancelled by negative margin) keeps the selected tile's glow from being clipped.
+    const PAD = 24;
+    Object.assign(results.style, {overflow:"hidden", padding:PAD + "px", margin:"-" + PAD + "px", pointerEvents:"none"});
+    const anim = results.animate([{height:(old + 2 * PAD) + "px"}, {height:(now + 2 * PAD) + "px"}], {duration:260, easing:"cubic-bezier(.2,.7,.2,1)"});
+    anim.onfinish = anim.oncancel = () => results.removeAttribute("style");
+  };
   const draw = () => {
     const shown = options.filter(o => (!langSelect.value || o.subs.includes(langSelect.value)) && (!typeSelect.value || o.type === typeSelect.value));
-    if(!shown.length){ results.replaceChildren(el("p", "note", "No streaming options match these filters.")); return; }
+    if(!shown.length){ swap([el("p", "note", "No streaming options match these filters.")]); return; }
 
     // Group by service, skipping duplicates of the same country and type.
     const groups = {}, seen = new Set();
@@ -597,7 +620,7 @@ function renderDetails(movie, data, info){
       details.append(el("summary", null, "Other services (" + other.length + ")"), ...other.map(card));
       out.push(details);
     }
-    results.replaceChildren(...out);
+    swap(out);
   };
   langSelect.onchange = typeSelect.onchange = draw;
 
@@ -623,7 +646,11 @@ function renderDetails(movie, data, info){
   const about = (() => {
     if(!info) return null;
     const box = el("div", "about");
-    if(info.overview) box.append(el("p", null, info.overview));
+    if(info.overview){
+      const d = el("p", "desc", info.overview);
+      d.onclick = () => d.classList.toggle("open"); // tap to read the rest
+      box.append(d);
+    }
     const credits = info.credits || {};
     const directors = movie.kind === "tv" ? (info.created_by || []).slice(0, 2) : (credits.crew || []).filter(c => c.job === "Director").slice(0, 2);
     const cast = (credits.cast || []).slice(0, 5);
