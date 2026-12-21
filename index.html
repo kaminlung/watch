@@ -78,8 +78,6 @@ details.others[open]>summary{margin-bottom:12px}
 .sec .ico{flex:none;width:24px;height:24px;border-radius:6px;object-fit:cover;background:var(--line)}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:3px;background:var(--chip);color:var(--acc)}
-.home .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px}
-.home .bar .note{margin:0}
 .home .chiplabel{margin:26px 0 8px}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:2px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
@@ -544,8 +542,7 @@ const ALL_IDS = HOME_SERVICES.map(s => s[1]).join("|");
 const TOP_COUNTRIES = ["NL","HK","JP","US","KR","TH"]; // shown first, in this order, then a divider
 const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR","MX","ES","IT","SE","SG","TW"]
   .sort((a, b) => countryName(a).localeCompare(countryName(b)))];
-let homeRegion = "US";
-try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{}
+let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected every time the site opens
 
 const isoDay = d => d.toISOString().slice(0, 10);
 const ROWS = () => {
@@ -607,31 +604,21 @@ function sparkleIcon(){
 function renderHome(){
   const home = $("home");
   if(rowWatcher) rowWatcher.disconnect();
-  const sel = el("select");
-  sel.setAttribute("aria-label", "Country");
-  HOME_COUNTRIES.forEach((cc, i) => {
-    if(i === TOP_COUNTRIES.length){ const d = new Option("──────────", ""); d.disabled = true; sel.append(d); }
-    sel.append(new Option(flag(cc) + " " + countryName(cc), cc));
-  });
-  sel.value = homeRegion;
-  sel.onchange = () => { homeRegion = sel.value; try{ localStorage.setItem("region", homeRegion); }catch{} renderHome(); };
-  const bar = el("div", "bar");
-  bar.append(el("p", "note", "Streaming now in"), sel);
-  home.replaceChildren(bar);
+  // Country picker: a row of chips you swipe sideways. Dividers after United States and after the main six.
+  const chips = el("div", "chips");
   let selectedChip = null;
-  if(new URLSearchParams(location.search).get("picker") === "chips"){
-    // Preview: the country picker as a row of chips you swipe sideways.
-    const chips = el("div", "chips");
-    HOME_COUNTRIES.forEach((cc, i) => {
-      if(i === TOP_COUNTRIES.indexOf("US") + 1 || i === TOP_COUNTRIES.length) chips.append(el("span", "sep")); // after United States, and after the main six
-      const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
-      b.setAttribute("aria-pressed", String(cc === homeRegion));
-      b.onclick = () => { homeRegion = cc; try{ localStorage.setItem("region", cc); }catch{} renderHome(); };
-      if(cc === homeRegion) selectedChip = b;
-      chips.append(b);
-    });
-    home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chips);
-    if(selectedChip) selectedChip.scrollIntoView({inline:"center", block:"nearest"});
+  HOME_COUNTRIES.forEach((cc, i) => {
+    if(i === TOP_COUNTRIES.indexOf("US") + 1 || i === TOP_COUNTRIES.length) chips.append(el("span", "sep"));
+    const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
+    b.setAttribute("aria-pressed", String(cc === homeRegion));
+    b.onclick = () => { homeRegion = cc; renderHome(); };
+    if(cc === homeRegion) selectedChip = b;
+    chips.append(b);
+  });
+  home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chips);
+  if(selectedChip){ // centre the chosen chip, sideways only (never moves the page up or down)
+    const c = chips.getBoundingClientRect(), r = selectedChip.getBoundingClientRect();
+    chips.scrollLeft += r.left - c.left - (c.width - r.width) / 2;
   }
   for(const [title, iconKey, query] of ROWS()){
     const car = el("div", "car");
