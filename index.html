@@ -177,7 +177,6 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 #detail .about,#detail .head h2,#detail .note,#detail .ratings{text-shadow:0 1px 14px rgba(0,0,0,.8)}
 #detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
-@media(max-width:699px){dialog{height:92dvh;min-height:0}}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
@@ -415,18 +414,11 @@ function renderMatches(movies){
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
-// On phones the drawer has two resting heights: collapsed (62% of the screen) and full (92%).
-// Dragging it up pulls it to full, and only then does the content scroll. Dragging down goes back, then closes.
-const FULL = 0.92, COLLAPSED = 0.62;
-const collapsedOffset = () => matchMedia("(max-width:699px)").matches ? Math.round(innerHeight * (FULL - COLLAPSED)) : 0;
-let sheetY = 0; // how far the drawer is pushed down from full height, in px
+let sheetY = 0; // how far the drawer is dragged down, in px
 const moveSheet = y => { sheetY = Math.max(0, y); sheet.style.transform = "translateY(" + sheetY + "px)"; };
 function openSheet(m){
   if(!sheet.open){
-    sheet.style.transition = "none";
-    moveSheet(collapsedOffset()); // starts collapsed; the "rise" animation slides it in
     sheet.showModal();
-    requestAnimationFrame(() => { sheet.style.transition = ""; });
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
@@ -458,19 +450,18 @@ sheet.addEventListener("click", e => { if(e.target === sheet) closeSheet(); }); 
 sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); // Esc key
 
 // Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only #detail scrolls.
-// A drag moves the drawer between its resting heights; once it is at full height, dragging further up scrolls the content.
-// From the top of the content (or from the upper part of the drawer), dragging down lowers the drawer, then closes it.
-// A quick flick moves it one step. Otherwise it settles on the nearest step, or closes after being pushed 20% past collapsed.
+// A downward drag that starts in the upper part of the drawer (or any downward drag while the content is at its top)
+// moves the drawer. It closes after being dragged down 20% of its height, or on a quick flick down; otherwise it springs back.
 {
   const ZONE = 150, CLOSE_SHARE = 0.2;
   const detail = $("detail");
-  let startY = null, mode = null, inZone = false, outside = false, y0 = 0, scroll0 = 0, lastY = 0, lastT = 0, speed = 0; // speed: px/ms, down is positive
+  let startY = null, mode = null, inZone = false, outside = false, scroll0 = 0, lastY = 0, lastT = 0, speed = 0; // speed: px/ms, down is positive
   sheet.addEventListener("touchstart", e => {
     startY = null; mode = null;
     if(closing || e.touches.length !== 1 || e.target.closest(".x")) return;
     const r = sheet.getBoundingClientRect(), t = e.touches[0];
     startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0;
-    y0 = sheetY; scroll0 = detail.scrollTop;
+    scroll0 = detail.scrollTop;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
     inZone = startY - r.top < ZONE;
   }, {passive:true});
@@ -480,34 +471,23 @@ sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); //
     const y = e.touches[0].clientY, dy = y - startY;
     if(e.timeStamp > lastT){ speed = 0.6 * (y - lastY) / (e.timeStamp - lastT) + 0.4 * speed; lastY = y; lastT = e.timeStamp; }
     if(mode == null && Math.abs(dy) > 4){
-      const lowered = sheetY > 0;
-      mode = lowered || (dy > 0 && (inZone || scroll0 <= 0)) ? "drag" : "scroll";
+      mode = dy > 0 && (inZone || scroll0 <= 0) ? "drag" : "scroll";
       if(mode === "drag") sheet.style.transition = "none";
     }
-    if(mode === "drag"){
-      e.preventDefault();
-      const target = y0 + dy;
-      moveSheet(target);
-      if(target < 0) detail.scrollTop = scroll0 - target; // already at full height: the rest scrolls the content
-    }else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // nothing to scroll
+    if(mode === "drag"){ e.preventDefault(); moveSheet(dy); }
+    else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // nothing to scroll
   }, {passive:false});
   const finish = (e, allowClose) => {
     if(startY == null) return;
     const was = mode; startY = null; mode = null;
     if(was !== "drag") return;
-    const low = collapsedOffset(), moving = e.timeStamp - lastT < 150;
-    let to; // 0 = full, low = collapsed, null = close
-    if(allowClose && moving && speed > 0.25) to = y0 < low - 1 ? low : null;        // quick flick down
-    else if(allowClose && moving && speed < -0.25) to = 0;                          // quick flick up
-    else if(sheetY < low / 2) to = 0;
-    else if(!allowClose || sheetY <= low + (sheet.offsetHeight - low) * CLOSE_SHARE) to = low;
-    else to = null;
+    const flick = speed > 0.25 && e.timeStamp - lastT < 150; // a quick swipe down, still moving when the finger lifts
     sheet.style.transition = "";
-    if(to == null) closeSheet(); else moveSheet(to); // closing slides the rest of the way down
+    if(allowClose && (flick || sheetY > sheet.offsetHeight * CLOSE_SHARE)) closeSheet(); // slides the rest of the way down
+    else moveSheet(0); // spring back
   };
   sheet.addEventListener("touchend", e => finish(e, true));
   sheet.addEventListener("touchcancel", e => finish(e, false));
-  window.addEventListener("resize", () => { if(sheet.open && !closing) moveSheet(sheetY > 0 ? collapsedOffset() : 0); });
 }
 
 /* ================= Movie details ================= */
