@@ -83,7 +83,6 @@ details.others[open]>summary{margin-bottom:12px}
 .chips::-webkit-scrollbar{display:none}
 .chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:400;font-size:.95rem;white-space:nowrap}
 .chipb.on{border-color:var(--acc);background:var(--chip);font-weight:600;box-shadow:0 0 0 1px var(--acc)}
-.chips .sep{flex:none;width:1px;height:22px;margin:0 4px;background:var(--line)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
 .card{flex:none;width:112px;padding:0;min-height:0;background:none;color:var(--fg);text-align:left;font-weight:400;scroll-snap-align:start;border-radius:8px}
@@ -605,11 +604,10 @@ function sparkleIcon(){
 function renderHome(){
   const home = $("home");
   if(rowWatcher) rowWatcher.disconnect();
-  // Country picker: a row of chips you swipe sideways. Dividers after United States and after the main six.
+  // Country picker: a row of chips you swipe sideways.
   const chips = el("div", "chips");
   let selectedChip = null;
-  HOME_COUNTRIES.forEach((cc, i) => {
-    if(i === TOP_COUNTRIES.indexOf("US") + 1 || i === TOP_COUNTRIES.length) chips.append(el("span", "sep"));
+  HOME_COUNTRIES.forEach(cc => {
     const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
     b.setAttribute("aria-pressed", String(cc === homeRegion));
     b.onclick = () => { homeRegion = cc; try{ localStorage.setItem("region", cc); }catch{} renderHome(); };
