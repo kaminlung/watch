@@ -507,7 +507,7 @@ async function showMovie(m){
   try{
     // Movie info (IMDb id, rating) is a nice extra: if it fails, the availability still shows.
     const kind = m.kind || "movie";
-    const [data, info] = await Promise.all([availability(m.id, kind), tmdb("/" + kind + "/" + m.id, "&append_to_response=credits" + (kind === "tv" ? ",external_ids" : "")).catch(() => null)]);
+    const [data, info] = await Promise.all([availability(m.id, kind), tmdb("/" + kind + "/" + m.id, "&append_to_response=credits,videos" + (kind === "tv" ? ",external_ids" : "")).catch(() => null)]);
     if(mine === currentMovie) renderDetails(m, data, info);
   }catch(err){
     if(mine === currentMovie) $("detail").replaceChildren(el("p", "note err", errorMessage(err)));
@@ -697,6 +697,16 @@ function renderDetails(movie, data, info){
   const text = el("div");
   const links = el("p", "ratings");
   if(info && info.vote_count > 0) links.append(el("span", null, "★ " + info.vote_average.toFixed(1) + " TMDB"));
+  // Best trailer on YouTube: official first, then the newest.
+  const trailer = info && ((info.videos || {}).results || [])
+    .filter(v => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{6,20}$/.test(v.key))
+    .sort((a, b) => (b.official - a.official) || String(b.published_at).localeCompare(String(a.published_at)))[0];
+  if(trailer){
+    const a = el("a", null, "▶ Trailer");
+    a.href = "https://www.youtube.com/watch?v=" + trailer.key;
+    a.target = "_blank"; a.rel = "noopener noreferrer";
+    links.append(a);
+  }
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   if(/^tt\d+$/.test(imdbId)){
     const a = el("a", null, "IMDb ↗");
