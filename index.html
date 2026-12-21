@@ -37,10 +37,19 @@ h1 span{color:#fff}
 .aurora i:nth-child(1){left:-30vmax;top:-40vmax;background:radial-gradient(closest-side,rgba(150,88,40,.55),transparent);animation:drift1 26s ease-in-out infinite alternate}
 .aurora i:nth-child(2){right:-35vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(224,180,90,.55),transparent);animation:drift2 32s ease-in-out infinite alternate}
 .aurora i:nth-child(3){left:5vmax;bottom:-55vmax;background:radial-gradient(closest-side,rgba(120,50,40,.45),transparent);animation:drift3 38s ease-in-out infinite alternate}
+/* Parallax: the page's scroll position (--sy, set from JS) nudges each cloud at its own speed */
+.aurora i:nth-child(1){translate:0 calc(var(--sy,0) * -.03px)}
+.aurora i:nth-child(2){translate:0 calc(var(--sy,0) * -.06px)}
+.aurora i:nth-child(3){translate:0 calc(var(--sy,0) * -.1px)}
+/* Film grain: fine noise that shifts a few pixels in steps, like projected film */
+.aurora b{position:absolute;inset:-60px;opacity:.07;mix-blend-mode:overlay;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain .9s steps(1) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-24px,18px)}40%{transform:translate(30px,-12px)}60%{transform:translate(-14px,-26px)}80%{transform:translate(22px,24px)}}
 @keyframes drift1{to{transform:translate(22vmax,14vmax) scale(1.15)}}
 @keyframes drift2{to{transform:translate(-26vmax,18vmax) scale(.9)}}
 @keyframes drift3{to{transform:translate(18vmax,-16vmax) scale(1.2)}}
-@media(prefers-reduced-motion:reduce){.aurora i{animation:none}}
+@media(prefers-reduced-motion:reduce){.aurora i,.aurora b{animation:none}.aurora i{translate:none}}
 
 /* ---------- Controls (16px text keeps iPhone from zooming on focus) ---------- */
 input,select,button{font:inherit;color:inherit}
@@ -152,17 +161,23 @@ details.others[open]>summary{margin-bottom:12px}
 html,body{overscroll-behavior-y:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
-  /* the movie still (set from JS as --bd) sits under a dark fade so the glass panels stay readable */
-  background:radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%),var(--bd,none) center top/cover no-repeat,radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
+  background:radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
   box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 dialog[open]{display:flex;flex-direction:column}
+/* The movie still (--bd, set from JS) is its own layer that drifts slowly; a dark fade above it keeps the glass panels readable. */
+dialog::before,dialog::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
+dialog::before{background:var(--bd,none) center top/cover no-repeat;opacity:0;transition:opacity .7s;transform-origin:50% 0;will-change:transform}
+dialog.has-bd::before{opacity:1}
+dialog::after{background:radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%)}
+@media(prefers-reduced-motion:no-preference){dialog[open]::before{animation:kenburns 24s ease-in-out infinite alternate}}
+@keyframes kenburns{from{transform:scale(1.03)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
 dialog:focus{outline:none}
 dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .top{position:relative;flex:none;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
 @media(hover:hover) and (pointer:fine){.handle{display:none}.top{cursor:default}}
 .handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
 .x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
-#detail{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#detail{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
 .poster{box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--line)}
 /* soft entrance: details fade up one after another */
@@ -222,7 +237,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 </style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="aurora" id="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <main class="idle">
   <p class="eyebrow">Find a movie</p>
   <h1>Where to <span>watch</span></h1>
@@ -416,6 +431,7 @@ function renderMatches(movies){
 const sheet = $("sheet");
 let sheetY = 0; // how far the drawer is dragged down, in px
 const moveSheet = y => { sheetY = Math.max(0, y); sheet.style.transform = "translateY(" + sheetY + "px)"; };
+function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
   if(!sheet.open){
     sheet.showModal();
@@ -423,12 +439,12 @@ function openSheet(m){
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
   $("detail").scrollTop = 0;
-  sheet.style.removeProperty("--bd"); // the previous movie's still goes away while the new one loads
+  clearBackdrop(); // the previous movie's still goes away while the new one loads
   showMovie(m);
 }
 sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
-  sheet.style.removeProperty("--bd");
+  clearBackdrop();
   $("detail").replaceChildren();
   sheet.style.transition = "";
   sheet.style.transform = ""; sheetY = 0;
@@ -515,7 +531,7 @@ function makeSelect(label, anyText, entries){
 function setBackdrop(path, mine){
   if(!/^\/[\w.-]+$/.test(path || "")) return;
   const url = "https://image.tmdb.org/t/p/w1280" + path, img = new Image();
-  img.onload = () => { if(mine === currentMovie) sheet.style.setProperty("--bd", 'url("' + url + '")'); };
+  img.onload = () => { if(mine === currentMovie){ sheet.style.setProperty("--bd", 'url("' + url + '")'); sheet.classList.add("has-bd"); } };
   img.src = url;
 }
 
@@ -891,6 +907,16 @@ function goHome(){
   $("home").hidden = false;
 }
 document.querySelector("h1").onclick = goHome;
+
+// Background parallax: the glow clouds drift a little as the page scrolls.
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  const aurora = $("aurora"); let waiting = false;
+  addEventListener("scroll", () => {
+    if(waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { aurora.style.setProperty("--sy", scrollY); waiting = false; });
+  }, {passive:true});
+}
 buildHome();
 </script>
 <script>
