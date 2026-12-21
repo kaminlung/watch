@@ -31,8 +31,12 @@ h1 span{color:#fff}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* ---------- Background: a warm glow at the bottom edge, plus film grain ---------- */
+/* ---------- Background: three soft colour clouds (still, to save battery), a warm glow at the bottom edge, and film grain ---------- */
 .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 110%,#1a0f0c 0,transparent 60%)}
+.aurora i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.5}
+.aurora i:nth-child(1){left:-18vmax;top:-34vmax;background:radial-gradient(closest-side,rgba(150,88,40,.55),transparent)}
+.aurora i:nth-child(2){right:-48vmax;top:-12vmax;background:radial-gradient(closest-side,rgba(224,180,90,.55),transparent)}
+.aurora i:nth-child(3){left:12vmax;bottom:-62vmax;background:radial-gradient(closest-side,rgba(120,50,40,.45),transparent)}
 /* Film grain: fine noise that shifts a few pixels in steps, like projected film */
 .aurora b{position:absolute;inset:-60px;opacity:.07;mix-blend-mode:overlay;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -226,7 +230,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 </style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><b></b></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <main class="idle">
   <p class="eyebrow">Find a movie</p>
   <h1>Where to <span>watch</span></h1>
