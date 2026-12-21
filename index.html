@@ -141,6 +141,7 @@ details.others[open]>summary{margin-bottom:12px}
 @media(prefers-reduced-motion:reduce){.card.sk i{animation:none}.car,.chipb,button,summary{transition:none}}
 
 /* ---------- Drawer (movie details) ---------- */
+html,body{overscroll-behavior-y:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
   /* the movie still (set from JS as --bd) sits under a dark fade so the glass panels stay readable */
@@ -150,6 +151,7 @@ dialog[open]{display:flex;flex-direction:column}
 dialog:focus{outline:none}
 dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .top{position:relative;flex:none;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
+@media(hover:hover) and (pointer:fine){.handle{display:none}.top{cursor:default}}
 .handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
 .x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 #detail{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -392,42 +394,46 @@ sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
   sheet.style.removeProperty("--bd");
   $("detail").replaceChildren();
+  sheet.style.transition = "";
   sheet.style.transform = "";
   if(history.state && history.state.sheet) history.back();
 });
-window.addEventListener("popstate", () => { if(sheet.open) sheet.close(); });
-$("closeSheet").onclick = () => sheet.close();
-sheet.addEventListener("click", e => { if(e.target === sheet) sheet.close(); }); // tap on the dimmed area
+window.addEventListener("popstate", () => closeSheet());
+// Every way of closing (✕, tap outside, Back, Esc, drag) slides the drawer down first.
+let closing = false;
+function closeSheet(){
+  if(!sheet.open || closing) return;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches){ sheet.close(); return; }
+  closing = true;
+  sheet.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
+  sheet.style.transform = "translateY(" + innerHeight + "px)";
+  setTimeout(() => { closing = false; sheet.close(); }, 250);
+}
+$("closeSheet").onclick = closeSheet;
+sheet.addEventListener("click", e => { if(e.target === sheet) closeSheet(); }); // tap on the dimmed area
+sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); // Esc key
 
-// Drag the drawer down to close.
-// The handle and ✕ stay fixed at the top; only #detail scrolls. Touch: a downward drag that starts in the
+// Drag the drawer down to close (touch only; on desktop use the ✕).
+// The handle and ✕ stay fixed at the top; only #detail scrolls. A downward drag that starts in the
 // upper part of the drawer (or any downward drag while the content is at its top) moves the drawer.
-// The drawer closes only when it is dragged down until its top is in the bottom 20% of the screen.
+// It closes only when dragged until its top is in the bottom 15% of the screen; otherwise it springs back.
 {
-  const ZONE = 150; // px from the top of the drawer that count as "upper part"
+  const ZONE = 150, LINE = 0.85;
   const detail = $("detail");
-  let startY = null, mode = null, inZone = false, outside = false, lastDy = 0;
-  const setY = dy => { sheet.style.transform = "translateY(" + Math.max(0, dy) + "px)"; };
-  const pastLine = () => sheet.getBoundingClientRect().top > innerHeight * 0.8;
-  const settle = () => { // after a drag: close if far enough down, otherwise spring back
-    sheet.style.transition = "";
-    if(pastLine()){
-      sheet.style.transform = "translateY(" + innerHeight + "px)";
-      setTimeout(() => sheet.close(), 220);
-    }else sheet.style.transform = "";
-  };
+  let startY = null, mode = null, inZone = false, outside = false, restTop = 0, dragDy = 0;
+  const setY = dy => { dragDy = Math.max(0, dy); sheet.style.transform = "translateY(" + dragDy + "px)"; };
   sheet.addEventListener("touchstart", e => {
     startY = null; mode = null;
-    if(e.touches.length !== 1 || e.target.closest(".x")) return;
+    if(closing || e.touches.length !== 1 || e.target.closest(".x")) return;
     const r = sheet.getBoundingClientRect(), t = e.touches[0];
-    startY = t.clientY; lastDy = 0;
+    startY = t.clientY; dragDy = 0; restTop = r.top;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
     inZone = startY - r.top < ZONE;
   }, {passive:true});
   sheet.addEventListener("touchmove", e => {
     if(startY == null) return;
     if(outside){ e.preventDefault(); return; } // never scroll the page behind
-    const dy = e.touches[0].clientY - startY; lastDy = dy;
+    const dy = e.touches[0].clientY - startY;
     if(mode == null && Math.abs(dy) > 4){
       mode = (dy > 0 && (inZone || detail.scrollTop <= 0)) ? "drag" : "scroll";
       if(mode === "drag") sheet.style.transition = "none";
@@ -435,17 +441,18 @@ sheet.addEventListener("click", e => { if(e.target === sheet) sheet.close(); });
     if(mode === "drag"){ e.preventDefault(); setY(dy); }
     else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // short drawer: nothing to scroll
   }, {passive:false});
-  const end = () => { if(startY == null) return; const was = mode; startY = null; mode = null; if(was === "drag") settle(); };
-  sheet.addEventListener("touchend", end);
-  sheet.addEventListener("touchcancel", end);
-
-  // Mouse: drag the handle.
-  const grab = $("grab"); let mStart = null;
-  grab.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.target.closest(".x")) return; mStart = e.clientY; grab.setPointerCapture(e.pointerId); sheet.style.transition = "none"; });
-  grab.addEventListener("pointermove", e => { if(mStart != null) setY(e.clientY - mStart); });
-  const mEnd = () => { if(mStart == null) return; mStart = null; settle(); };
-  grab.addEventListener("pointerup", mEnd);
-  grab.addEventListener("pointercancel", mEnd);
+  const finish = allowClose => {
+    if(startY == null) return;
+    const was = mode; startY = null; mode = null;
+    if(was !== "drag") return;
+    if(allowClose && restTop + dragDy > innerHeight * LINE){
+      sheet.style.transition = ""; closeSheet(); // slides the rest of the way down, then closes
+    }else{
+      sheet.style.transition = ""; sheet.style.transform = ""; // spring back
+    }
+  };
+  sheet.addEventListener("touchend", () => finish(true));
+  sheet.addEventListener("touchcancel", () => finish(false));
 }
 
 /* ================= Movie details ================= */
