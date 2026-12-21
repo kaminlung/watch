@@ -67,6 +67,14 @@ form:focus-within::after{opacity:.55}
 @keyframes spin{to{--ang:360deg}}
 @media(prefers-reduced-motion:reduce){form::before,form::after{animation:none}}
 form button{z-index:2;position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;min-height:40px;padding:0;border-radius:50%;background:linear-gradient(135deg,#f0cd83,#d4a14a);color:#1a1203}
+/* Clear (×) button: appears inside the bar, left of the search button, once there is text */
+form button.clear{display:none;right:52px;background:none;color:var(--fg);position:absolute}
+form button.clear::before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.16);transition:background-color .2s}
+form button.clear svg{position:relative}
+form button.clear:hover::before{background:rgba(255,255,255,.26)}
+form:has(input:not(:placeholder-shown)) button.clear{display:grid}
+form:has(input:not(:placeholder-shown)) input{padding-right:96px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .note{margin:10px 0 0;color:var(--mut);font-size:.9rem}
 .err{color:var(--err)}
 
@@ -223,6 +231,9 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
     <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search a movie" aria-label="Search a movie"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
            data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+    <button type="button" class="clear" id="clearQ" aria-label="Clear search">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
     <button aria-label="Search">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
@@ -373,6 +384,13 @@ $("q").addEventListener("input", () => {
   if(!q){ if($("home").hidden) goHome(); return; }
   if(q.length < 2) return;
   searchTimer = setTimeout(() => runSearch(q), 250);
+});
+// × empties the field, keeps the keyboard open and returns to the home screen.
+$("clearQ").addEventListener("mousedown", e => e.preventDefault()); // keeps focus in the field
+$("clearQ").addEventListener("click", () => {
+  const q = $("q"); q.value = "";
+  q.focus();
+  q.dispatchEvent(new Event("input"));
 });
 $("f").addEventListener("submit", e => {
   e.preventDefault();
