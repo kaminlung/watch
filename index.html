@@ -784,6 +784,9 @@ const ROWS = () => {
       const q = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(id);
       const yearAgo = isoDay(new Date(now - 365 * 864e5)), today = isoDay(now);
       return [
+        ["From " + countryName(homeRegion) + " on " + homeService, "flag", {sort:"popularity",
+          movie:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion,
+          tv:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion}, "mix"],
         ["Popular on " + homeService, "none", {sort:"popularity",
           movie:q + "&sort_by=popularity.desc",
           tv:q + "&sort_by=popularity.desc"}, "mix"],
@@ -793,9 +796,6 @@ const ROWS = () => {
         ["Top rated on " + homeService, "none", {sort:"vote_average",
           movie:q + "&sort_by=vote_average.desc&vote_count.gte=200",
           tv:q + "&sort_by=vote_average.desc&vote_count.gte=200"}, "mix"],
-        ["From " + countryName(homeRegion) + " on " + homeService, "flag", {sort:"popularity",
-          movie:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion,
-          tv:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion}, "mix"],
       ];
     })(),
   ];
