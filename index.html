@@ -213,6 +213,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .chips.fbar{margin-top:2px}
 .chipb.dd::after{content:"\25BE";margin-left:6px;font-size:.8em;opacity:.7}
 .chipb svg{vertical-align:-3px;margin-right:6px}
+.chipb.iconly svg{margin-right:0}
+.chipb.iconly .cnt{margin-left:6px}
 .chipb .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:7px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.7rem;font-weight:700}
 .chipb:disabled{opacity:.35;cursor:default}
 .browse h2.sec{scroll-margin-top:12px}
@@ -1242,9 +1244,11 @@ function slidersIcon(){
 // Updates the chips' words and highlights from the current choices.
 function renderBar(){
   const n = activeFilters(), f = chipEl.filters;
-  f.replaceChildren(slidersIcon(), document.createTextNode("Filters"));
-  if(n) f.append(el("span", "cnt", String(n)));
+  // No filters: icon and the word. Filters active: just the icon and the number of active filters.
+  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : [document.createTextNode("Filters")]));
+  f.setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
   f.classList.toggle("on", n > 0);
+  f.classList.toggle("iconly", n > 0);
   chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort) || "Sort"));
   chipEl.sort.classList.toggle("on", !!browse.sort);
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
