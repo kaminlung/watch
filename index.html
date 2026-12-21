@@ -135,7 +135,6 @@ details.others[open]>summary{margin-bottom:12px}
 .chips{--fl:24px;--fr:36px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
 .chips.at-start{--fl:0px}
 .chips.at-end{--fr:0px}
-.chips.svctabs{margin-top:2px} /* same scrolling, fading chip row as the countries */
 .chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
 .chipb.on{border-color:rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));color:#fff3d6;font-weight:600;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(224,180,90,.12),0 4px 22px rgba(224,180,90,.28)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -810,11 +809,6 @@ const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR"
 let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected on a first visit
 try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{} // later visits: the last country used
 
-// The services in the tabbed block (rows 5 to 8).
-const TAB_SERVICES = HOME_SERVICES;
-let homeService = TAB_SERVICES[0][0];
-try{ const t = localStorage.getItem("svctab"); if(TAB_SERVICES.some(([n]) => n === t)) homeService = t; }catch{}
-
 const isoDay = d => d.toISOString().slice(0, 10);
 const ROWS = () => {
   const now = new Date();
@@ -833,44 +827,16 @@ const ROWS = () => {
       "&first_air_date.gte=" + isoDay(new Date(now - 730 * 864e5)) + "&first_air_date.lte=" + isoDay(now), "tv"],
     ["Popular TV from " + countryName(homeRegion), "flag",
       base + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion, "tv"],
-    // Rows 5 to 8: the chosen service, movies and TV shows mixed.
-    ...(() => {
-      const id = TAB_SERVICES.find(([n]) => n === homeService)[1];
-      const q = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(id);
-      const yearAgo = isoDay(new Date(now - 365 * 864e5)), today = isoDay(now);
-      return [
-        ["From " + countryName(homeRegion) + " on " + homeService, "flag", {sort:"popularity",
-          movie:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion,
-          tv:q + "&sort_by=popularity.desc&with_origin_country=" + homeRegion}, "mix"],
-        ["Popular on " + homeService, "none", {sort:"popularity",
-          movie:q + "&sort_by=popularity.desc",
-          tv:q + "&sort_by=popularity.desc"}, "mix"],
-        ["New on " + homeService, "new", {sort:"popularity",
-          movie:q + "&sort_by=popularity.desc&primary_release_date.gte=" + yearAgo + "&primary_release_date.lte=" + today,
-          tv:q + "&sort_by=popularity.desc&first_air_date.gte=" + yearAgo + "&first_air_date.lte=" + today}, "mix"],
-        ["Top rated on " + homeService, "none", {sort:"vote_average",
-          movie:q + "&sort_by=vote_average.desc&vote_count.gte=200",
-          tv:q + "&sort_by=vote_average.desc&vote_count.gte=200"}, "mix"],
-      ];
-    })(),
   ];
 };
-
-// Fetches one row's titles. "mix" rows ask for movies and TV shows and merge them (best first).
-function fetchRow(kind, query){
-  const one = (k, q) => tmdb("/discover/" + k, q).then(d => d.results.map(x => ({x, kind:k})));
-  if(kind !== "mix") return one(kind, query);
-  return Promise.all([one("movie", query.movie), one("tv", query.tv)])
-    .then(([a, b]) => [...a, ...b].sort((p, q) => q.x[query.sort] - p.x[query.sort]));
-}
 
 function fillRow(car, query, kind = "movie"){
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
   if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
-  fetchRow(kind, query).then(items => {
+  tmdb("/discover/" + kind, query).then(data => {
     if(mine !== car._req) return;
-    const shown = items.filter(i => i.x.poster_path).slice(0, 20);
+    const shown = data.results.filter(x => x.poster_path).slice(0, 20).map(x => ({x, kind}));
     if(!shown.length){ car.replaceChildren(el("p", "note", "Nothing found for this country.")); return; }
     car.replaceChildren(...shown.map(makeCard));
     car.scrollLeft = 0;
@@ -935,17 +901,13 @@ function buildHome(){
   centerChip(homeRegion, false);
   updateChipFade();
 
-  ROWS().forEach(([title, iconKey, query, kind], i) => {
-    if(i === 4) home.append(buildServiceTabs());
+  ROWS().forEach(([title, iconKey, query, kind]) => {
     const car = el("div", "car");
     car._query = query; car._kind = kind || "movie";
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
     const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
     if(iconKey === "new") h.append(sparkleIcon());
-    else if(iconKey === "flag"){ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); }
-    else providerLogos().then(logos => {
-      const lg = logoOf(logos, iconKey); if(lg) h.prepend(Object.assign(el("img", "ico"), {src:"https://image.tmdb.org/t/p/w92" + lg, alt:""}));
-    });
+    else{ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); } // the "flag" rows
     h.append(text);
     rowRefs.push(ref);
     home.append(h, car);
@@ -954,41 +916,6 @@ function buildHome(){
   home.append(buildBrowse());
 }
 
-// Service switch above rows 5 to 8.
-const tabEls = {};
-function buildServiceTabs(){
-  const bar = el("div", "chips svctabs");
-  bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Streaming service");
-  TAB_SERVICES.forEach(([name]) => {
-    const b = el("button", "chipb", name);
-    b.onclick = () => selectService(name);
-    tabEls[name] = b;
-    bar.append(b);
-  });
-  bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
-  markTabs();
-  // Once it is on the page: show the chosen tab, and set the edge fades.
-  requestAnimationFrame(() => {
-    const b = tabEls[homeService];
-    const c = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
-    bar.scrollLeft += r.left - c.left - (c.width - r.width) / 2;
-    updateChipFade(bar);
-  });
-  return bar;
-}
-function markTabs(){
-  for(const [name, b] of Object.entries(tabEls)){
-    b.classList.toggle("on", name === homeService);
-    b.setAttribute("aria-pressed", String(name === homeService));
-  }
-}
-function selectService(name){
-  if(name === homeService) return;
-  homeService = name;
-  try{ localStorage.setItem("svctab", name); }catch{}
-  markTabs();
-  applyRows();
-}
 function markChip(){
   for(const [cc, b] of Object.entries(chipEls)){
     b.classList.toggle("on", cc === homeRegion);
