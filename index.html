@@ -3,47 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070a12">
 <title>Where to watch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* ---------- Base ---------- */
-:root{--bg:#eef1f5;--fg:#0d1b2a;--mut:#5b6b7c;--panel:#fff;--line:#d5dce5;--acc:#0f766e;--chip:#e1ebe9;--err:#b42318}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1118;--fg:#e8eef4;--mut:#8b9bab;--panel:#131c26;--line:#243241;--acc:#5eead4;--chip:#173431;--err:#f97066}}
+:root{color-scheme:dark;--bg:#070a12;--fg:#eaf0f7;--mut:#9aa8bb;--panel:rgba(255,255,255,.06);--line:rgba(255,255,255,.13);--acc:#5eead4;--chip:rgba(94,234,212,.15);--err:#f97066;--glass:blur(18px) saturate(150%)}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%} /* the page never scrolls sideways; only the poster rows do */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-h1{cursor:pointer;margin:0 0 14px;font-size:1.8rem;font-weight:800;letter-spacing:-.03em}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{cursor:pointer;margin:0 0 18px;font-size:1.8rem;font-weight:800;letter-spacing:-.03em;background:linear-gradient(100deg,#fff 30%,#9be9de 60%,#b9a7ff);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- Aurora background (three soft colour clouds drifting slowly) ---------- */
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 110%,#0d1530 0,transparent 60%)}
+.aurora i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.55;will-change:transform}
+.aurora i:nth-child(1){left:-30vmax;top:-40vmax;background:radial-gradient(closest-side,rgba(45,212,191,.55),transparent);animation:drift1 26s ease-in-out infinite alternate}
+.aurora i:nth-child(2){right:-35vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(129,92,255,.5),transparent);animation:drift2 32s ease-in-out infinite alternate}
+.aurora i:nth-child(3){left:5vmax;bottom:-55vmax;background:radial-gradient(closest-side,rgba(56,130,246,.42),transparent);animation:drift3 38s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(22vmax,14vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-26vmax,18vmax) scale(.9)}}
+@keyframes drift3{to{transform:translate(18vmax,-16vmax) scale(1.2)}}
+@media(prefers-reduced-motion:reduce){.aurora i{animation:none}}
 
 /* ---------- Controls (16px text keeps iPhone from zooming on focus) ---------- */
 input,select,button{font:inherit;color:inherit}
 button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.pick,.svc,.tile,.chipb,details.others>summary{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 input{flex:1;min-width:0;padding:0 14px}
 select{max-width:100%;-webkit-appearance:none;appearance:none;field-sizing:content;padding:0 34px 0 12px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b9bab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
-button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:var(--bg);font-weight:600;cursor:pointer}
+button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:var(--acc);color:#04201c;font-weight:600;cursor:pointer}
 /* Press state: every button and tappable bar shrinks slightly while pressed. */
 button,summary{transition:transform .1s}
 button:not(:disabled):active,summary:active{transform:scale(var(--press,.96))}
 form button:not(:disabled):active{transform:translateY(-50%) scale(.94)} /* keeps the search icon centred in the bar */
 .card,.tile{--press:.97}
 .pick,summary,.mrow{--press:.985}
-form{position:relative;display:flex}
-form input{padding-right:56px}
-form button{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;min-height:40px;padding:0;border-radius:50%}
+form{position:relative;display:flex;isolation:isolate;border-radius:999px}
+form input{padding:0 56px 0 22px;min-height:52px;border-radius:999px;border-color:transparent;background:rgba(12,18,32,.55)}
+form input:focus{outline:none}
+/* Animated gradient border: a spinning colour ring, cut out so only the edge shows, plus a soft glow behind it. */
+form::before,form::after{content:"";position:absolute;inset:0;border-radius:999px;background:conic-gradient(from var(--ang),#5eead4,#60a5fa,#a78bfa,#f472b6,#fbbf24,#5eead4);animation:spin 7s linear infinite;pointer-events:none}
+form::before{padding:1.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);z-index:1}
+form::after{z-index:-1;filter:blur(16px);opacity:.28;transition:opacity .4s}
+form:focus-within::after{opacity:.55}
+@keyframes spin{to{--ang:360deg}}
+@media(prefers-reduced-motion:reduce){form::before,form::after{animation:none}}
+form button{z-index:2;position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;min-height:40px;padding:0;border-radius:50%;background:linear-gradient(135deg,#5eead4,#8b9dff)}
 .note{margin:10px 0 0;color:var(--mut);font-size:.9rem}
 .err{color:var(--err)}
 
 /* ---------- Search results list ---------- */
 #results{margin-top:12px;display:grid;gap:6px}
 .list{display:grid;gap:6px}
-.pick{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);font-weight:400}
+.pick{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;font-weight:400;transition:background-color .2s,border-color .2s,transform .1s}
+.pick:hover{background:rgba(255,255,255,.1)}
 .pick.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .pick img,.pick i{flex:none;width:32px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:var(--line)}
 .pick b{min-width:0;font-weight:600;overflow-wrap:anywhere}
@@ -66,7 +88,7 @@ form button{position:absolute;right:4px;top:50%;transform:translateY(-50%);displ
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 
 /* ---------- Services ---------- */
-.svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .svc h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1.05rem}
 .svc h3 .ico{flex:none;width:28px;height:28px;border-radius:6px;object-fit:cover;background:var(--line)}
 .row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0}
@@ -75,7 +97,7 @@ form button{position:absolute;right:4px;top:50%;transform:translateY(-50%);displ
 .tag{color:var(--mut);font-size:.85rem}
 .subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .chip{padding:1px 8px;background:var(--chip);border-radius:99px;font-size:.8rem}
-details.others>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer;list-style:none}
+details.others>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;font-weight:600;cursor:pointer;list-style:none}
 details.others>summary::-webkit-details-marker{display:none}
 details.others>summary::after{content:"\25BE";color:var(--mut)}
 details.others[open]>summary::after{content:"\25B4"}
@@ -93,7 +115,7 @@ details.others[open]>summary{margin-bottom:12px}
 .chips.at-start{--fl:0px}
 .chips.at-end{--fr:0px}
 .chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
-.chipb.on{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc)}
+.chipb.on{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 20px rgba(94,234,212,.28)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
 .car{transition:opacity .2s}
@@ -108,15 +130,29 @@ details.others[open]>summary{margin-bottom:12px}
 
 /* ---------- Drawer (movie details) ---------- */
 body:has(dialog[open]){overflow:hidden}
-dialog{padding:0;border:0;color:var(--fg);background:var(--bg);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
+dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
+  /* the movie still (set from JS as --bd) sits under a dark fade so the glass panels stay readable */
+  background:linear-gradient(180deg,rgba(7,10,18,.25) 0,rgba(7,10,18,.55) 38%,rgba(7,10,18,.9) 100%),var(--bd,none) center top/cover no-repeat,radial-gradient(90% 60% at 20% 0,rgba(45,212,191,.28),transparent),radial-gradient(80% 60% at 90% 10%,rgba(129,92,255,.3),transparent),#0a0e1a;
+  box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog:focus{outline:none}
-dialog::backdrop{background:rgba(0,0,0,.55)}
-.top{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;background:var(--bg);touch-action:none;cursor:grab}
-.handle{width:40px;height:5px;border-radius:99px;background:var(--line)}
-.x{position:absolute;right:8px;top:2px;width:44px;min-height:44px;padding:0;background:none;color:var(--mut);font-size:1.1rem}
+dialog::backdrop{background:rgba(4,6,12,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.top{position:sticky;top:0;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
+.handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
+.x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 #detail{padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
-@media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:18px}}
+.poster{box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--line)}
+/* soft entrance: details fade up one after another */
+@media(prefers-reduced-motion:no-preference){
+  #detail>*{animation:up .5s cubic-bezier(.2,.7,.2,1) both}
+  #detail>:nth-child(2){animation-delay:.07s}
+  #detail>:nth-child(3){animation-delay:.14s}
+  .list .pick{animation:up .4s cubic-bezier(.2,.7,.2,1) both}
+  .list .pick:nth-child(2){animation-delay:.05s}.list .pick:nth-child(3){animation-delay:.1s}.list .pick:nth-child(4){animation-delay:.15s}.list .pick:nth-child(5){animation-delay:.2s}.list .pick:nth-child(6){animation-delay:.25s}
+}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+#detail .about,#detail .head h2{text-shadow:0 1px 12px rgba(0,0,0,.6)}
+@media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
   dialog[open]::backdrop{animation:fade .22s ease-out}
@@ -135,20 +171,19 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .cc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;background:var(--chip);font-size:.9rem;font-weight:600}
 button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-height:34px}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
-.tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;font-weight:400;font-size:.75rem}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .1s;font-weight:400;font-size:.75rem}
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
 .tile b{font-size:.95rem}
 .tile.none{opacity:.5}
 .tile.none .ico{filter:grayscale(1)}
-.tile[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tile[aria-pressed="true"]{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(94,234,212,.25)}
 .panel .svch{margin-bottom:6px}
 
 /* ---------- Small phones ---------- */
 /* Phones: Google-style centred search, button underneath */
 @media(max-width:600px){
   h1{text-align:center;font-size:1.9rem;margin-bottom:18px}
-  input{width:100%;min-height:52px;padding:0 60px 0 20px;border-radius:999px}
-  form button{right:6px;width:40px}
+  input{width:100%}
   main.idle{padding-top:max(20px,10vh)} /* sits near the top until the first search */
 }
 @media(max-width:480px){
@@ -161,6 +196,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <main class="idle">
   <h1>Where to watch</h1>
   <form id="f" role="search" autocomplete="off">
@@ -332,10 +368,12 @@ function openSheet(m){
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
   sheet.scrollTop = 0;
+  sheet.style.removeProperty("--bd"); // the previous movie's still goes away while the new one loads
   showMovie(m);
 }
 sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
+  sheet.style.removeProperty("--bd");
   $("detail").replaceChildren();
   sheet.style.transform = "";
   if(history.state && history.state.sheet) history.back();
@@ -379,7 +417,16 @@ function makeSelect(label, anyText, entries){
   return s;
 }
 
+// A still from the movie becomes the drawer's background (TMDB "backdrop"). Shown only once it has loaded.
+function setBackdrop(path, mine){
+  if(!/^\/[\w.-]+$/.test(path || "")) return;
+  const url = "https://image.tmdb.org/t/p/w1280" + path, img = new Image();
+  img.onload = () => { if(mine === currentMovie) sheet.style.setProperty("--bd", 'url("' + url + '")'); };
+  img.src = url;
+}
+
 function renderDetails(movie, data, info){
+  if(info) setBackdrop(info.backdrop_path, currentMovie);
   const options = Object.entries(data.streamingOptions || {}).flatMap(([cc, list]) =>
     list.map(o => ({cc, service:canonicalService(o.service.name), logo:o.service.logo, type:o.type,
                     subs:[...new Set((o.subtitles || []).map(s => s.locale.language))]})));
