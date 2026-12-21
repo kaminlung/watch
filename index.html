@@ -135,7 +135,7 @@ details.others[open]>summary{margin-bottom:12px}
 .chips{--fl:24px;--fr:36px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
 .chips.at-start{--fl:0px}
 .chips.at-end{--fr:0px}
-.svctabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.chips.svctabs{margin-top:2px} /* same scrolling, fading chip row as the countries */
 .chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
 .chipb.on{border-color:rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));color:#fff3d6;font-weight:600;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(224,180,90,.12),0 4px 22px rgba(224,180,90,.28)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -755,8 +755,8 @@ const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR"
 let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected on a first visit
 try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{} // later visits: the last country used
 
-// The three services in the tabbed block (rows 5 to 7).
-const TAB_SERVICES = HOME_SERVICES.slice(0, 3);
+// The services in the tabbed block (rows 5 to 7).
+const TAB_SERVICES = HOME_SERVICES;
 let homeService = TAB_SERVICES[0][0];
 try{ const t = localStorage.getItem("svctab"); if(TAB_SERVICES.some(([n]) => n === t)) homeService = t; }catch{}
 
@@ -865,9 +865,9 @@ function centerChip(cc, smooth){
   chipsBox.scrollTo({left: chipsBox.scrollLeft + r.left - c.left - (c.width - r.width) / 2, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto"});
 }
 // Soft fade at an edge only while there is more to scroll in that direction.
-function updateChipFade(){
-  chipsBox.classList.toggle("at-start", chipsBox.scrollLeft < 4);
-  chipsBox.classList.toggle("at-end", chipsBox.scrollLeft + chipsBox.clientWidth > chipsBox.scrollWidth - 4);
+function updateChipFade(box = chipsBox){
+  box.classList.toggle("at-start", box.scrollLeft < 4);
+  box.classList.toggle("at-end", box.scrollLeft + box.clientWidth > box.scrollWidth - 4);
 }
 
 // Built once. Changing country only updates the chips' look and the rows' content.
@@ -880,7 +880,7 @@ function buildHome(){
     chipEls[cc] = b;
     chipsBox.append(b);
   });
-  chipsBox.addEventListener("scroll", updateChipFade, {passive:true});
+  chipsBox.addEventListener("scroll", () => updateChipFade(chipsBox), {passive:true});
   home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chipsBox);
   markChip();
   centerChip(homeRegion, false);
@@ -907,7 +907,7 @@ function buildHome(){
 // Netflix / Prime Video / Disney+ switch above rows 5 to 7.
 const tabEls = {};
 function buildServiceTabs(){
-  const bar = el("div", "svctabs");
+  const bar = el("div", "chips svctabs");
   bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Streaming service");
   TAB_SERVICES.forEach(([name]) => {
     const b = el("button", "chipb", name);
@@ -915,7 +915,15 @@ function buildServiceTabs(){
     tabEls[name] = b;
     bar.append(b);
   });
+  bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
   markTabs();
+  // Once it is on the page: show the chosen tab, and set the edge fades.
+  requestAnimationFrame(() => {
+    const b = tabEls[homeService];
+    const c = bar.getBoundingClientRect(), r = b.getBoundingClientRect();
+    bar.scrollLeft += r.left - c.left - (c.width - r.width) / 2;
+    updateChipFade(bar);
+  });
   return bar;
 }
 function markTabs(){
