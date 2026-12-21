@@ -28,6 +28,12 @@ input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;bac
 input{flex:1;min-width:0;padding:0 14px}
 select{max-width:100%;-webkit-appearance:none;appearance:none;field-sizing:content;padding:0 34px 0 12px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b9bab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
 button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:var(--bg);font-weight:600;cursor:pointer}
+/* Press state: every button and tappable bar shrinks slightly while pressed. */
+button,summary{transition:transform .1s}
+button:not(:disabled):active,summary:active{transform:scale(var(--press,.96))}
+form button:not(:disabled):active{transform:translateY(-50%) scale(.94)} /* keeps the search icon centred in the bar */
+.card,.tile{--press:.97}
+.pick,summary,.mrow{--press:.985}
 form{position:relative;display:flex}
 form input{padding-right:56px}
 form button{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;min-height:40px;padding:0;border-radius:50%}
@@ -83,17 +89,22 @@ details.others[open]>summary{margin-bottom:12px}
 .home .chiplabel{margin:26px 0 8px}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:2px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
-.chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:400;font-size:.95rem;white-space:nowrap}
-.chipb.on{border-color:var(--acc);background:var(--chip);font-weight:600;box-shadow:0 0 0 1px var(--acc)}
+.chips{--fl:24px;--fr:36px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
+.chips.at-start{--fl:0px}
+.chips.at-end{--fr:0px}
+.chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
+.chipb.on{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
+.car{transition:opacity .2s}
+.car.loading{opacity:.35}
 .card{flex:none;width:112px;padding:0;min-height:0;background:none;color:var(--fg);text-align:left;font-weight:400;scroll-snap-align:start;border-radius:8px}
 .card img,.card i{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
 .card span{display:block;margin-top:4px;font-size:.8rem;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .card.sk{pointer-events:none}
 .card.sk i{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5}}
-@media(prefers-reduced-motion:reduce){.card.sk i{animation:none}}
+@media(prefers-reduced-motion:reduce){.card.sk i{animation:none}.car,.chipb,button,summary{transition:none}}
 
 /* ---------- Drawer (movie details) ---------- */
 body:has(dialog[open]){overflow:hidden}
@@ -582,7 +593,11 @@ const ROWS = () => {
 const openMovie = openSheet;
 
 function fillRow(car, query){
+  const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
+  car._loaded = true;
+  if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
   tmdb("/discover/movie", query).then(data => {
+    if(mine !== car._req) return;
     const movies = data.results.filter(x => x.poster_path).slice(0, 20);
     if(!movies.length){ car.replaceChildren(el("p", "note", "Nothing found for this country.")); return; }
     car.replaceChildren(...movies.map(x => {
@@ -593,7 +608,10 @@ function fillRow(car, query){
       b.onclick = () => openMovie(m);
       return b;
     }));
-  }).catch(err => car.replaceChildren(el("p", "note err", errorMessage(err))));
+    car.scrollLeft = 0;
+    car._filled = true;
+  }).catch(err => { if(mine === car._req) car.replaceChildren(el("p", "note err", errorMessage(err))); })
+    .finally(() => { if(mine === car._req) car.classList.remove("loading"); });
 }
 
 // Rows load only when they get close to the screen, to save requests.
@@ -620,38 +638,72 @@ function sparkleIcon(){
   return svg;
 }
 
-function renderHome(){
+const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const chipEls = {}, rowRefs = [];
+let chipsBox;
+
+// Slides the chosen chip to the middle of the row (sideways only, never moves the page up or down).
+function centerChip(cc, smooth){
+  const b = chipEls[cc], c = chipsBox.getBoundingClientRect(), r = b.getBoundingClientRect();
+  chipsBox.scrollTo({left: chipsBox.scrollLeft + r.left - c.left - (c.width - r.width) / 2, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto"});
+}
+// Soft fade at an edge only while there is more to scroll in that direction.
+function updateChipFade(){
+  chipsBox.classList.toggle("at-start", chipsBox.scrollLeft < 4);
+  chipsBox.classList.toggle("at-end", chipsBox.scrollLeft + chipsBox.clientWidth > chipsBox.scrollWidth - 4);
+}
+
+// Built once. Changing country only updates the chips' look and the rows' content.
+function buildHome(){
   const home = $("home");
-  if(rowWatcher) rowWatcher.disconnect();
-  // Country picker: a row of chips you swipe sideways.
-  const chips = el("div", "chips");
-  let selectedChip = null;
+  chipsBox = el("div", "chips");
   HOME_COUNTRIES.forEach(cc => {
-    const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
-    b.setAttribute("aria-pressed", String(cc === homeRegion));
-    b.onclick = () => { homeRegion = cc; try{ localStorage.setItem("region", cc); }catch{} renderHome(); };
-    if(cc === homeRegion) selectedChip = b;
-    chips.append(b);
+    const b = el("button", "chipb", flag(cc) + " " + countryName(cc));
+    b.onclick = () => selectCountry(cc);
+    chipEls[cc] = b;
+    chipsBox.append(b);
   });
-  home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chips);
-  if(selectedChip){ // centre the chosen chip, sideways only (never moves the page up or down)
-    const c = chips.getBoundingClientRect(), r = selectedChip.getBoundingClientRect();
-    chips.scrollLeft += r.left - c.left - (c.width - r.width) / 2;
-  }
+  chipsBox.addEventListener("scroll", updateChipFade, {passive:true});
+  home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chipsBox);
+  markChip();
+  centerChip(homeRegion, false);
+  updateChipFade();
+
   for(const [title, iconKey, query] of ROWS()){
     const car = el("div", "car");
     car._query = query;
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
-    const h = el("h2", "sec");
+    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
     if(iconKey === "new") h.append(sparkleIcon());
-    else if(iconKey === "flag") h.append(el("span", "ico flag", flag(homeRegion)));
+    else if(iconKey === "flag"){ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); }
     else providerLogos().then(logos => {
       if(logos[iconKey]) h.prepend(Object.assign(el("img", "ico"), {src:"https://image.tmdb.org/t/p/w92" + logos[iconKey], alt:""}));
     });
-    h.append(document.createTextNode(title));
+    h.append(text);
+    rowRefs.push(ref);
     home.append(h, car);
     if(rowWatcher) rowWatcher.observe(car); else fillRow(car, query);
   }
+}
+function markChip(){
+  for(const [cc, b] of Object.entries(chipEls)){
+    b.classList.toggle("on", cc === homeRegion);
+    b.setAttribute("aria-pressed", String(cc === homeRegion));
+  }
+}
+function selectCountry(cc){
+  if(cc === homeRegion) return;
+  homeRegion = cc;
+  try{ localStorage.setItem("region", cc); }catch{}
+  markChip();
+  centerChip(cc, true);
+  ROWS().forEach(([title, , query], i) => {
+    const r = rowRefs[i];
+    r.text.nodeValue = title;
+    if(r.flagEl) r.flagEl.textContent = flag(cc);
+    r.car._query = query;
+    if(r.car._loaded) fillRow(r.car, query); // rows still waiting to scroll into view pick up the new query themselves
+  });
 }
 function goHome(){
   clearTimeout(searchTimer); searchRun++; if(searchAbort) searchAbort.abort();
@@ -663,7 +715,7 @@ function goHome(){
   $("home").hidden = false;
 }
 document.querySelector("h1").onclick = goHome;
-renderHome();
+buildHome();
 </script>
 </body>
 </html>
