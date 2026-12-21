@@ -303,8 +303,8 @@ async function searchMovies(q, signal){
 }
 
 // Availability from TMDB (JustWatch data). No subtitle info.
-async function tmdbAvailability(id){
-  const data = await tmdb("/movie/" + id + "/watch/providers");
+async function tmdbAvailability(id, kind = "movie"){
+  const data = await tmdb("/" + kind + "/" + id + "/watch/providers");
   const out = {};
   for(const [cc, v] of Object.entries(data.results || {}))
     for(const key in TMDB_TYPES)
@@ -313,15 +313,15 @@ async function tmdbAvailability(id){
 }
 
 // Availability from Streaming Availability. Answers are saved so reopening a movie costs no request.
-async function streamingAvailability(id){
-  const key = "sa:" + id;
+async function streamingAvailability(id, kind = "movie"){
+  const key = "sa:" + (kind === "tv" ? "tv:" : "") + id;
   try{ const saved = localStorage.getItem(key); if(saved) return JSON.parse(saved); }catch{}
-  const data = await getJson("https://" + SA_HOST + "/shows/movie/" + id,
+  const data = await getJson("https://" + SA_HOST + "/shows/" + kind + "/" + id,
     {headers:{"X-RapidAPI-Key":API_KEY, "X-RapidAPI-Host":SA_HOST}}, "streaming");
   try{ localStorage.setItem(key, JSON.stringify(data)); }catch{}
   return data;
 }
-const availability = id => HAS_SA ? streamingAvailability(id) : tmdbAvailability(id);
+const availability = (id, kind) => HAS_SA ? streamingAvailability(id, kind) : tmdbAvailability(id, kind);
 
 /* ================= Search + results list ================= */
 let currentMovie = 0; // ignores slow answers for a movie the person has already moved on from
@@ -395,19 +395,48 @@ window.addEventListener("popstate", () => { if(sheet.open) sheet.close(); });
 $("closeSheet").onclick = () => sheet.close();
 sheet.addEventListener("click", e => { if(e.target === sheet) sheet.close(); }); // tap on the dimmed area
 
-// Drag the handle down to close.
+// Drag the drawer down to close.
+// Touch: a drag that starts in the top part of the drawer (or any downward drag while the content is
+// scrolled to the top) moves the drawer. Everything else scrolls the content as usual.
 {
-  const grab = $("grab"); let startY = null;
-  grab.addEventListener("pointerdown", e => { if(e.target.closest(".x")) return; startY = e.clientY; grab.setPointerCapture(e.pointerId); sheet.style.transition = "none"; });
-  grab.addEventListener("pointermove", e => { if(startY != null) sheet.style.transform = "translateY(" + Math.max(0, e.clientY - startY) + "px)"; });
-  const end = e => {
+  const ZONE = 150; // px from the top of the drawer that count as "upper part"
+  let startY = null, mode = null, inZone = false;
+  const setY = dy => { sheet.style.transform = "translateY(" + Math.max(0, dy) + "px)"; };
+  const finish = dy => {
+    sheet.style.transition = "";
+    if(mode === "drag" && dy > 100) sheet.close(); else sheet.style.transform = "";
+    startY = null; mode = null;
+  };
+  let lastDy = 0;
+  sheet.addEventListener("touchstart", e => {
+    if(e.touches.length !== 1 || e.target.closest(".x")) { startY = null; return; }
+    startY = e.touches[0].clientY; lastDy = 0; mode = null;
+    inZone = startY - sheet.getBoundingClientRect().top < ZONE;
+  }, {passive:true});
+  sheet.addEventListener("touchmove", e => {
     if(startY == null) return;
-    const dy = e.clientY - startY; startY = null;
+    const dy = e.touches[0].clientY - startY; lastDy = dy;
+    if(mode == null && Math.abs(dy) > 6) {
+      mode = (dy > 0 && (inZone || sheet.scrollTop <= 0)) ? "drag" : "scroll";
+      if(mode === "drag") sheet.style.transition = "none";
+    }
+    if(mode === "drag") { e.preventDefault(); setY(dy); }
+  }, {passive:false});
+  sheet.addEventListener("touchend", () => { if(startY != null) finish(lastDy); });
+  sheet.addEventListener("touchcancel", () => { if(startY != null) finish(0); });
+
+  // Mouse: drag the handle.
+  const grab = $("grab"); let mStart = null;
+  grab.addEventListener("pointerdown", e => { if(e.pointerType !== "mouse" || e.target.closest(".x")) return; mStart = e.clientY; grab.setPointerCapture(e.pointerId); sheet.style.transition = "none"; });
+  grab.addEventListener("pointermove", e => { if(mStart != null) setY(e.clientY - mStart); });
+  const mEnd = e => {
+    if(mStart == null) return;
+    const dy = e.clientY - mStart; mStart = null;
     sheet.style.transition = "";
     if(dy > 100) sheet.close(); else sheet.style.transform = "";
   };
-  grab.addEventListener("pointerup", end);
-  grab.addEventListener("pointercancel", end);
+  grab.addEventListener("pointerup", mEnd);
+  grab.addEventListener("pointercancel", mEnd);
 }
 
 /* ================= Movie details ================= */
@@ -416,7 +445,8 @@ async function showMovie(m){
   $("detail").replaceChildren(el("p", "note", "Loading…"));
   try{
     // Movie info (IMDb id, rating) is a nice extra: if it fails, the availability still shows.
-    const [data, info] = await Promise.all([availability(m.id), tmdb("/movie/" + m.id, "&append_to_response=credits").catch(() => null)]);
+    const kind = m.kind || "movie";
+    const [data, info] = await Promise.all([availability(m.id, kind), tmdb("/" + kind + "/" + m.id, "&append_to_response=credits" + (kind === "tv" ? ",external_ids" : "")).catch(() => null)]);
     if(mine === currentMovie) renderDetails(m, data, info);
   }catch(err){
     if(mine === currentMovie) $("detail").replaceChildren(el("p", "note err", errorMessage(err)));
@@ -581,9 +611,10 @@ function renderDetails(movie, data, info){
   const text = el("div");
   const links = el("p", "ratings");
   if(info && info.vote_count > 0) links.append(el("span", null, "★ " + info.vote_average.toFixed(1) + " TMDB"));
-  if(info && /^tt\d+$/.test(info.imdb_id || "")){
+  const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
+  if(/^tt\d+$/.test(imdbId)){
     const a = el("a", null, "IMDb ↗");
-    a.href = "https://www.imdb.com/title/" + info.imdb_id + "/";
+    a.href = "https://www.imdb.com/title/" + imdbId + "/";
     a.target = "_blank"; a.rel = "noopener noreferrer";
     links.append(a);
   }
@@ -594,7 +625,7 @@ function renderDetails(movie, data, info){
     const box = el("div", "about");
     if(info.overview) box.append(el("p", null, info.overview));
     const credits = info.credits || {};
-    const directors = (credits.crew || []).filter(c => c.job === "Director").slice(0, 2);
+    const directors = movie.kind === "tv" ? (info.created_by || []).slice(0, 2) : (credits.crew || []).filter(c => c.job === "Director").slice(0, 2);
     const cast = (credits.cast || []).slice(0, 5);
     const line = (label, people) => {
       if(!people.length) return;
@@ -613,7 +644,7 @@ function renderDetails(movie, data, info){
       });
       box.append(p);
     };
-    line(directors.length > 1 ? "Directors:" : "Director:", directors);
+    line(movie.kind === "tv" ? (directors.length > 1 ? "Creators:" : "Creator:") : (directors.length > 1 ? "Directors:" : "Director:"), directors);
     line("Cast:", cast);
     return box.childNodes.length ? box : null;
   })();
@@ -646,22 +677,28 @@ const ROWS = () => {
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag",
       base + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion],
+    // The same two rows for TV shows (first air date instead of release date).
+    ["New TV from " + countryName(homeRegion), "new",
+      base + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion +
+      "&first_air_date.gte=" + isoDay(new Date(now - 730 * 864e5)) + "&first_air_date.lte=" + isoDay(now), "tv"],
+    ["Popular TV from " + countryName(homeRegion), "flag",
+      base + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion, "tv"],
     ...HOME_SERVICES.map(([name, id]) => ["Popular on " + name, id, base + "&with_watch_providers=" + id]),
   ];
 };
 
 const openMovie = openSheet;
 
-function fillRow(car, query){
+function fillRow(car, query, kind = "movie"){
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
   if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
-  tmdb("/discover/movie", query).then(data => {
+  tmdb("/discover/" + kind, query).then(data => {
     if(mine !== car._req) return;
     const movies = data.results.filter(x => x.poster_path).slice(0, 20);
     if(!movies.length){ car.replaceChildren(el("p", "note", "Nothing found for this country.")); return; }
     car.replaceChildren(...movies.map(x => {
-      const m = {id:x.id, title:x.title, year:(x.release_date || "").slice(0, 4), poster:POSTER + x.poster_path};
+      const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path};
       const b = el("button", "card");
       b.append(Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}), el("span", null, m.title));
       if(x.vote_count > 0) b.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
@@ -677,7 +714,7 @@ function fillRow(car, query){
 
 // Rows load only when they get close to the screen, to save requests.
 const rowWatcher = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-  for(const e of entries) if(e.isIntersecting){ rowWatcher.unobserve(e.target); fillRow(e.target, e.target._query); }
+  for(const e of entries) if(e.isIntersecting){ rowWatcher.unobserve(e.target); fillRow(e.target, e.target._query, e.target._kind); }
 }, {rootMargin:"300px"}) : null;
 
 // Service logos come from TMDB (one request, remembered for the visit).
@@ -730,9 +767,9 @@ function buildHome(){
   centerChip(homeRegion, false);
   updateChipFade();
 
-  for(const [title, iconKey, query] of ROWS()){
+  for(const [title, iconKey, query, kind] of ROWS()){
     const car = el("div", "car");
-    car._query = query;
+    car._query = query; car._kind = kind || "movie";
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
     const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
     if(iconKey === "new") h.append(sparkleIcon());
@@ -743,7 +780,7 @@ function buildHome(){
     h.append(text);
     rowRefs.push(ref);
     home.append(h, car);
-    if(rowWatcher) rowWatcher.observe(car); else fillRow(car, query);
+    if(rowWatcher) rowWatcher.observe(car); else fillRow(car, query, car._kind);
   }
 }
 function markChip(){
@@ -763,7 +800,7 @@ function selectCountry(cc){
     r.text.nodeValue = title;
     if(r.flagEl) r.flagEl.textContent = flag(cc);
     r.car._query = query;
-    if(r.car._loaded) fillRow(r.car, query); // rows still waiting to scroll into view pick up the new query themselves
+    if(r.car._loaded) fillRow(r.car, query, r.car._kind); // rows still waiting to scroll into view pick up the new query themselves
   });
 }
 function goHome(){
