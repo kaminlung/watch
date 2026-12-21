@@ -1267,7 +1267,7 @@ function renderBar(){
   set(chipEl.platform, withMore([...browse.platforms], "Platform"), browse.platforms.size > 0);
   set(chipEl.type, labelOf(TYPES, browse.type), browse.type !== "all");
   set(chipEl.genre, withMore(GENRES.map(g => g[0]).filter(g => browse.genres.has(g)), "Genre"), browse.genres.size > 0);
-  set(chipEl.country, flag(homeRegion) + " " + countryName(homeRegion), false);
+  set(chipEl.country, flag(homeRegion) + " " + countryName(homeRegion), true);
   set(chipEl.made, "Made in " + countryName(homeRegion), browse.madeIn);
   chipEl.made.setAttribute("aria-pressed", String(browse.madeIn));
 }
