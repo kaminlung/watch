@@ -80,6 +80,12 @@ details.others[open]>summary{margin-bottom:12px}
 .sec svg.ico{padding:3px;background:var(--chip);color:var(--acc)}
 .home .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px}
 .home .bar .note{margin:0}
+.home .chiplabel{margin:26px 0 8px}
+.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:2px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
+.chips::-webkit-scrollbar{display:none}
+.chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:400;font-size:.95rem;white-space:nowrap}
+.chipb.on{border-color:var(--acc);background:var(--chip);font-weight:600;box-shadow:0 0 0 1px var(--acc)}
+.chips .sep{flex:none;width:1px;height:22px;margin:0 4px;background:var(--line)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
 .card{flex:none;width:112px;padding:0;min-height:0;background:none;color:var(--fg);text-align:left;font-weight:400;scroll-snap-align:start;border-radius:8px}
@@ -107,6 +113,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 }
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 @keyframes fade{from{opacity:0}}
+
+/* ---------- Credit line ---------- */
+.credit{margin-top:40px;color:var(--mut);font-size:.75rem;line-height:1.5;text-align:center}
 
 /* ---------- Drawer: service tiles + country list ---------- */
 .svch{display:flex;align-items:center;gap:12px;min-width:0}
@@ -152,6 +161,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
   </form>
   <div id="results"></div>
   <div id="home" class="home"></div>
+  <footer class="credit">Movie data from TMDB. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </main>
 
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
@@ -608,6 +618,21 @@ function renderHome(){
   const bar = el("div", "bar");
   bar.append(el("p", "note", "Streaming now in"), sel);
   home.replaceChildren(bar);
+  let selectedChip = null;
+  if(new URLSearchParams(location.search).get("picker") === "chips"){
+    // Preview: the country picker as a row of chips you swipe sideways.
+    const chips = el("div", "chips");
+    HOME_COUNTRIES.forEach((cc, i) => {
+      if(i === TOP_COUNTRIES.indexOf("US") + 1 || i === TOP_COUNTRIES.length) chips.append(el("span", "sep")); // after United States, and after the main six
+      const b = el("button", "chipb" + (cc === homeRegion ? " on" : ""), flag(cc) + " " + countryName(cc));
+      b.setAttribute("aria-pressed", String(cc === homeRegion));
+      b.onclick = () => { homeRegion = cc; try{ localStorage.setItem("region", cc); }catch{} renderHome(); };
+      if(cc === homeRegion) selectedChip = b;
+      chips.append(b);
+    });
+    home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), chips);
+    if(selectedChip) selectedChip.scrollIntoView({inline:"center", block:"nearest"});
+  }
   for(const [title, iconKey, query] of ROWS()){
     const car = el("div", "car");
     car._query = query;
