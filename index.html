@@ -213,9 +213,12 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .grid .card{width:auto}
 .grid .note{grid-column:1/-1;text-align:center;margin:28px 0}
 .grid .note .chipb{margin-top:12px}
-.pager{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;margin:22px 0 4px}
-.chipb.pg{min-width:34px;min-height:38px;padding:0 8px;font-size:.9rem}
-.pager .gap{min-width:18px;text-align:center;color:var(--mut)}
+.pager{display:flex;flex-direction:column;gap:12px;margin:22px 0 4px}
+.pnums{display:flex;justify-content:center;align-items:center;gap:4px}
+.pnav{display:flex;gap:10px}
+.pnav .chipb{flex:1}
+.chipb.pg{min-width:40px;padding:0 6px;font-size:.9rem}
+.pager .gap{width:28px;text-align:center;color:var(--mut)}
 .menu{position:fixed;z-index:50;min-width:200px;max-width:calc(100vw - 16px);max-height:min(60dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
 .menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:500;text-align:left}
 .menu button:hover{background:rgba(255,255,255,.07)}
@@ -1094,25 +1097,34 @@ function showEmpty(){
   pagerBox.replaceChildren();
 }
 
-// ‹ 1 … 4 5 6 … 20 ›
+// Always the same shape: 7 number slots (first and last page stay visible, "…" fills the gaps), and Previous / Next below.
+//   page 1:  1 2 3 4 5 … 715     page 10:  1 … 9 10 11 … 715     page 715:  1 … 711 712 713 714 715
+function pageSlots(page, pages){
+  if(pages <= 7) return Array.from({length:pages}, (_, i) => i + 1);
+  if(page <= 4) return [1, 2, 3, 4, 5, "…", pages];
+  if(page >= pages - 3) return [1, "…", pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, "…", page - 1, page, page + 1, "…", pages];
+}
 function renderPager(page, pages){
   pagerBox.replaceChildren();
   if(pages <= 1) return;
   const go = p => { browse.page = p; loadGrid(); browseHead.scrollIntoView({block:"start"}); };
-  const btn = (label, p, aria) => {
-    const b = el("button", "chipb pg", label);
-    b.type = "button"; b.setAttribute("aria-label", aria || "Page " + p);
-    if(p === page && /^\d+$/.test(label)){ b.classList.add("on"); b.setAttribute("aria-current", "page"); }
-    else b.onclick = () => go(p);
-    return b;
-  };
-  const prev = btn("‹", page - 1, "Previous page"), next = btn("›", page + 1, "Next page");
+  const nums = el("div", "pnums");
+  pageSlots(page, pages).forEach(slot => {
+    if(slot === "…"){ nums.append(el("span", "gap", "…")); return; }
+    const b = el("button", "chipb pg", String(slot));
+    b.type = "button"; b.setAttribute("aria-label", "Page " + slot);
+    if(slot === page){ b.classList.add("on"); b.setAttribute("aria-current", "page"); }
+    else b.onclick = () => go(slot);
+    nums.append(b);
+  });
+  const nav = el("div", "pnav");
+  const prev = el("button", "chipb", "‹ Previous"), next = el("button", "chipb", "Next ›");
+  prev.type = next.type = "button";
   prev.disabled = page === 1; next.disabled = page === pages;
-  const shown = pages <= 7 ? Array.from({length:pages}, (_, i) => i + 1)
-    : [...new Set([1, page - 1, page, page + 1, pages])].filter(p => p >= 1 && p <= pages).sort((a, b) => a - b);
-  const mid = [];
-  shown.forEach((p, i) => { if(i && p - shown[i - 1] > 1) mid.push(el("span", "gap", "…")); mid.push(btn(String(p), p)); });
-  pagerBox.append(prev, ...mid, next);
+  prev.onclick = () => go(page - 1); next.onclick = () => go(page + 1);
+  nav.append(prev, next);
+  pagerBox.append(nums, nav);
 }
 
 // A small menu under a chip: one choice (menu closes) or several (stays open).
