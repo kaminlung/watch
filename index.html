@@ -213,12 +213,15 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .grid .card{width:auto}
 .grid .note{grid-column:1/-1;text-align:center;margin:28px 0}
 .grid .note .chipb{margin-top:12px}
-.pager{display:flex;flex-direction:column;gap:12px;margin:22px 0 4px}
-.pnums{display:flex;justify-content:center;align-items:center;gap:4px}
-.pnav{display:flex;gap:10px}
-.pnav .chipb{flex:1}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 4px}
+.pager>.chipb{min-width:96px}
+.pnums{display:none;align-items:center;gap:4px}
 .chipb.pg{min-width:40px;padding:0 6px;font-size:.9rem}
 .pager .gap{width:28px;text-align:center;color:var(--mut)}
+@media(min-width:600px){.pjump{display:none}.pnums{display:flex}}
+.pjump{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--mut);font-weight:500;transition:border-color .18s,box-shadow .18s}
+.pjump:focus-within{border-color:rgba(246,220,155,.55);box-shadow:0 0 0 3px rgba(224,180,90,.15)}
+.pjump input{flex:none;min-height:0;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--fg);font-size:16px;font-weight:600;text-align:right;outline:none}
 .menu{position:fixed;z-index:50;min-width:200px;max-width:calc(100vw - 16px);max-height:min(60dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
 .menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:500;text-align:left}
 .menu button:hover{background:rgba(255,255,255,.07)}
@@ -1097,7 +1100,7 @@ function showEmpty(){
   pagerBox.replaceChildren();
 }
 
-// Always the same shape: 7 number slots (first and last page stay visible, "…" fills the gaps), and Previous / Next below.
+// Always the same shape on wider screens: 7 number slots (first and last page stay visible, "…" fills the gaps).
 //   page 1:  1 2 3 4 5 … 715     page 10:  1 … 9 10 11 … 715     page 715:  1 … 711 712 713 714 715
 function pageSlots(page, pages){
   if(pages <= 7) return Array.from({length:pages}, (_, i) => i + 1);
@@ -1105,10 +1108,29 @@ function pageSlots(page, pages){
   if(page >= pages - 3) return [1, "…", pages - 4, pages - 3, pages - 2, pages - 1, pages];
   return [1, "…", page - 1, page, page + 1, "…", pages];
 }
+// One row: Previous, the middle, Next. Phones: a page box you can type into ("2 / 32"); typing a page and leaving the box
+// (or pressing Enter) jumps there. Wider screens: the numbered pages instead.
 function renderPager(page, pages){
   pagerBox.replaceChildren();
   if(pages <= 1) return;
   const go = p => { browse.page = p; loadGrid(); browseHead.scrollIntoView({block:"start"}); };
+  const prev = el("button", "chipb", "Previous"), next = el("button", "chipb", "Next");
+  prev.type = next.type = "button";
+  prev.disabled = page === 1; next.disabled = page === pages;
+  prev.onclick = () => go(page - 1); next.onclick = () => go(page + 1);
+  const box = el("label", "pjump"), input = el("input");
+  input.type = "text"; input.inputMode = "numeric"; input.pattern = "[0-9]*"; input.value = String(page);
+  input.setAttribute("aria-label", "Page number, of " + pages); input.setAttribute("autocomplete", "off");
+  input.style.width = (String(pages).length + 0.5) + "ch";
+  input.onfocus = () => input.select();
+  input.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); input.blur(); } };
+  input.onchange = () => {
+    const v = parseInt(input.value.replace(/\D/g, ""), 10);
+    const p = v ? Math.min(pages, Math.max(1, v)) : page; // nothing sensible typed: keep the current page
+    input.value = String(p);
+    if(p !== page) go(p);
+  };
+  box.append(input, el("span", null, "/ " + pages));
   const nums = el("div", "pnums");
   pageSlots(page, pages).forEach(slot => {
     if(slot === "…"){ nums.append(el("span", "gap", "…")); return; }
@@ -1118,13 +1140,7 @@ function renderPager(page, pages){
     else b.onclick = () => go(slot);
     nums.append(b);
   });
-  const nav = el("div", "pnav");
-  const prev = el("button", "chipb", "‹ Previous"), next = el("button", "chipb", "Next ›");
-  prev.type = next.type = "button";
-  prev.disabled = page === 1; next.disabled = page === pages;
-  prev.onclick = () => go(page - 1); next.onclick = () => go(page + 1);
-  nav.append(prev, next);
-  pagerBox.append(nums, nav);
+  pagerBox.append(prev, box, nums, next);
 }
 
 // A small menu under a chip: one choice (menu closes) or several (stays open).
