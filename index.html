@@ -107,6 +107,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .ratings a{color:var(--acc);font-weight:600;text-decoration:none}
 .ratings a:hover{text-decoration:underline}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
+.origlang{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;color:var(--mut);font-size:.9rem;white-space:nowrap}
 
 /* ---------- Services ---------- */
 .svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
@@ -183,7 +184,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .ratings{text-shadow:0 1px 14px rgba(0,0,0,.8)}
-#detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
+#detail .svc,#detail .tile,#detail details.others>summary,#detail select,#detail .origlang{background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
@@ -216,8 +217,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .menu i{font-style:normal;color:var(--acc);opacity:0}
 .menu [aria-checked="true"] i{opacity:1}
 /* Filter drawer */
-.ftop{cursor:default}
-.ftitle{font-size:1rem;font-weight:700}
+.ftitle{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
 .dbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
 .dfoot{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);background:rgba(11,10,10,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .dfoot #fDone{flex:1}
@@ -292,8 +292,8 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 </dialog>
 
 <dialog id="filters" aria-label="Filters">
-  <div class="top ftop">
-    <b class="ftitle">Filters</b>
+  <div class="top">
+    <span class="handle"></span>
     <button type="button" class="x" id="closeFilters" aria-label="Close">✕</button>
   </div>
   <div class="dbody" id="fbody"></div>
@@ -467,8 +467,6 @@ function renderMatches(movies){
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
-let sheetY = 0; // how far the drawer is dragged down, in px
-const moveSheet = y => { sheetY = Math.max(0, y); sheet.style.transform = "translateY(" + sheetY + "px)"; };
 function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
   if(!sheet.open){
@@ -484,65 +482,68 @@ sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
   clearBackdrop();
   $("detail").replaceChildren();
-  sheet.style.transition = "";
-  sheet.style.transform = ""; sheetY = 0;
   if(history.state && history.state.sheet) history.back();
 });
-window.addEventListener("popstate", () => closeSheet());
-// Every way of closing (✕, tap outside, Back, Esc, drag) slides the drawer down first.
-let closing = false;
-function closeSheet(){
-  if(!sheet.open || closing) return;
-  if(matchMedia("(prefers-reduced-motion:reduce)").matches){ sheet.close(); return; }
-  closing = true;
-  sheet.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
-  sheet.style.transform = "translateY(" + innerHeight + "px)";
-  setTimeout(() => { closing = false; sheet.close(); }, 250);
+// Back (or the edge swipe) closes whichever drawer is open.
+window.addEventListener("popstate", () => { const d = [$("filters"), sheet].find(x => x.open); if(d) slideClose(d); });
+// Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
+function slideClose(dlg){
+  if(!dlg.open || dlg._closing) return;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches){ dlg.close(); return; }
+  dlg._closing = true;
+  dlg.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
+  dlg.style.transform = "translateY(" + innerHeight + "px)";
+  setTimeout(() => { dlg._closing = false; dlg.style.transition = ""; dlg.style.transform = ""; dlg.close(); }, 250); // reset, then close, before the next paint
 }
-$("closeSheet").onclick = closeSheet;
-sheet.addEventListener("click", e => { if(e.target === sheet) closeSheet(); }); // tap on the dimmed area
-sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); // Esc key
+const closeSheet = () => slideClose(sheet);
+function wireDrawer(dlg, closeButton){
+  closeButton.onclick = () => slideClose(dlg);
+  dlg.addEventListener("click", e => { if(e.target === dlg) slideClose(dlg); }); // tap on the dimmed area
+  dlg.addEventListener("cancel", e => { e.preventDefault(); slideClose(dlg); }); // Esc key
+}
+wireDrawer(sheet, $("closeSheet"));
 
-// Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only #detail scrolls.
+// Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only `scroller` scrolls.
 // A downward drag that starts in the upper part of the drawer (or any downward drag while the content is at its top)
 // moves the drawer. It closes after being dragged down 20% of its height, or on a quick flick down; otherwise it springs back.
-{
+function enableDragClose(dlg, scroller){
   const ZONE = 150, CLOSE_SHARE = 0.2;
-  const detail = $("detail");
-  let startY = null, mode = null, inZone = false, outside = false, scroll0 = 0, lastY = 0, lastT = 0, speed = 0; // speed: px/ms, down is positive
-  sheet.addEventListener("touchstart", e => {
+  let startY = null, mode = null, inZone = false, outside = false, scroll0 = 0, lastY = 0, lastT = 0, speed = 0, dragY = 0; // speed: px/ms, down is positive
+  const move = dy => { dragY = Math.max(0, dy); dlg.style.transform = "translateY(" + dragY + "px)"; };
+  dlg.addEventListener("touchstart", e => {
     startY = null; mode = null;
-    if(closing || e.touches.length !== 1 || e.target.closest(".x")) return;
-    const r = sheet.getBoundingClientRect(), t = e.touches[0];
-    startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0;
-    scroll0 = detail.scrollTop;
+    if(dlg._closing || e.touches.length !== 1 || e.target.closest(".x")) return;
+    const r = dlg.getBoundingClientRect(), t = e.touches[0];
+    startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0; dragY = 0;
+    scroll0 = scroller.scrollTop;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
     inZone = startY - r.top < ZONE;
   }, {passive:true});
-  sheet.addEventListener("touchmove", e => {
+  dlg.addEventListener("touchmove", e => {
     if(startY == null) return;
     if(outside){ e.preventDefault(); return; } // never scroll the page behind
     const y = e.touches[0].clientY, dy = y - startY;
     if(e.timeStamp > lastT){ speed = 0.6 * (y - lastY) / (e.timeStamp - lastT) + 0.4 * speed; lastY = y; lastT = e.timeStamp; }
     if(mode == null && Math.abs(dy) > 4){
       mode = dy > 0 && (inZone || scroll0 <= 0) ? "drag" : "scroll";
-      if(mode === "drag") sheet.style.transition = "none";
+      if(mode === "drag") dlg.style.transition = "none";
     }
-    if(mode === "drag"){ e.preventDefault(); moveSheet(dy); }
-    else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // nothing to scroll
+    if(mode === "drag"){ e.preventDefault(); move(dy); }
+    else if(mode === "scroll" && scroller.scrollHeight <= scroller.clientHeight + 1) e.preventDefault(); // nothing to scroll
   }, {passive:false});
   const finish = (e, allowClose) => {
     if(startY == null) return;
     const was = mode; startY = null; mode = null;
     if(was !== "drag") return;
     const flick = speed > 0.25 && e.timeStamp - lastT < 150; // a quick swipe down, still moving when the finger lifts
-    sheet.style.transition = "";
-    if(allowClose && (flick || sheetY > sheet.offsetHeight * CLOSE_SHARE)) closeSheet(); // slides the rest of the way down
-    else moveSheet(0); // spring back
+    dlg.style.transition = "";
+    if(allowClose && (flick || dragY > dlg.offsetHeight * CLOSE_SHARE)) slideClose(dlg); // slides the rest of the way down
+    else move(0); // spring back
   };
-  sheet.addEventListener("touchend", e => finish(e, true));
-  sheet.addEventListener("touchcancel", e => finish(e, false));
+  dlg.addEventListener("touchend", e => finish(e, true));
+  dlg.addEventListener("touchcancel", e => finish(e, false));
 }
+enableDragClose(sheet, $("detail"));
 
 /* ================= Movie details ================= */
 async function showMovie(m){
@@ -738,6 +739,7 @@ function renderDetails(movie, data, info){
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
   if(languages.length) filters.append(langSelect);
   filters.append(typeSelect);
+  if(info && info.original_language) filters.append(el("span", "origlang", "Original: " + languageName(info.original_language))); // the film's own language (TMDB has no audio or subtitle data)
   const text = el("div");
   const links = el("p", "ratings");
   if(info && info.vote_count > 0) links.append(el("span", null, "★ " + info.vote_average.toFixed(1) + " TMDB"));
@@ -950,14 +952,14 @@ const GENRES = [
   ["Thriller",[53],[]], ["War",[10752],[10768]], ["Western",[37],[37]],
 ];
 const LANGS = [["en","English"],["ja","Japanese"],["ko","Korean"],["zh","Chinese"],["th","Thai"],["nl","Dutch"],["hi","Hindi"],["es","Spanish"],["fr","French"],["de","German"],["it","Italian"],["sv","Swedish"],["pt","Portuguese"]];
-const SORTS = [["new","New"], ["popular","Popular"], ["top","Top rated"]];
+const SORTS = [["new","New"], ["popular","Popular"], ["top","Top rated"]]; // none chosen means popular
 const TYPES = [["all","Movies & TV"], ["movie","Movies"], ["tv","TV shows"]];
 const RELEASED = [["any","Any time"], ["1y","Last 12 months"], ["2y","Last 2 years"]];
 const PAYS = [["all","All"], ["flatrate","Subscription"], ["rent","Rent"], ["buy","Buy"]]; // how you get to watch it; Subscription is the default
 const RATINGS = [[0,"Any"], [6,"6+"], [7,"7+"], [8,"8+"]];
 const GRID_ROWS = 8;
 
-const browse = {sort:"popular", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:"", page:1};
+const browse = {sort:"", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:"", page:1};
 const activeFilters = () => (browse.pay !== "flatrate") + (browse.platforms.size > 0) + (browse.type !== "all") + (browse.genres.size > 0) + browse.madeIn +
   (browse.released !== "any") + (browse.rating > 0) + (browse.lang !== "");
 const labelOf = (list, v) => (list.find(([x]) => x === v) || [])[1];
@@ -965,7 +967,7 @@ const withMore = (names, empty) => !names.length ? empty : names[0] + (names.len
 
 // The TMDB query for one kind ("movie" or "tv"), or null when the chosen genres don't exist for that kind.
 function browseQuery(kind){
-  const b = browse, now = new Date(), today = isoDay(now);
+  const b = browse, sort = b.sort || "popular", now = new Date(), today = isoDay(now);
   const ids = b.platforms.size ? [...b.platforms].map(n => HOME_SERVICES.find(([x]) => x === n)[1]).join("|") : ALL_IDS;
   let q = "&with_watch_monetization_types=" + encodeURIComponent(b.pay === "all" ? "flatrate|rent|buy|ads|free" : b.pay) + "&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(ids);
   const dateKey = kind === "movie" ? "primary_release_date" : "first_air_date";
@@ -978,12 +980,12 @@ function browseQuery(kind){
   if(b.lang) q += "&with_original_language=" + b.lang;
   const since = {"1y":365, "2y":730}[b.released] || 0;
   if(since) q += "&" + dateKey + ".gte=" + isoDay(new Date(now - since * 864e5));
-  if(since || b.sort === "new") q += "&" + dateKey + ".lte=" + today; // nothing from the future
-  const votes = Math.max(b.rating ? 50 : 0, b.sort === "top" ? 150 : 0); // a rating from three votes means nothing
+  if(since || sort === "new") q += "&" + dateKey + ".lte=" + today; // nothing from the future
+  const votes = Math.max(b.rating ? 50 : 0, sort === "top" ? 150 : 0); // a rating from three votes means nothing
   if(b.rating) q += "&vote_average.gte=" + b.rating;
   if(votes) q += "&vote_count.gte=" + votes;
-  if(b.sort === "popular") q += "&sort_by=popularity.desc";
-  else if(b.sort === "top") q += "&sort_by=vote_average.desc";
+  if(sort === "popular") q += "&sort_by=popularity.desc";
+  else if(sort === "top") q += "&sort_by=vote_average.desc";
   else q += "&sort_by=" + dateKey + ".desc" + (kind === "movie" ? "&with_runtime.gte=60" : "");
   return q;
 }
@@ -1041,7 +1043,7 @@ async function loadGrid(){
       return got.flatMap(d => d.results).slice(start - (p0 - 1) * 20, end - (p0 - 1) * 20).map(x => ({x, kind:k}));
     }));
     if(mine !== gridReq) return;
-    const key = ({popular:"popularity", top:"vote_average"})[browse.sort];
+    const key = ({popular:"popularity", top:"vote_average"})[browse.sort || "popular"];
     const items = lists.flat().filter(i => i.x.poster_path)
       .sort((a, b) => key ? b.x[key] - a.x[key] : String(b.x.release_date || b.x.first_air_date).localeCompare(String(a.x.release_date || a.x.first_air_date)));
     if(!items.length){ showEmpty(); return; }
@@ -1125,17 +1127,13 @@ function openMenu(anchor, {items, isOn, multi, pick}){
   closeMenu = close;
 }
 
-// Slides any drawer down before closing it.
-function slideClose(dlg){
-  if(!dlg.open || dlg._closing) return;
-  if(matchMedia("(prefers-reduced-motion:reduce)").matches){ dlg.close(); return; }
-  dlg._closing = true;
-  dlg.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
-  dlg.style.transform = "translateY(" + innerHeight + "px)";
-  setTimeout(() => { dlg._closing = false; dlg.style.transition = ""; dlg.style.transform = ""; dlg.close(); }, 250);
-}
-
 const chipEl = {}; // sort, filters, platform, type, genre, made
+function sortIcon(){ // ⇅ up and down arrows
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  for(const [k, v] of [["viewBox","0 0 24 24"],["width","16"],["height","16"],["fill","none"],["stroke","currentColor"],["stroke-width","2"],["stroke-linecap","round"],["stroke-linejoin","round"],["aria-hidden","true"]]) svg.setAttribute(k, v);
+  const p = document.createElementNS(ns, "path"); p.setAttribute("d", "M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"); svg.append(p);
+  return svg;
+}
 function slidersIcon(){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("width", "16"); svg.setAttribute("height", "16");
@@ -1151,7 +1149,8 @@ function renderBar(){
   f.replaceChildren(slidersIcon(), document.createTextNode("Filters"));
   if(n) f.append(el("span", "cnt", String(n)));
   f.classList.toggle("on", n > 0);
-  chipEl.sort.textContent = labelOf(SORTS, browse.sort);
+  chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort) || "Sort"));
+  chipEl.sort.classList.toggle("on", !!browse.sort);
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
   set(chipEl.platform, withMore([...browse.platforms], "Platform"), browse.platforms.size > 0);
   set(chipEl.type, labelOf(TYPES, browse.type), browse.type !== "all");
@@ -1175,44 +1174,60 @@ function resetFilters(){
 }
 const toggleIn = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 
-// The filter drawer: everything in one place. Choices apply as you tap.
+// The filter drawer works on a copy ("draft") and applies it when the drawer closes.
+const FILTER_KEYS = ["pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
+const DEFAULT_FILTERS = () => ({pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
+const copyFilters = src => Object.fromEntries(FILTER_KEYS.map(k => [k, src[k] instanceof Set ? new Set(src[k]) : src[k]]));
+const filterKey = src => JSON.stringify(FILTER_KEYS.map(k => src[k] instanceof Set ? [...src[k]].sort() : src[k]));
+let draft = DEFAULT_FILTERS();
+
 function buildFilterBody(){
   const body = $("fbody");
   filterSyncs = [];
   const section = (title, node) => { const s = el("section", "fsec"); s.append(el("h3", "fh", title), node); return s; };
+  const sync = () => filterSyncs.forEach(f => f());
   const chipRow = (items, isOn, pick) => {
     const row = el("div", "fwrap"), bs = items.map(([v, label]) => {
-      const b = el("button", "chipb", label); b.type = "button"; b.onclick = () => pick(v); row.append(b); return b;
+      const b = el("button", "chipb", label); b.type = "button"; b.onclick = () => { pick(v); sync(); }; row.append(b); return b;
     });
     filterSyncs.push(() => bs.forEach((b, i) => { const on = isOn(items[i][0]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
     return row;
   };
   const lang = makeSelect("Original language", "Any language", LANGS);
-  lang.onchange = () => { browse.lang = lang.value; changed(); };
-  filterSyncs.push(() => { lang.value = browse.lang; });
+  lang.onchange = () => { draft.lang = lang.value; };
+  filterSyncs.push(() => { lang.value = draft.lang; });
+  const title = el("h2", "ftitle", "Filters");
   body.replaceChildren(
-    section("Streaming platform", chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => browse.platforms.has(v), v => { toggleIn(browse.platforms, v); changed(); })),
-    section("Availability", chipRow(PAYS, v => browse.pay === v, v => { browse.pay = v; changed(); })),
-    section("Type", chipRow(TYPES, v => browse.type === v, v => { browse.type = v; changed(); })),
-    section("Genre", chipRow(GENRES.map(g => [g[0], g[0]]), v => browse.genres.has(v), v => { toggleIn(browse.genres, v); changed(); })),
-    section("Made in", chipRow([["yes", "Only titles made in " + countryName(homeRegion)]], () => browse.madeIn, () => { browse.madeIn = !browse.madeIn; changed(); })),
-    section("Released", chipRow(RELEASED, v => browse.released === v, v => { browse.released = v; changed(); })),
-    section("Minimum rating", chipRow(RATINGS, v => browse.rating === v, v => { browse.rating = v; changed(); })),
+    title,
+    section("Streaming platform", chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v))),
+    section("Availability", chipRow(PAYS, v => draft.pay === v, v => { draft.pay = v; })),
+    section("Type", chipRow(TYPES, v => draft.type === v, v => { draft.type = v; })),
+    section("Genre", chipRow(GENRES.map(g => [g[0], g[0]]), v => draft.genres.has(v), v => toggleIn(draft.genres, v))),
+    section("Made in", chipRow([["yes", "Only titles made in " + countryName(homeRegion)]], () => draft.madeIn, () => { draft.madeIn = !draft.madeIn; })),
+    section("Released", chipRow(RELEASED, v => draft.released === v, v => { draft.released = v; })),
+    section("Minimum rating", chipRow(RATINGS, v => draft.rating === v, v => { draft.rating = v; })),
     section("Original language", lang),
   );
-  filterSyncs.forEach(f => f());
+  sync();
 }
 function openFilters(){
   const dlg = $("filters");
+  draft = copyFilters(browse);
   buildFilterBody();
   dlg.showModal();
   dlg.focus();
   $("fbody").scrollTop = 0;
+  history.pushState({filters:1}, ""); // so the phone's Back gesture closes it
 }
-$("closeFilters").onclick = $("fDone").onclick = () => slideClose($("filters"));
-$("fReset").onclick = resetFilters;
-$("filters").addEventListener("click", e => { if(e.target === $("filters")) slideClose($("filters")); });
-$("filters").addEventListener("cancel", e => { e.preventDefault(); slideClose($("filters")); });
+// Closing the drawer (any way) applies the choices.
+$("filters").addEventListener("close", () => {
+  if(filterKey(draft) !== filterKey(browse)){ Object.assign(browse, copyFilters(draft)); changed(); }
+  if(history.state && history.state.filters) history.back();
+});
+wireDrawer($("filters"), $("closeFilters"));
+enableDragClose($("filters"), $("fbody"));
+$("fDone").onclick = () => slideClose($("filters"));
+$("fReset").onclick = () => { draft = DEFAULT_FILTERS(); filterSyncs.forEach(f => f()); };
 
 // The section on the home page: heading, chip bar, grid, page numbers.
 function buildBrowse(){
@@ -1221,7 +1236,7 @@ function buildBrowse(){
   const bar = el("div", "chips fbar");
   const chip = (key, cls, onclick) => { const b = el("button", "chipb" + cls); b.type = "button"; b.onclick = onclick; chipEl[key] = b; bar.append(b); return b; };
   chip("filters", "", openFilters);
-  chip("sort", " dd", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
+  chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("platform", " dd", e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
