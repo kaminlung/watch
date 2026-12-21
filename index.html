@@ -55,7 +55,7 @@ button,summary{transition:transform .1s}
 button:not(:disabled):active,summary:active{transform:scale(var(--press,.96))}
 form button:not(:disabled):active{transform:translateY(-50%) scale(.94)} /* keeps the search icon centred in the bar */
 .card,.tile{--press:.97}
-.pick,summary,.mrow{--press:.985}
+.pick,summary{--press:.985}
 form{position:relative;display:flex;isolation:isolate;border-radius:999px}
 form input{padding:0 56px 0 22px;min-height:52px;border-radius:999px;border-color:transparent;background:rgba(18,17,16,.65)}
 form input:focus{outline:none}
@@ -169,12 +169,13 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 #detail .about,#detail .head h2,#detail .note,#detail .ratings{text-shadow:0 1px 14px rgba(0,0,0,.8)}
 #detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
+@media(max-width:699px){dialog{height:92dvh;min-height:0}}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
   dialog[open]::backdrop{animation:fade .22s ease-out}
 }
-@keyframes rise{from{transform:translateY(40px);opacity:0}}
+@keyframes rise{from{translate:0 40px;opacity:0}}
 @keyframes fade{from{opacity:0}}
 
 /* ---------- Credit line ---------- */
@@ -396,9 +397,18 @@ function renderMatches(movies){
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
+// On phones the drawer has two resting heights: collapsed (62% of the screen) and full (92%).
+// Dragging it up pulls it to full, and only then does the content scroll. Dragging down goes back, then closes.
+const FULL = 0.92, COLLAPSED = 0.62;
+const collapsedOffset = () => matchMedia("(max-width:699px)").matches ? Math.round(innerHeight * (FULL - COLLAPSED)) : 0;
+let sheetY = 0; // how far the drawer is pushed down from full height, in px
+const moveSheet = y => { sheetY = Math.max(0, y); sheet.style.transform = "translateY(" + sheetY + "px)"; };
 function openSheet(m){
   if(!sheet.open){
+    sheet.style.transition = "none";
+    moveSheet(collapsedOffset()); // starts collapsed; the "rise" animation slides it in
     sheet.showModal();
+    requestAnimationFrame(() => { sheet.style.transition = ""; });
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
@@ -411,7 +421,7 @@ sheet.addEventListener("close", () => {
   sheet.style.removeProperty("--bd");
   $("detail").replaceChildren();
   sheet.style.transition = "";
-  sheet.style.transform = "";
+  sheet.style.transform = ""; sheetY = 0;
   if(history.state && history.state.sheet) history.back();
 });
 window.addEventListener("popstate", () => closeSheet());
@@ -429,20 +439,20 @@ $("closeSheet").onclick = closeSheet;
 sheet.addEventListener("click", e => { if(e.target === sheet) closeSheet(); }); // tap on the dimmed area
 sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); // Esc key
 
-// Drag the drawer down to close (touch only; on desktop use the ✕).
-// The handle and ✕ stay fixed at the top; only #detail scrolls. A downward drag that starts in the
-// upper part of the drawer (or any downward drag while the content is at its top) moves the drawer.
-// It closes when dragged down 20% of its height (or flicked down); otherwise it springs back.
+// Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only #detail scrolls.
+// A drag moves the drawer between its resting heights; once it is at full height, dragging further up scrolls the content.
+// From the top of the content (or from the upper part of the drawer), dragging down lowers the drawer, then closes it.
+// A quick flick moves it one step. Otherwise it settles on the nearest step, or closes after being pushed 20% past collapsed.
 {
-  const ZONE = 150, SHARE = 0.2; // closes after dragging down 20% of the drawer's own height, or on a quick flick down
+  const ZONE = 150, CLOSE_SHARE = 0.2;
   const detail = $("detail");
-  let startY = null, mode = null, inZone = false, outside = false, boxH = 0, dragDy = 0, lastY = 0, lastT = 0, speed = 0; // speed: px per ms, smoothed
-  const setY = dy => { dragDy = Math.max(0, dy); sheet.style.transform = "translateY(" + dragDy + "px)"; };
+  let startY = null, mode = null, inZone = false, outside = false, y0 = 0, scroll0 = 0, lastY = 0, lastT = 0, speed = 0; // speed: px/ms, down is positive
   sheet.addEventListener("touchstart", e => {
     startY = null; mode = null;
     if(closing || e.touches.length !== 1 || e.target.closest(".x")) return;
     const r = sheet.getBoundingClientRect(), t = e.touches[0];
-    startY = t.clientY; dragDy = 0; boxH = r.height; lastY = t.clientY; lastT = e.timeStamp; speed = 0;
+    startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0;
+    y0 = sheetY; scroll0 = detail.scrollTop;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
     inZone = startY - r.top < ZONE;
   }, {passive:true});
@@ -452,25 +462,34 @@ sheet.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); }); //
     const y = e.touches[0].clientY, dy = y - startY;
     if(e.timeStamp > lastT){ speed = 0.6 * (y - lastY) / (e.timeStamp - lastT) + 0.4 * speed; lastY = y; lastT = e.timeStamp; }
     if(mode == null && Math.abs(dy) > 4){
-      mode = (dy > 0 && (inZone || detail.scrollTop <= 0)) ? "drag" : "scroll";
+      const lowered = sheetY > 0;
+      mode = lowered || (dy > 0 && (inZone || scroll0 <= 0)) ? "drag" : "scroll";
       if(mode === "drag") sheet.style.transition = "none";
     }
-    if(mode === "drag"){ e.preventDefault(); setY(dy); }
-    else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // short drawer: nothing to scroll
+    if(mode === "drag"){
+      e.preventDefault();
+      const target = y0 + dy;
+      moveSheet(target);
+      if(target < 0) detail.scrollTop = scroll0 - target; // already at full height: the rest scrolls the content
+    }else if(mode === "scroll" && detail.scrollHeight <= detail.clientHeight + 1) e.preventDefault(); // nothing to scroll
   }, {passive:false});
-  const finish = (allowClose, e) => {
+  const finish = (e, allowClose) => {
     if(startY == null) return;
     const was = mode; startY = null; mode = null;
     if(was !== "drag") return;
-    const flick = dragDy > 12 && speed > 0.25 && e.timeStamp - lastT < 150; // a quick swipe down, still moving when the finger lifts
-    if(allowClose && (dragDy > boxH * SHARE || flick)){
-      sheet.style.transition = ""; closeSheet(); // slides the rest of the way down, then closes
-    }else{
-      sheet.style.transition = ""; sheet.style.transform = ""; // spring back
-    }
+    const low = collapsedOffset(), moving = e.timeStamp - lastT < 150;
+    let to; // 0 = full, low = collapsed, null = close
+    if(allowClose && moving && speed > 0.25) to = y0 < low - 1 ? low : null;        // quick flick down
+    else if(allowClose && moving && speed < -0.25) to = 0;                          // quick flick up
+    else if(sheetY < low / 2) to = 0;
+    else if(!allowClose || sheetY <= low + (sheet.offsetHeight - low) * CLOSE_SHARE) to = low;
+    else to = null;
+    sheet.style.transition = "";
+    if(to == null) closeSheet(); else moveSheet(to); // closing slides the rest of the way down
   };
-  sheet.addEventListener("touchend", e => finish(true, e));
-  sheet.addEventListener("touchcancel", e => finish(false, e));
+  sheet.addEventListener("touchend", e => finish(e, true));
+  sheet.addEventListener("touchcancel", e => finish(e, false));
+  window.addEventListener("resize", () => { if(sheet.open && !closing) moveSheet(sheetY > 0 ? collapsedOffset() : 0); });
 }
 
 /* ================= Movie details ================= */
@@ -569,7 +588,6 @@ function renderDetails(movie, data, info){
       return s;
     };
 
-    // ---- Layout variations (preview) ----
     const byCountry = (a, b) => countryName(a.cc).localeCompare(countryName(b.cc));
     const have = name => (groups[name] || []).sort(byCountry);
     const total = name => new Set(have(name).map(o => o.cc.toUpperCase())).size;
@@ -595,7 +613,7 @@ function renderDetails(movie, data, info){
     const head = (name, sub) => { const d = el("div", "svch"), t = el("div"); t.append(el("h3", null, name), el("small", null, sub)); d.append(logoFor(name), t); return d; };
 
     // Five tiles on top, tap one to see its countries below
-    const layoutB = () => {
+    const tilesAndPanel = () => {
       if(!selected || !total(selected)) selected = mainNames.find(total) || null;
       const tiles = el("div", "tiles");
       mainNames.forEach(name => {
@@ -648,7 +666,7 @@ function renderDetails(movie, data, info){
       return wrap;
     };
 
-    const out = [layoutB()];
+    const out = [tilesAndPanel()];
     if(!main.length) out.push(el("p", "note", "None of Netflix, Prime Video, Disney+, Apple TV or HBO Max match these filters."));
     if(other.length){
       const details = el("details", "others");
@@ -750,8 +768,6 @@ const ROWS = () => {
   ];
 };
 
-const openMovie = openSheet;
-
 function fillRow(car, query, kind = "movie"){
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
@@ -766,7 +782,7 @@ function fillRow(car, query, kind = "movie"){
       b.append(Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}), el("span", null, m.title));
       if(x.vote_count > 0) b.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
       b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
-      b.onclick = () => openMovie(m);
+      b.onclick = () => openSheet(m);
       return b;
     }));
     car.scrollLeft = 0;

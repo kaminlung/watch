@@ -66,3 +66,9 @@ After that, the routine is: you edit `index.html`, he reviews, you commit and pu
 - A hidden-key proxy so the Streaming Availability key and subtitle filter can work.
 - A Content-Security-Policy meta tag, and self-hosting the Google Font.
 - Show other matches or remember the last search.
+
+## Added later (PWA and drawer)
+
+- **PWA:** `manifest.webmanifest`, `sw.js` (network first, app shell cached, API calls never cached) and the icons next to `index.html`. Not yet tested on a real phone.
+- **Drawer on phones:** two resting heights (collapsed 62%, full 92%). Dragging up pulls it to full height and only then scrolls the content. Dragging down lowers it, then closes it. Handle and ✕ are fixed; only `#detail` scrolls. On desktop there is no drag, only ✕, Esc or a click outside. Closing always slides down.
+- **TV shows:** two home rows (New TV and Popular TV) and TV details use TMDB's `/tv` endpoints. A pasted IMDb link or `tt` id in the search opens that title.
