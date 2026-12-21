@@ -31,25 +31,14 @@ h1 span{color:#fff}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
-/* ---------- Aurora background (three soft colour clouds drifting slowly) ---------- */
+/* ---------- Background: a warm glow at the bottom edge, plus film grain ---------- */
 .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(120% 80% at 50% 110%,#1a0f0c 0,transparent 60%)}
-.aurora i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.5;will-change:transform}
-.aurora i:nth-child(1){left:-30vmax;top:-40vmax;background:radial-gradient(closest-side,rgba(150,88,40,.55),transparent);animation:drift1 26s ease-in-out infinite alternate}
-.aurora i:nth-child(2){right:-35vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(224,180,90,.55),transparent);animation:drift2 32s ease-in-out infinite alternate}
-.aurora i:nth-child(3){left:5vmax;bottom:-55vmax;background:radial-gradient(closest-side,rgba(120,50,40,.45),transparent);animation:drift3 38s ease-in-out infinite alternate}
-/* Parallax: the page's scroll position (--sy, set from JS) nudges each cloud at its own speed */
-.aurora i:nth-child(1){translate:0 calc(var(--sy,0) * -.03px)}
-.aurora i:nth-child(2){translate:0 calc(var(--sy,0) * -.06px)}
-.aurora i:nth-child(3){translate:0 calc(var(--sy,0) * -.1px)}
 /* Film grain: fine noise that shifts a few pixels in steps, like projected film */
 .aurora b{position:absolute;inset:-60px;opacity:.07;mix-blend-mode:overlay;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation:grain .9s steps(1) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-24px,18px)}40%{transform:translate(30px,-12px)}60%{transform:translate(-14px,-26px)}80%{transform:translate(22px,24px)}}
-@keyframes drift1{to{transform:translate(22vmax,14vmax) scale(1.15)}}
-@keyframes drift2{to{transform:translate(-26vmax,18vmax) scale(.9)}}
-@keyframes drift3{to{transform:translate(18vmax,-16vmax) scale(1.2)}}
-@media(prefers-reduced-motion:reduce){.aurora i,.aurora b{animation:none}.aurora i{translate:none}}
+@media(prefers-reduced-motion:reduce){.aurora b{animation:none}}
 
 /* ---------- Controls (16px text keeps iPhone from zooming on focus) ---------- */
 input,select,button{font:inherit;color:inherit}
@@ -137,7 +126,7 @@ details.others[open]>summary{margin-bottom:12px}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
 .home .chiplabel{margin:16px 0 6px}
-.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:2px max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
+.chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
 .chips{--fl:24px;--fr:36px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
 .chips.at-start{--fl:0px}
@@ -237,7 +226,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 </style>
 </head>
 <body>
-<div class="aurora" id="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+<div class="aurora" aria-hidden="true"><b></b></div>
 <main class="idle">
   <p class="eyebrow">Find a movie</p>
   <h1>Where to <span>watch</span></h1>
@@ -907,16 +896,6 @@ function goHome(){
   $("home").hidden = false;
 }
 document.querySelector("h1").onclick = goHome;
-
-// Background parallax: the glow clouds drift a little as the page scrolls.
-if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
-  const aurora = $("aurora"); let waiting = false;
-  addEventListener("scroll", () => {
-    if(waiting) return;
-    waiting = true;
-    requestAnimationFrame(() => { aurora.style.setProperty("--sy", scrollY); waiting = false; });
-  }, {passive:true});
-}
 buildHome();
 </script>
 <script>
