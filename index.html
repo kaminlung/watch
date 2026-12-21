@@ -602,11 +602,21 @@ function setBackdrop(path, mine){
 
 // A link that opens this title straight in the drawer (see openFromLink at the bottom).
 const shareUrl = m => location.origin + location.pathname + "?" + (m.kind === "tv" ? "tv" : "movie") + "=" + m.id;
-function shareButton(m){
+// Same size, stroke and position for every pill icon.
+const ICONS = {
+  play:  "M8 5l11 7-11 7z",
+  link:  "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5",
+  share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6", // arrow out of a tray
+};
+function pillIcon(name){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
   for(const [k, v] of [["viewBox","0 0 24 24"],["width","16"],["height","16"],["fill","none"],["stroke","currentColor"],["stroke-width","2"],["stroke-linecap","round"],["stroke-linejoin","round"],["aria-hidden","true"]]) svg.setAttribute(k, v);
-  path.setAttribute("d", "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"); // arrow out of a tray
+  path.setAttribute("d", ICONS[name]);
   svg.append(path);
+  return svg;
+}
+function shareButton(m){
+  const svg = pillIcon("share");
   const label = el("span", null, "Share"), b = el("button", "pill");
   b.type = "button"; b.append(svg, label);
   b.onclick = async () => {
@@ -794,10 +804,10 @@ function renderDetails(movie, data, info){
   const trailer = info && ((info.videos || {}).results || [])
     .filter(v => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{6,20}$/.test(v.key))
     .sort((a, b) => (b.official - a.official) || String(b.published_at).localeCompare(String(a.published_at)))[0];
-  const outLink = (label, href) => { const a = el("a", "pill", label); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
-  if(trailer) actions.append(outLink("▶ Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
+  const outLink = (icon, label, href) => { const a = el("a", "pill"); a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+  if(trailer) actions.append(outLink("play", "Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
-  if(/^tt\d+$/.test(imdbId)) actions.append(outLink("IMDb ↗", "https://www.imdb.com/title/" + imdbId + "/"));
+  if(/^tt\d+$/.test(imdbId)) actions.append(outLink("link", "IMDb", "https://www.imdb.com/title/" + imdbId + "/"));
   actions.append(shareButton(movie));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
@@ -1277,8 +1287,8 @@ function resetFilters(){
 const toggleIn = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 
 // The filter drawer works on a copy ("draft") and applies it when the drawer closes.
-const FILTER_KEYS = ["pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
-const DEFAULT_FILTERS = () => ({pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
+const FILTER_KEYS = ["sort", "pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
+const DEFAULT_FILTERS = () => ({sort:"", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
 const copyFilters = src => Object.fromEntries(FILTER_KEYS.map(k => [k, src[k] instanceof Set ? new Set(src[k]) : src[k]]));
 const filterKey = src => JSON.stringify(FILTER_KEYS.map(k => src[k] instanceof Set ? [...src[k]].sort() : src[k]));
 let draft = DEFAULT_FILTERS();
@@ -1301,6 +1311,7 @@ function buildFilterBody(){
   const title = el("h2", "ftitle", "Filters");
   body.replaceChildren(
     title,
+    section("Sort by", chipRow(SORTS, v => draft.sort === v, v => { draft.sort = draft.sort === v ? "" : v; })), // tap the chosen one again to clear it
     section("Streaming platform", chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v))),
     section("Availability", chipRow(PAYS, v => draft.pay === v, v => { draft.pay = v; })),
     section("Type", chipRow(TYPES, v => draft.type === v, v => { draft.type = v; })),
