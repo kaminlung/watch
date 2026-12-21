@@ -1297,10 +1297,10 @@ function buildBrowse(){
   chip("filters", "", openFilters);
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("country", " dd cc-chip", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
+  chip("made", "", () => { browse.madeIn = !browse.madeIn; changed(); });
   chip("platform", " dd", e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
-  chip("made", "", () => { browse.madeIn = !browse.madeIn; changed(); });
   bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
   gridBox = el("div", "grid");
   pagerBox = el("div", "pager");
