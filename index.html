@@ -152,9 +152,10 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 <body>
 <main class="idle">
   <h1>Where to watch</h1>
-  <form id="f">
-    <input id="q" type="search" placeholder="Search a movie" aria-label="Search a movie"
-           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+  <form id="f" role="search" autocomplete="off">
+    <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search a movie" aria-label="Search a movie"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+           data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
     <button aria-label="Search">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
