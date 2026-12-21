@@ -117,7 +117,7 @@ details.others[open]>summary{margin-bottom:12px}
 .chips.at-start{--fl:0px}
 .chips.at-end{--fr:0px}
 .chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
-.chipb.on{border-color:var(--acc);background:var(--acc);color:#1a1203;font-weight:600;box-shadow:0 0 20px rgba(224,180,90,.3)}
+.chipb.on{border-color:rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));color:#fff3d6;font-weight:600;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(224,180,90,.12),0 4px 22px rgba(224,180,90,.28)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
 .car{transition:opacity .2s}
@@ -135,7 +135,7 @@ details.others[open]>summary{margin-bottom:12px}
 body:has(dialog[open]){overflow:hidden}
 dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
   /* the movie still (set from JS as --bd) sits under a dark fade so the glass panels stay readable */
-  background:linear-gradient(180deg,rgba(9,9,11,.25) 0,rgba(9,9,11,.55) 38%,rgba(9,9,11,.9) 100%),var(--bd,none) center top/cover no-repeat,radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
+  background:radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%),var(--bd,none) center top/cover no-repeat,radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
   box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog:focus{outline:none}
 dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -154,7 +154,9 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
   .list .pick:nth-child(2){animation-delay:.05s}.list .pick:nth-child(3){animation-delay:.1s}.list .pick:nth-child(4){animation-delay:.15s}.list .pick:nth-child(5){animation-delay:.2s}.list .pick:nth-child(6){animation-delay:.25s}
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
-#detail .about,#detail .head h2{text-shadow:0 1px 12px rgba(0,0,0,.6)}
+#detail .about,#detail .head h2,#detail .note,#detail .ratings{text-shadow:0 1px 14px rgba(0,0,0,.8)}
+#detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
+#detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
