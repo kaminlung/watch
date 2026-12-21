@@ -1,0 +1,68 @@
+# Handover: Where to watch (movie streaming lookup)
+
+Read this first. It was written at the end of a long chat in the Claude app. The owner is Ka-Min, a UX/UI designer and a beginner at coding ("vibe coder"). Explain things in plain words, one step at a time, and keep answers short. He is cost-conscious, so don't guess when you can check.
+
+## First job: get this app onto GitHub and live at watch.kaminlung.com
+
+Goal: every change to `index.html` goes live by itself after a push to GitHub. No more FTP.
+
+What you can do here:
+1. Check this folder holds `index.html` (the whole app, one file) and that git works.
+2. Ask Ka-Min for his GitHub username. He has already created an empty public repo called `where-to-watch` (or help him create it at github.com, New repository, Public, no README).
+3. `git init`, commit `index.html` and this file, use branch `main`, add the remote `https://github.com/<username>/where-to-watch.git`, and push. The first push asks him to log in to GitHub. Tell him what the pop-up or prompt means.
+
+What only he can do in a browser (guide him through it, one step at a time, and ask him to say when each step is done):
+4. GitHub repo, Settings, Pages: Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save. Wait about a minute. Test the `<username>.github.io/where-to-watch/` address.
+5. Same page, Custom domain: `watch.kaminlung.com`, Save (a DNS warning is normal at first).
+6. Porkbun DNS for kaminlung.com: delete the existing `watch` ALIAS record, then add a **CNAME**: Host `watch`, Answer `<username>.github.io`.
+7. Porkbun hosting, Routing page, Subdomains table: delete the `watch` row (it points at the old FTP folder).
+8. Back in GitHub Pages, once the DNS check is green, tick **Enforce HTTPS**. DNS changes can take 10 to 60 minutes, and browsers cache old answers, so test in a private window.
+
+The old site keeps working until step 6, so nothing breaks while he sets this up.
+
+After that, the routine is: you edit `index.html`, he reviews, you commit and push, and the site updates in a minute or two.
+
+## About the app
+
+- **One file, no build step.** Plain HTML, CSS and JavaScript in `index.html`. Keep it that way unless he asks otherwise.
+- **Purpose:** search a movie and see which countries and streaming services have it, so he can pick a VPN country. Similar to wheretowatch.stream.
+- **Search and posters:** TMDB API (`/search/movie`, poster images).
+- **Availability:** with no Streaming Availability key, it uses TMDB's `/movie/{id}/watch/providers` (JustWatch data, no subtitle info). With a key in `API_KEY`, it uses the Streaming Availability API on RapidAPI (`/shows/movie/{tmdb id}`), which has subtitles, and saves answers in `localStorage` to save requests.
+- **Results screen:** after a search, up to 6 matches show as a list. The top one opens straight away and the list collapses into one slim bar, so the details sit high on the screen. Tap the bar to expand it.
+- **Details:** poster, title, year and two filters. The type filter defaults to **Subscription**. The subtitle language filter is always visible but disabled when there is no subtitle data.
+- **Grouping:** results are grouped by service, with country rows (flag, name, type on the right, subtitle pills on a second line). Main services come first in this order: Netflix, Prime Video, Disney+, Apple TV, HBO Max. Name variants are merged (for example "Netflix Standard with Ads"). Every other service is in a collapsed "Other services (N)" section.
+- **Mobile:** at 600px and narrower the search is a centered pill with the Search button underneath, like Google. Before the first search the block sits about 22% down the screen.
+- **Safe rendering:** all API data is inserted with `textContent` or element properties, never `innerHTML`. Keep it that way.
+
+## Decisions and preferences from the owner
+
+- He wants a really simple interface. Don't add things he didn't ask for. He was annoyed when I added TMDB notices to the main screen, so they are gone. (TMDB's terms do ask for a credit on public apps. Mention this to him once and let him decide.)
+- Keep the "details as high as possible without scrolling" goal on mobile.
+- He mainly uses Netflix, Prime Video and Disney+, and sometimes Apple TV and HBO Max.
+- Tell him plainly when something is untested or a guess.
+
+## Secrets and security
+
+- The TMDB API key sits in `index.html` as `TMDB_KEY`. The repo is public, so it will be visible. The risk is low, but he should regenerate it in his TMDB account soon. His key and read-access token were both pasted in chat.
+- **Never put the Streaming Availability (RapidAPI) key in this public file.** `API_KEY` must stay the placeholder until a small serverless function (Cloudflare Pages or Netlify) can hold it. GitHub Pages is static files only, so that is a later step and may mean changing host.
+- Never ask him to paste FTP or hosting passwords into a chat.
+
+## Hosting and DNS background
+
+- Domain `kaminlung.com` is at Porkbun, using Porkbun's nameservers.
+- The root domain has a Porkbun **URL forward** to `https://kaminlung.framer.website` (his Framer portfolio). Wildcard is off and path is not included. **Don't remove it**, and don't tick the wildcard box, or subdomains would also go to Framer.
+- Old setup: Porkbun FTP hosting. The app was in the `/watch` folder, with a Subdomains routing row and a DNS ALIAS record. Pointing the `watch` record at the same target as the root record gave a 404 ("pixie proxy"), because that target is the forwarding server. It worked after the record used the same target as `www`.
+- There is a separate `/v2` folder on that hosting. It's a different project, so leave it alone.
+- Don't press Porkbun's "Fix DNS" button. It may reset the records.
+
+## Not verified yet
+
+- The layout has only been tested with mocked data in a simulated browser, never on a real phone. Spacing numbers such as the 22% offset are guesses. Ask him for a screenshot after changes.
+- The Streaming Availability API calls were written from memory of its docs and never tested against the live service.
+- TMDB's streaming data comes from JustWatch and can be wrong. He was shown wrong data early on (that was my sample data, now removed), and he hasn't yet confirmed that the real data matches Netflix.
+
+## Ideas for later
+
+- A hidden-key proxy so the Streaming Availability key and subtitle filter can work.
+- A Content-Security-Policy meta tag, and self-hosting the Google Font.
+- Show other matches or remember the last search.

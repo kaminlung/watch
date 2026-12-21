@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Where to watch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- Base ---------- */
+:root{--bg:#eef1f5;--fg:#0d1b2a;--mut:#5b6b7c;--panel:#fff;--line:#d5dce5;--acc:#0f766e;--chip:#e1ebe9;--err:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1118;--fg:#e8eef4;--mut:#8b9bab;--panel:#131c26;--line:#243241;--acc:#5eead4;--chip:#173431;--err:#f97066}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0 0 14px;font-size:1.8rem;font-weight:800;letter-spacing:-.03em}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- Controls (16px text keeps iPhone from zooming on focus) ---------- */
+input,select,button{font:inherit;color:inherit}
+button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+input{flex:1;min-width:0;padding:0 14px}
+select{padding:0 10px;max-width:100%}
+button{min-height:44px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:var(--bg);font-weight:600;cursor:pointer}
+form{display:flex;gap:8px}
+.note{margin:10px 0 0;color:var(--mut);font-size:.9rem}
+.err{color:var(--err)}
+
+/* ---------- Search results list ---------- */
+#results{margin-top:12px;display:grid;gap:6px}
+.list{display:grid;gap:6px}
+.pick{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);font-weight:400}
+.pick.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pick img,.pick i{flex:none;width:32px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:var(--line)}
+.pick b{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pick span{color:var(--mut)}
+.pick .more{margin-left:auto;flex:none;font-size:.85rem}
+
+/* ---------- Movie header ---------- */
+.head{display:flex;align-items:flex-end;gap:16px;margin:14px 0}
+.poster{flex:none;width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
+.head h2{margin:0;font-size:1.4rem;line-height:1.2;overflow-wrap:anywhere}
+.head .note{margin:2px 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- Services ---------- */
+.svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.svc h3{margin:0 0 4px;font-size:1.05rem}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0}
+.row+.row{border-top:1px solid var(--line)}
+.cn{min-width:0;font-weight:600}
+.tag{color:var(--mut);font-size:.85rem}
+.subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:1px 8px;background:var(--chip);border-radius:99px;font-size:.8rem}
+details.others>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer;list-style:none}
+details.others>summary::-webkit-details-marker{display:none}
+details.others>summary::after{content:"\25BE";color:var(--mut)}
+details.others[open]>summary::after{content:"\25B4"}
+details.others[open]>summary{margin-bottom:12px}
+
+/* ---------- Small phones ---------- */
+/* Phones: Google-style centred search, button underneath */
+@media(max-width:600px){
+  h1{text-align:center;font-size:1.9rem;margin-bottom:18px}
+  form{flex-direction:column;align-items:center;gap:14px}
+  input{flex:none;width:100%;min-height:52px;padding:0 20px;border-radius:999px}
+  form button{min-width:160px;border-radius:999px}
+  main.idle{padding-top:max(20px,22vh)} /* sits in the upper third until the first search */
+}
+@media(max-width:480px){
+  .poster{width:84px}
+  .head{gap:12px}
+  .head h2{font-size:1.2rem}
+  .filters select{flex:1 1 130px}
+  .svc{padding:12px 14px}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<main class="idle">
+  <h1>Where to watch</h1>
+  <form id="f">
+    <input id="q" type="search" placeholder="Search a movie" aria-label="Search a movie"
+           autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button>Search</button>
+  </form>
+  <div id="results"></div>
+  <div id="detail"></div>
+</main>
+
+<script>
+/* ================= Settings ================= */
+// Streaming Availability key (RapidAPI). Optional: adds subtitle info.
+const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
+// TMDB key: movie search, posters, and streaming data when there is no key above.
+const TMDB_KEY = "8c09f72ededaef2cb9baaa9c5c28964a";
+
+const SA_HOST = "streaming-availability.p.rapidapi.com";
+const HAS_SA = !API_KEY.startsWith("YOUR_");
+const TMDB = "https://api.themoviedb.org/3";
+const POSTER = "https://image.tmdb.org/t/p/w342";
+
+// Services shown first, in this order. Everything else goes under "Other services".
+const MAIN_SERVICES = [
+  ["Netflix",     /^netflix/i],
+  ["Prime Video", /^(amazon\s*)?prime\s*video|^amazon video/i],
+  ["Disney+",     /^disney\s*(\+|plus)/i],
+  ["Apple TV",    /^apple\s*tv/i],
+  ["HBO Max",     /^(hbo\s*max|max$|max\s)/i],
+];
+const TYPE_LABEL = {subscription:"Subscription", rent:"Rent", buy:"Buy", free:"Free", addon:"Add-on"};
+const TMDB_TYPES = {flatrate:"subscription", rent:"rent", buy:"buy", free:"free", ads:"free"};
+
+/* ================= Helpers ================= */
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text != null) e.textContent = text;
+  return e;
+}
+const regionNames = new Intl.DisplayNames(["en"], {type:"region"});
+let languageNames; try{ languageNames = new Intl.DisplayNames(["en"], {type:"language"}); }catch{}
+const countryName  = cc => { try{ return regionNames.of(cc.toUpperCase()); }catch{ return cc.toUpperCase(); } };
+const languageName = c  => { try{ return languageNames.of(c) || c; }catch{ return c; } };
+const flag = cc => cc.toUpperCase().replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+const canonicalService = name => (MAIN_SERVICES.find(([, re]) => re.test(name.trim())) || [name])[0];
+
+function errorMessage(err){
+  if(err instanceof TypeError)
+    return "Couldn't reach the data service. Check your connection, or open the page in Safari or Chrome.";
+  const sa = err.source === "streaming";
+  if(err.status === 429)
+    return sa ? "You've hit the request limit of your Streaming Availability plan. Wait a while, or check your usage on RapidAPI. Movies you've already opened are saved and won't count again."
+              : "Too many requests. Try again in a moment.";
+  if(err.status === 401 || err.status === 403)
+    return sa ? "The Streaming Availability key was rejected. Check the key and your RapidAPI subscription."
+              : "The TMDB key was rejected. Check the key.";
+  return err.message;
+}
+
+/* ================= Data ================= */
+async function getJson(url, options, source){
+  const r = await fetch(url, options);
+  if(!r.ok) throw Object.assign(new Error("Request failed ("+r.status+")"), {status:r.status, source});
+  return r.json();
+}
+const tmdb = (path, params = "") => getJson(TMDB + path + "?api_key=" + TMDB_KEY + params, undefined, "tmdb");
+
+async function searchMovies(q){
+  const data = await tmdb("/search/movie", "&query=" + encodeURIComponent(q));
+  return data.results.slice(0, 6).map(x => ({
+    id: x.id,
+    title: x.title,
+    year: (x.release_date || "").slice(0, 4),
+    poster: x.poster_path ? POSTER + x.poster_path : null,
+  }));
+}
+
+// Availability from TMDB (JustWatch data). No subtitle info.
+async function tmdbAvailability(id){
+  const data = await tmdb("/movie/" + id + "/watch/providers");
+  const out = {};
+  for(const [cc, v] of Object.entries(data.results || {}))
+    for(const key in TMDB_TYPES)
+      (v[key] || []).forEach(p => (out[cc.toLowerCase()] ??= []).push({service:{name:p.provider_name}, type:TMDB_TYPES[key], subtitles:[]}));
+  return {streamingOptions: out};
+}
+
+// Availability from Streaming Availability. Answers are saved so reopening a movie costs no request.
+async function streamingAvailability(id){
+  const key = "sa:" + id;
+  try{ const saved = localStorage.getItem(key); if(saved) return JSON.parse(saved); }catch{}
+  const data = await getJson("https://" + SA_HOST + "/shows/movie/" + id,
+    {headers:{"X-RapidAPI-Key":API_KEY, "X-RapidAPI-Host":SA_HOST}}, "streaming");
+  try{ localStorage.setItem(key, JSON.stringify(data)); }catch{}
+  return data;
+}
+const availability = id => HAS_SA ? streamingAvailability(id) : tmdbAvailability(id);
+
+/* ================= Search + results list ================= */
+let currentMovie = 0; // ignores slow answers for a movie the person has already moved on from
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if(!q) return;
+  $("q").blur(); // closes the phone keyboard so the results are visible
+  document.querySelector("main").classList.remove("idle");
+  currentMovie++;
+  $("detail").replaceChildren();
+  $("results").replaceChildren(el("p", "note", "Searching…"));
+  try{
+    const movies = await searchMovies(q);
+    if(!movies.length){ $("results").replaceChildren(el("p", "note", "No movies found. Try another title.")); return; }
+    renderMatches(movies);
+  }catch(err){
+    $("results").replaceChildren(el("p", "note err", errorMessage(err)));
+  }
+});
+
+function renderMatches(movies){
+  const thumb = m => m.poster ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}) : el("i");
+  const rowContent = m => [thumb(m), el("b", null, m.title), el("span", null, m.year)];
+
+  // One slim bar once a movie is chosen, so the details sit high on the screen.
+  const bar = el("button", "pick"), label = el("span", "more"), list = el("div", "list");
+  const setOpen = open => {
+    list.hidden = !open;
+    bar.setAttribute("aria-expanded", String(open));
+    label.textContent = open ? "Hide ▴" : movies.length + " matches ▾";
+  };
+  const buttons = movies.map(m => {
+    const b = el("button", "pick");
+    b.append(...rowContent(m));
+    b.onclick = () => {
+      buttons.forEach(x => x.classList.remove("on"));
+      b.classList.add("on");
+      bar.replaceChildren(...rowContent(m), label);
+      setOpen(false);
+      showMovie(m);
+    };
+    return b;
+  });
+  bar.onclick = () => setOpen(list.hidden);
+  list.append(...buttons);
+  $("results").replaceChildren(...(movies.length > 1 ? [bar, list] : [list]));
+  buttons[0].click();
+}
+
+/* ================= Movie details ================= */
+async function showMovie(m){
+  const mine = ++currentMovie;
+  $("detail").replaceChildren(el("p", "note", "Loading…"));
+  try{
+    const data = await availability(m.id);
+    if(mine === currentMovie) renderDetails(m, data);
+  }catch(err){
+    if(mine === currentMovie) $("detail").replaceChildren(el("p", "note err", errorMessage(err)));
+  }
+}
+
+function makeSelect(label, anyText, entries){
+  const s = el("select");
+  s.setAttribute("aria-label", label);
+  s.append(new Option(anyText, ""), ...entries.map(([value, text]) => new Option(text, value)));
+  return s;
+}
+
+function renderDetails(movie, data){
+  const options = Object.entries(data.streamingOptions || {}).flatMap(([cc, list]) =>
+    list.map(o => ({cc, service:canonicalService(o.service.name), type:o.type,
+                    subs:[...new Set((o.subtitles || []).map(s => s.locale.language))]})));
+
+  const languages = [...new Set(options.flatMap(o => o.subs))].sort((a, b) => languageName(a).localeCompare(languageName(b)));
+  const types = [...new Set(options.map(o => o.type))];
+  const langSelect = makeSelect("Subtitle language", "Any subtitle language", languages.map(l => [l, languageName(l)]));
+  const typeSelect = makeSelect("Type", "Any type", types.map(t => [t, TYPE_LABEL[t] || t]));
+  if(types.includes("subscription")) typeSelect.value = "subscription";
+  if(!languages.length){
+    langSelect.disabled = true;
+    langSelect.title = "Subtitle info needs a Streaming Availability key";
+  }
+
+  const results = el("div");
+  const draw = () => {
+    const shown = options.filter(o => (!langSelect.value || o.subs.includes(langSelect.value)) && (!typeSelect.value || o.type === typeSelect.value));
+    if(!shown.length){ results.replaceChildren(el("p", "note", "No streaming options match these filters.")); return; }
+
+    // Group by service, skipping duplicates of the same country and type.
+    const groups = {}, seen = new Set();
+    for(const o of shown){
+      const key = o.service + "|" + o.cc + "|" + o.type;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      (groups[o.service] ??= []).push(o);
+    }
+    const mainNames = MAIN_SERVICES.map(([name]) => name);
+    const main  = mainNames.filter(n => groups[n]);
+    const other = Object.keys(groups).filter(n => !mainNames.includes(n))
+                        .sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b));
+
+    const card = name => {
+      const s = el("section", "svc");
+      s.append(el("h3", null, name));
+      groups[name].sort((a, b) => countryName(a.cc).localeCompare(countryName(b.cc))).forEach(o => {
+        const row = el("div", "row");
+        row.append(el("span", "cn", flag(o.cc) + " " + countryName(o.cc)), el("span", "tag", TYPE_LABEL[o.type] || o.type));
+        if(o.subs.length){
+          const subs = el("div", "subs");
+          o.subs.forEach(l => subs.append(el("span", "chip", languageName(l))));
+          row.append(subs);
+        }
+        s.append(row);
+      });
+      return s;
+    };
+
+    const out = main.map(card);
+    if(!main.length) out.push(el("p", "note", "None of Netflix, Prime Video, Disney+, Apple TV or HBO Max match these filters."));
+    if(other.length){
+      const details = el("details", "others");
+      details.open = !main.length;
+      details.append(el("summary", null, "Other services (" + other.length + ")"), ...other.map(card));
+      out.push(details);
+    }
+    results.replaceChildren(...out);
+  };
+  langSelect.onchange = typeSelect.onchange = draw;
+
+  const poster = movie.poster
+    ? Object.assign(el("img", "poster"), {src:movie.poster, alt:"Poster of " + movie.title})
+    : el("div", "poster");
+  const filters = el("div", "filters");
+  filters.append(langSelect, typeSelect);
+  const info = el("div");
+  info.append(el("h2", null, movie.title), el("p", "note", movie.year), filters);
+  const head = el("div", "head");
+  head.append(poster, info);
+  $("detail").replaceChildren(head, results);
+  draw();
+}
+</script>
+</body>
+</html>
