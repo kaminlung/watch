@@ -92,10 +92,17 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .pick .more{margin-left:auto;flex:none;font-size:.85rem}
 
 /* ---------- Movie header ---------- */
-.head{display:flex;align-items:flex-end;gap:16px;margin:14px 0}
+.head{display:flex;align-items:flex-start;gap:16px;margin:14px 0}
+.head>div{flex:1;min-width:0}
 .poster{flex:none;width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
-.head h2{margin:0;font-size:1.4rem;line-height:1.2;overflow-wrap:anywhere}
-.head .note{margin:2px 0 12px}
+.head h2{margin:0;font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.head .note{margin:6px 0 0;font-size:.95rem}
+.head .rating{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.85rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
+.pill:hover{border-color:rgba(246,220,155,.45)}
+.pill:active{transform:scale(.96)}
+a.pill{color:var(--fg)}
 .about{margin:0 0 16px;font-size:.875rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
@@ -103,11 +110,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .about .desc.open{-webkit-line-clamp:unset;display:block}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
 .about a:hover{color:var(--acc)}
-.ratings{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:.9rem;color:var(--mut)}
-.ratings a{color:var(--acc);font-weight:600;text-decoration:none}
-.ratings a:hover{text-decoration:underline}
-.filters{display:flex;flex-wrap:wrap;gap:8px}
-.origlang{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;color:var(--mut);font-size:.9rem;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- Services ---------- */
 .svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
@@ -195,8 +198,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
   .list .pick:nth-child(2){animation-delay:.05s}.list .pick:nth-child(3){animation-delay:.1s}.list .pick:nth-child(4){animation-delay:.15s}.list .pick:nth-child(5){animation-delay:.2s}.list .pick:nth-child(6){animation-delay:.25s}
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
-#detail .about,#detail .head h2,#detail .note,#detail .ratings{text-shadow:0 1px 14px rgba(0,0,0,.8)}
-#detail .svc,#detail .tile,#detail details.others>summary,#detail select,#detail .origlang{background-color:rgba(12,11,10,.5)}
+#detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
+#detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
@@ -273,6 +276,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
   input{width:100%}
   main.idle{padding-top:max(20px,5vh)}
 }
+@media(min-width:700px){.poster{width:130px}}
 @media(max-width:480px){
   .poster{width:84px}
   .head{gap:12px}
@@ -594,6 +598,28 @@ function setBackdrop(path, mine){
   img.src = url;
 }
 
+// A link that opens this title straight in the drawer (see openFromLink at the bottom).
+const shareUrl = m => location.origin + location.pathname + "?" + (m.kind === "tv" ? "tv" : "movie") + "=" + m.id;
+function shareButton(m){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  for(const [k, v] of [["viewBox","0 0 24 24"],["width","16"],["height","16"],["fill","none"],["stroke","currentColor"],["stroke-width","2"],["stroke-linecap","round"],["stroke-linejoin","round"],["aria-hidden","true"]]) svg.setAttribute(k, v);
+  path.setAttribute("d", "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"); // arrow out of a tray
+  svg.append(path);
+  const label = el("span", null, "Share"), b = el("button", "pill");
+  b.type = "button"; b.append(svg, label);
+  b.onclick = async () => {
+    const url = shareUrl(m), title = m.title + (m.year ? " (" + m.year + ")" : "");
+    try{
+      if(navigator.share){ await navigator.share({title:title + " – where to watch", text:"Where to watch " + title, url}); return; }
+    }catch(err){ if(err.name === "AbortError") return; } // closed the share sheet: nothing to do
+    try{ await navigator.clipboard.writeText(url); }
+    catch{ const t = Object.assign(document.createElement("textarea"), {value:url}); document.body.append(t); t.select(); try{ document.execCommand("copy"); }catch{} t.remove(); }
+    label.textContent = "Link copied";
+    setTimeout(() => { label.textContent = "Share"; }, 1800);
+  };
+  return b;
+}
+
 function renderDetails(movie, data, info){
   if(info) setBackdrop(info.backdrop_path, currentMovie);
   const options = Object.entries(data.streamingOptions || {}).flatMap(([cc, list]) =>
@@ -759,28 +785,21 @@ function renderDetails(movie, data, info){
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
   if(languages.length) filters.append(langSelect);
   filters.append(typeSelect);
-  if(info && info.original_language) filters.append(el("span", "origlang", "Original: " + languageName(info.original_language))); // the film's own language (TMDB has no audio or subtitle data)
   const text = el("div");
-  const links = el("p", "ratings");
-  if(info && info.vote_count > 0) links.append(el("span", null, "★ " + info.vote_average.toFixed(1) + " TMDB"));
+  const original = info && info.original_language ? languageName(info.original_language) : ""; // the film's own language (TMDB has no audio or subtitle data)
+  const actions = el("div", "actions");
   // Best trailer on YouTube: official first, then the newest.
   const trailer = info && ((info.videos || {}).results || [])
     .filter(v => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{6,20}$/.test(v.key))
     .sort((a, b) => (b.official - a.official) || String(b.published_at).localeCompare(String(a.published_at)))[0];
-  if(trailer){
-    const a = el("a", null, "▶ Trailer");
-    a.href = "https://www.youtube.com/watch?v=" + trailer.key;
-    a.target = "_blank"; a.rel = "noopener noreferrer";
-    links.append(a);
-  }
+  const outLink = (label, href) => { const a = el("a", "pill", label); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+  if(trailer) actions.append(outLink("▶ Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
-  if(/^tt\d+$/.test(imdbId)){
-    const a = el("a", null, "IMDb ↗");
-    a.href = "https://www.imdb.com/title/" + imdbId + "/";
-    a.target = "_blank"; a.rel = "noopener noreferrer";
-    links.append(a);
-  }
-  text.append(el("h2", null, movie.title), el("p", "note", movie.year), ...(links.childNodes.length ? [links] : []), filters);
+  if(/^tt\d+$/.test(imdbId)) actions.append(outLink("IMDb ↗", "https://www.imdb.com/title/" + imdbId + "/"));
+  actions.append(shareButton(movie));
+  text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
+  if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
+  text.append(actions);
   // Short summary, director and main cast, each name linking to IMDb.
   const about = (() => {
     if(!info) return null;
@@ -816,7 +835,7 @@ function renderDetails(movie, data, info){
   })();
   const head = el("div", "head");
   head.append(poster, text);
-  $("detail").replaceChildren(head, ...(about ? [about] : []), results);
+  $("detail").replaceChildren(head, ...(about ? [about] : []), filters, results);
   draw();
 }
 
@@ -1357,6 +1376,19 @@ function goHome(){
   $("home").hidden = false;
 }
 document.querySelector("h1").onclick = goHome;
+
+// A shared link (?movie=123 or ?tv=123) opens that title in the drawer.
+(async function openFromLink(){
+  const q = new URLSearchParams(location.search), kind = q.has("tv") ? "tv" : q.has("movie") ? "movie" : null;
+  if(!kind) return;
+  const id = q.get(kind);
+  history.replaceState(history.state, "", location.pathname); // tidy address; refreshing won't reopen it
+  if(!/^\d{1,9}$/.test(id)) return;
+  try{
+    const x = await tmdb("/" + kind + "/" + id);
+    openSheet({id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
+  }catch{}
+})();
 buildHome();
 </script>
 <script>
