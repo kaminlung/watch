@@ -298,7 +298,22 @@ async function getJson(url, options, source){
 }
 const tmdb = (path, params = "") => getJson(TMDB + path + "?api_key=" + TMDB_KEY + params, undefined, "tmdb");
 
+// A pasted IMDb link (or just the tt1234567 id) is looked up by id instead of by title.
+const imdbIdIn = q => (q.match(/\btt\d{6,10}\b/i) || [])[0];
+async function findByImdb(id, signal){
+  const data = await getJson(TMDB + "/find/" + id.toLowerCase() + "?api_key=" + TMDB_KEY + "&external_source=imdb_id", {signal}, "tmdb");
+  const pick = (list, kind) => (list || []).map(x => ({
+    id: x.id, kind,
+    title: x.title || x.name,
+    year: (x.release_date || x.first_air_date || "").slice(0, 4),
+    poster: x.poster_path ? POSTER + x.poster_path : null,
+  }));
+  return [...pick(data.movie_results, "movie"), ...pick(data.tv_results, "tv")];
+}
+
 async function searchMovies(q, signal){
+  const imdb = imdbIdIn(q);
+  if(imdb) return findByImdb(imdb, signal);
   const data = await getJson(TMDB + "/search/movie?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
   return data.results.slice(0, 6).map(x => ({
     id: x.id,
@@ -342,8 +357,9 @@ async function runSearch(q){
     const movies = await searchMovies(q, searchAbort.signal);
     if(mine !== searchRun) return;
     $("home").hidden = true;
-    if(!movies.length){ $("results").replaceChildren(el("p", "note", "No movies found. Try another title.")); return; }
+    if(!movies.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "No movies found. Try another title.")); return; }
     renderMatches(movies);
+    if(imdbIdIn(q)) openSheet(movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
     $("home").hidden = true;
@@ -501,12 +517,13 @@ function renderDetails(movie, data, info){
   let selected = null; // the service whose countries are showing
   const results = el("div");
   // Swap the content and glide the height from the old size to the new one, so nothing below jumps.
-  const swap = nodes => {
+  // change() makes the edit; only the elements in fade fade in (tiles and logos stay put, so nothing flickers).
+  const morph = (change, fade) => {
     const old = results.offsetHeight;
-    results.replaceChildren(...nodes);
+    change();
     if(!old || matchMedia("(prefers-reduced-motion:reduce)").matches || !results.animate) return;
     const now = results.offsetHeight;
-    nodes.forEach(n => n.animate && n.animate([{opacity:.3}, {opacity:1}], {duration:220, easing:"ease-out"}));
+    fade.forEach(n => n.animate && n.animate([{opacity:.3}, {opacity:1}], {duration:220, easing:"ease-out"}));
     if(now === old) return;
     // Extra padding (cancelled by negative margin) keeps the selected tile's glow from being clipped.
     const PAD = 24;
@@ -514,6 +531,7 @@ function renderDetails(movie, data, info){
     const anim = results.animate([{height:(old + 2 * PAD) + "px"}, {height:(now + 2 * PAD) + "px"}], {duration:260, easing:"cubic-bezier(.2,.7,.2,1)"});
     anim.onfinish = anim.oncancel = () => results.removeAttribute("style");
   };
+  const swap = nodes => morph(() => results.replaceChildren(...nodes), nodes);
   const draw = () => {
     const shown = options.filter(o => (!langSelect.value || o.subs.includes(langSelect.value)) && (!typeSelect.value || o.type === typeSelect.value));
     if(!shown.length){ swap([el("p", "note", "No streaming options match these filters.")]); return; }
@@ -584,11 +602,17 @@ function renderDetails(movie, data, info){
         const t = el("button", "tile" + (total(name) ? "" : " none"));
         t.setAttribute("aria-pressed", String(name === selected));
         t.append(logoFor(name), el("span", null, name), el("b", null, total(name) ? String(total(name)) : "–"));
-        t.onclick = () => { selected = name; draw(); };
+        t.onclick = () => { // only the panel below changes; the tiles stay as they are
+          if(name === selected) return;
+          selected = name;
+          [...tiles.children].forEach((b, i) => b.setAttribute("aria-pressed", String(mainNames[i] === name)));
+          morph(() => panelBox.replaceChildren(...buildPanel()), [panelBox]);
+        };
         tiles.append(t);
       });
       const wrap = el("div"); wrap.append(tiles);
-      if(selected){
+      const buildPanel = () => {
+        if(!selected) return [];
         const p = el("section", "svc panel"), keys = keyCountries(selected);
         p.append(head(selected, status(selected)));
         // Main countries first; the rest load 10 at a time with a "Show more" button.
@@ -616,8 +640,11 @@ function renderDetails(movie, data, info){
           label();
           p.append(b);
         }
-        wrap.append(p);
-      }
+        return [p];
+      };
+      const panelBox = el("div");
+      panelBox.append(...buildPanel());
+      wrap.append(panelBox);
       return wrap;
     };
 
