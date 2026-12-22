@@ -314,9 +314,10 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 .bmrow .bm{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
 .bmrow .bm.on{color:#f6dc9b}
 .bmrow .bm svg{width:20px;height:20px}
-#toast{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
+#toast{position:fixed;left:50%;width:max-content;white-space:nowrap;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;pointer-events:auto;transition-delay:0s}
-#toast button{min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:700}
+#toast span{flex:none}
+#toast button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:700}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -1221,7 +1222,7 @@ const withMore = (names, empty) => !names.length ? empty : names[0] + (names.len
 
 // The TMDB query for one kind ("movie" or "tv"), or null when the chosen genres don't exist for that kind.
 function browseQuery(kind){
-  const b = browse, sort = b.sort || "popular", now = new Date(), today = isoDay(now);
+  const b = browse, sort = b.sort || "popular", now = new Date();
   const ids = b.platforms.size ? [...b.platforms].map(n => HOME_SERVICES.find(([x]) => x === n)[1]).join("|") : ALL_IDS;
   let q = "&with_watch_monetization_types=" + encodeURIComponent(b.pay === "all" ? "flatrate|rent|buy|ads|free" : b.pay) + "&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(ids);
   const dateKey = kind === "movie" ? "primary_release_date" : "first_air_date";
@@ -1234,13 +1235,10 @@ function browseQuery(kind){
   if(b.lang) q += "&with_original_language=" + b.lang;
   const since = {"1y":365, "2y":730}[b.released] || 0;
   if(since) q += "&" + dateKey + ".gte=" + isoDay(new Date(now - since * 864e5));
-  if(since || sort === "new") q += "&" + dateKey + ".lte=" + today; // nothing from the future
-  const votes = Math.max(b.rating ? 50 : 0, sort === "top" ? 150 : 0); // a rating from three votes means nothing
   if(b.rating) q += "&vote_average.gte=" + b.rating;
-  if(votes) q += "&vote_count.gte=" + votes;
   if(sort === "popular") q += "&sort_by=popularity.desc";
   else if(sort === "top") q += "&sort_by=vote_average.desc";
-  else q += "&sort_by=" + dateKey + ".desc" + (kind === "movie" ? "&with_runtime.gte=60" : "");
+  else q += "&sort_by=" + dateKey + ".desc";
   return q;
 }
 
@@ -1257,10 +1255,10 @@ function discoverPage(kind, q, page){
 
 // One poster card (used by the carousels and the grid).
 function makeCard({x, kind}){
-  const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, rating:x.vote_count > 0 ? x.vote_average : null};
+  const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null, rating:x.vote_count > 0 ? x.vote_average : null};
   const card = el("div", "card"), b = el("button", "open");
   b.type = "button";
-  b.append(Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}), el("span", null, m.title));
+  b.append(x.poster_path ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}) : el("i"), el("span", null, m.title));
   b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
   b.onclick = () => openSheet(m);
   card.append(b);
@@ -1301,7 +1299,7 @@ async function loadGrid(){
     }));
     if(mine !== gridReq) return;
     const key = ({popular:"popularity", top:"vote_average"})[browse.sort || "popular"];
-    const items = lists.flat().filter(i => i.x.poster_path)
+    const items = lists.flat()
       .sort((a, b) => key ? b.x[key] - a.x[key] : String(b.x.release_date || b.x.first_air_date).localeCompare(String(a.x.release_date || a.x.first_air_date)));
     if(!items.length){ showEmpty(); return; }
     gridBox.replaceChildren(...items.map(makeCard));
