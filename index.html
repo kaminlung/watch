@@ -696,7 +696,8 @@ async function showPerson(p){
     const films = list => {
       const seen = new Set();
       return (list || []).filter(c => c.media_type === "movie" && !seen.has(c.id) && seen.add(c.id))
-        .sort((a, b) => b.vote_count - a.vote_count).slice(0, 12)
+        .sort((a, b) => b.vote_count - a.vote_count).slice(0, 12) // the 12 best known...
+        .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")) // ...shown newest first, no date last
         .map(c => ({id:c.id, title:c.title, year:(c.release_date || "").slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
     const acted = films(credits.cast);
