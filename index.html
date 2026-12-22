@@ -1332,9 +1332,11 @@ function showEmpty(){
 //   page 1:  1 2 3 4 5 … 715     page 10:  1 … 9 10 11 … 715     page 715:  1 … 711 712 713 714 715
 function pageSlots(page, pages){
   if(pages <= 7) return Array.from({length:pages}, (_, i) => i + 1);
-  if(page <= 4) return [1, 2, 3, 4, "…", pages - 1, pages];
-  if(page >= pages - 3) return [1, 2, "…", pages - 3, pages - 2, pages - 1, pages];
-  return [1, "…", page - 1, page, page + 1, "…", pages];
+  const end = [pages - 2, pages - 1, pages];
+  if(page <= 3 || page >= pages - 2) return [1, 2, 3, "…", ...end];                      // 1 2 3 … 98 99 100
+  if(page === 4) return [1, 2, 3, 4, "…", pages - 1, pages];
+  if(page === pages - 3) return [1, 2, "…", pages - 3, ...end];
+  return [1, 2, "…", page, "…", pages - 1, pages];                                        // 1 2 … 50 … 99 100
 }
 function chevron(dir){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
@@ -1345,7 +1347,7 @@ function chevron(dir){
 }
 // Two layouts, one visible at a time (see the CSS):
 //  - Phones and tablets: [Previous]  [ 4 / 36 ]  [Next]. The page box takes a typed page number; leaving the box (or Enter) jumps there.
-//  - Desktop: [‹] 1 2 3 4 … 35 36 [›] (always 7 numbers/dots), round icon buttons for previous and next.
+//  - Desktop: [‹] 1 2 3 … 98 99 100 [›] (always 7 slots, the same number of pages at both ends), round icon buttons for previous and next.
 function renderPager(page, pages){
   pagerBox.replaceChildren();
   if(pages <= 1) return;
