@@ -193,6 +193,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .top{position:relative;flex:none;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
 @media(hover:hover) and (pointer:fine){.handle{display:none}.top{cursor:default}}
 .handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
+.x.back{right:auto;left:10px;font-size:1.6rem;line-height:1;padding-bottom:3px}
+.x[hidden]{display:none}
 .x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 #detail{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
@@ -359,6 +361,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
   <div class="top" id="grab">
     <span class="handle"></span>
+    <button type="button" class="x back" id="backSheet" aria-label="Back" hidden>‹</button>
     <button type="button" class="x" id="closeSheet" aria-label="Close">✕</button>
   </div>
   <div id="detail"></div>
@@ -379,6 +382,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 <dialog id="person" aria-label="Person">
   <div class="top">
     <span class="handle"></span>
+    <button type="button" class="x back" id="backPerson" aria-label="Back" hidden>‹</button>
     <button type="button" class="x" id="closePerson" aria-label="Close">✕</button>
   </div>
   <div class="dbody" id="pbody"></div>
@@ -477,9 +481,9 @@ async function searchAll(q, signal){
   const movies = [], people = [];
   let first = null;
   for(const x of data.results){
-    if(x.media_type === "movie" && movies.length < 6){
+    if((x.media_type === "movie" || x.media_type === "tv") && movies.length < 6){
       first ??= "movies";
-      movies.push({id:x.id, title:x.title, year:(x.release_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
+      movies.push({id:x.id, kind:x.media_type, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
     }else if(x.media_type === "person" && people.length < 4){
       first ??= "people";
       people.push({id:x.id, name:x.name, job:JOB[x.known_for_department] || x.known_for_department || "",
@@ -592,13 +596,13 @@ function batchedPanel(movies){
   }
   return p;
 }
-const moviePick = m => pickRow(m.poster, m.title, ["Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
+const moviePick = m => pickRow(m.poster, m.title, [m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
 function renderMatches({movies, people, first}){
   const groups = {
     people: ["People", people.map(personPick)],
-    movies: ["Movies", movies.map(moviePick)],
+    movies: ["Movies & TV", movies.map(moviePick)],
   };
   const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
   const box = el("div", "groups");
@@ -620,6 +624,7 @@ function openSheet(m){
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
+  pileSync(sheet, true);
   $("detail").scrollTop = 0;
   clearBackdrop(); // the previous movie's still goes away while the new one loads
   showMovie(m);
@@ -710,6 +715,7 @@ function openPerson(p){
     personDlg.focus();
     history.pushState({person:1}, "");
   }
+  pileSync(personDlg, true);
   $("pbody").scrollTop = 0;
   showPerson(p);
 }
@@ -720,15 +726,19 @@ async function showPerson(p){
     const d = await tmdb("/person/" + p.id, "&append_to_response=combined_credits");
     if(mine !== currentPerson) return;
     const credits = d.combined_credits || {};
-    // Movies only, best known first, each movie once.
-    const films = list => {
+    // Newest first, each title once. Left out: titles without a date or not released yet, and "Self" appearances (talk shows, award shows, documentaries about them).
+    const today = isoDay(new Date());
+    const SELF = /\b(self|himself|herself|themselves)\b/i;
+    const films = (list, kinds) => {
       const seen = new Set();
-      return (list || []).filter(c => c.media_type === "movie" && !seen.has(c.id) && seen.add(c.id))
-        .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")) // newest first, no date last
-        .map(c => ({id:c.id, title:c.title, year:(c.release_date || "").slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
+      return (list || []).filter(c => kinds.includes(c.media_type) && !SELF.test(c.character || "")
+          && (c.release_date || c.first_air_date || "9") <= today && (c.release_date || c.first_air_date)
+          && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
+        .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
+        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
-    const acted = films(credits.cast);
-    const directed = films((credits.crew || []).filter(c => c.job === "Director"));
+    const acted = films(credits.cast, ["movie", "tv"]);
+    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]); // TV "director" credits are single episodes, so only films
     const photo = d.profile_path ? PROFILE + d.profile_path : null;
     const head = el("div", "head");
     head.append(photo ? Object.assign(el("img", "poster"), {src:photo, alt:""}) : el("i", "poster ph"));
@@ -744,7 +754,7 @@ async function showPerson(p){
       if(!movies.length) continue;
       out.push(el("h3", "gh", title), batchedPanel(movies));
     }
-    if(out.length === 1) out.push(el("p", "note", "No movies listed."));
+    if(out.length === 1) out.push(el("p", "note", "No released titles listed."));
     body.replaceChildren(...out);
   }catch(err){
     if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
@@ -757,6 +767,23 @@ personDlg.addEventListener("close", () => {
   if(history.state && history.state.person) history.back();
 });
 wireDrawer(personDlg, $("closePerson"));
+
+// Movie and person drawers can sit on top of each other. The one on top gets a ‹ back button (left, same look as ✕)
+// that closes only itself. ✕ closes the whole pile.
+const pile = [];
+function pileSync(dlg, on){
+  const i = pile.indexOf(dlg); if(i >= 0) pile.splice(i, 1);
+  if(on) pile.push(dlg);
+  const both = sheet.open && personDlg.open, top = pile[pile.length - 1];
+  $("backSheet").hidden = !(both && top === sheet);
+  $("backPerson").hidden = !(both && top === personDlg);
+}
+$("backSheet").onclick = () => slideClose(sheet);
+$("backPerson").onclick = () => slideClose(personDlg);
+for(const [x, dlg] of [[$("closeSheet"), sheet], [$("closePerson"), personDlg]])
+  x.onclick = () => { slideClose(sheet); slideClose(personDlg); };
+sheet.addEventListener("close", () => { if(!sheet.open) pileSync(sheet, false); });
+personDlg.addEventListener("close", () => { if(!personDlg.open) pileSync(personDlg, false); });
 enableDragClose(personDlg, $("pbody"));
 
 /* ================= Movie details ================= */
