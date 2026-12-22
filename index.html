@@ -728,8 +728,8 @@ function openPerson(p){
   $("pbody").scrollTop = 0;
   showPerson(p);
 }
-/* Which of a person's titles are on a streaming service (subscription or free) in ANY country. */
-const STREAM_TYPES = ["flatrate", "free", "ads"];
+/* Which of a person's titles are on one of the main services (Netflix, Prime Video, Disney+, Apple TV, HBO Max) with a subscription, in ANY country. */
+const isMainService = name => MAIN_SERVICES.some(([, re]) => re.test(name.trim()));
 // Films under 40 minutes (student shorts) are dropped: TMDB can filter those by person (up to 10 pages of 20).
 async function featureFilmIds(personId){
   const q = page => "&with_people=" + personId + "&with_runtime.gte=40&page=" + page;
@@ -743,7 +743,7 @@ function isStreamable(m){
   const key = (m.kind || "movie") + m.id;
   if(!streamCache.has(key))
     streamCache.set(key, tmdb("/" + (m.kind || "movie") + "/" + m.id + "/watch/providers")
-      .then(r => Object.values(r.results || {}).some(v => STREAM_TYPES.some(t => (v[t] || []).length)))
+      .then(r => Object.values(r.results || {}).some(v => (v.flatrate || []).some(x => isMainService(x.provider_name))))
       .catch(() => false));
   return streamCache.get(key);
 }
@@ -789,11 +789,11 @@ async function showPerson(p){
     const all = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date))
       .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
-    // Only titles that are on a streaming service somewhere. Checked 15 at a time, as the list is opened.
+    // Only titles that are on a main service somewhere. Checked 15 at a time, as the list is opened.
     const lazy = lazyPanel(all, isStreamable);
     await lazy.ready;
     if(mine !== currentPerson) return;
-    out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on a streaming service.") : lazy.panel);
+    out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on Netflix, Prime Video, Disney+, Apple TV or HBO Max.") : lazy.panel);
     body.replaceChildren(...out);
   }catch(err){
     if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
