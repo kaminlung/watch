@@ -567,6 +567,30 @@ function pickRow(image, name, detail, onclick, person){
   return row;
 }
 const panel = rows => { const p = el("section", "svc"); p.append(...rows); return p; };
+// Shows 10 at a time with the same "Show more" button as the country lists.
+function batchedPanel(movies){
+  const BATCH = 10;
+  const p = panel(movies.slice(0, BATCH).map(moviePick));
+  let shown = Math.min(BATCH, movies.length);
+  if(movies.length > BATCH){
+    const b = el("button", "cc more"); b.type = "button";
+    const label = () => { const left = movies.length - shown; b.textContent = left > 0 ? "Show " + Math.min(BATCH, left) + " more (" + left + " left)" : "Show fewer ▴"; };
+    b.onclick = () => {
+      if(shown >= movies.length){
+        [...p.querySelectorAll(".bmrow")].slice(BATCH).forEach(r => r.remove());
+        shown = BATCH;
+      }else{
+        const next = movies.slice(shown, shown + BATCH);
+        next.forEach(m => p.insertBefore(moviePick(m), b));
+        shown += next.length;
+      }
+      label();
+    };
+    label();
+    p.append(b);
+  }
+  return p;
+}
 const moviePick = m => pickRow(m.poster, m.title, ["Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
@@ -696,8 +720,7 @@ async function showPerson(p){
     const films = list => {
       const seen = new Set();
       return (list || []).filter(c => c.media_type === "movie" && !seen.has(c.id) && seen.add(c.id))
-        .sort((a, b) => b.vote_count - a.vote_count).slice(0, 12) // the 12 best known...
-        .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")) // ...shown newest first, no date last
+        .sort((a, b) => (b.release_date || "").localeCompare(a.release_date || "")) // newest first, no date last
         .map(c => ({id:c.id, title:c.title, year:(c.release_date || "").slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
     const acted = films(credits.cast);
@@ -715,7 +738,7 @@ async function showPerson(p){
     const out = [head];
     for(const [title, movies] of sections){
       if(!movies.length) continue;
-      out.push(el("h3", "gh", title), panel(movies.map(moviePick)));
+      out.push(el("h3", "gh", title), batchedPanel(movies));
     }
     if(out.length === 1) out.push(el("p", "note", "No movies listed."));
     body.replaceChildren(...out);
