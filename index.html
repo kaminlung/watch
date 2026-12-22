@@ -1449,14 +1449,14 @@ const GENRES = [
   ["Thriller",[53],[]], ["War",[10752],[10768]], ["Western",[37],[37]],
 ];
 const LANGS = [["en","English"],["ja","Japanese"],["ko","Korean"],["zh","Chinese"],["th","Thai"],["nl","Dutch"],["hi","Hindi"],["es","Spanish"],["fr","French"],["de","German"],["it","Italian"],["sv","Swedish"],["pt","Portuguese"]];
-const SORTS = [["new","New"], ["popular","Popular"], ["top","Top rated"]]; // none chosen means popular
+const SORTS = [["new","New"], ["popular","Popular"], ["top","Top rated"]]; // Popular is the default; sorting is its own chip, not part of the Filters drawer
 const TYPES = [["all","Movies & TV"], ["movie","Movies"], ["tv","TV shows"]];
 const RELEASED = [["any","Any time"], ["1y","Last 12 months"], ["2y","Last 2 years"]];
 const PAYS = [["all","All"], ["flatrate","Subscription"], ["rent","Rent"], ["buy","Buy"]]; // how you get to watch it; Subscription is the default
 const RATINGS = [[0,"Any"], [6,"6+"], [7,"7+"], [8,"8+"]];
 const GRID_ROWS = 8;
 
-const browse = {sort:"", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:"", page:1};
+const browse = {sort:"popular", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:"", page:1};
 const activeFilters = () => (browse.pay !== "flatrate") + (browse.platforms.size > 0) + (browse.type !== "all") + (browse.genres.size > 0) + browse.madeIn +
   (browse.released !== "any") + (browse.rating > 0) + (browse.lang !== "");
 const labelOf = (list, v) => (list.find(([x]) => x === v) || [])[1];
@@ -1699,8 +1699,8 @@ function renderBar(){
   f.setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
   f.classList.toggle("on", n > 0);
   f.classList.add("iconly");
-  chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort) || "Sort"));
-  chipEl.sort.classList.toggle("on", !!browse.sort);
+  chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort))); // always shows the current sort; gold only when it is not the default
+  chipEl.sort.classList.toggle("on", browse.sort !== "popular");
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
   set(chipEl.platform, withMore([...browse.platforms], "Platform"), browse.platforms.size > 0);
   set(chipEl.type, labelOf(TYPES, browse.type), browse.type !== "all");
@@ -1726,8 +1726,8 @@ function resetFilters(){
 const toggleIn = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 
 // The filter drawer works on a copy ("draft") and applies it when the drawer closes.
-const FILTER_KEYS = ["sort", "pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
-const DEFAULT_FILTERS = () => ({sort:"", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
+const FILTER_KEYS = ["pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
+const DEFAULT_FILTERS = () => ({pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
 const copyFilters = src => Object.fromEntries(FILTER_KEYS.map(k => [k, src[k] instanceof Set ? new Set(src[k]) : src[k]]));
 const filterKey = src => JSON.stringify(FILTER_KEYS.map(k => src[k] instanceof Set ? [...src[k]].sort() : src[k]));
 let draft = DEFAULT_FILTERS();
@@ -1750,7 +1750,6 @@ function buildFilterBody(){
   const title = el("h2", "ftitle", "Filters");
   body.replaceChildren(
     title,
-    section("Sort by", chipRow(SORTS, v => draft.sort === v, v => { draft.sort = draft.sort === v ? "" : v; })), // tap the chosen one again to clear it
     section("Streaming platform", chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v))),
     section("Availability", chipRow(PAYS, v => draft.pay === v, v => { draft.pay = v; })),
     section("Type", chipRow(TYPES, v => draft.type === v, v => { draft.type = v; })),
