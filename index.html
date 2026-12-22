@@ -94,7 +94,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .groups{display:grid;gap:6px}
 .gh{margin:10px 2px 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .groups>.gh:first-child{margin-top:0}
-#pbody .head+.svc{margin-top:18px}
+#pbody .stream{margin:18px 2px 8px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
 /* no photo: a quiet silhouette in the same box */
 .ph{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Ccircle cx='12' cy='14' r='4.5' fill='%23777'/%3E%3Cpath d='M3.5 30c0-5 4-8 8.5-8s8.500 3 8.500 8z' fill='%23777'/%3E%3C/svg%3E") center/70% no-repeat}
 
@@ -719,11 +719,29 @@ function openPerson(p){
   $("pbody").scrollTop = 0;
   showPerson(p);
 }
+/* Which of a person's titles can be streamed (subscription or free) in the country picked on the home screen. */
+const STREAM_TYPES = "flatrate|free|ads";
+// Movies: TMDB can filter by person and by streaming in one go (up to 10 pages of 20). Films under 40 minutes are left out.
+async function streamableMovies(personId){
+  const q = page => "&with_people=" + personId + "&watch_region=" + homeRegion +
+    "&with_watch_monetization_types=" + encodeURIComponent(STREAM_TYPES) + "&with_runtime.gte=40&page=" + page;
+  const first = await tmdb("/discover/movie", q(1));
+  const rest = await Promise.all(Array.from({length: Math.min(first.total_pages, 10) - 1}, (_, i) => tmdb("/discover/movie", q(i + 2))));
+  return new Set([first, ...rest].flatMap(r => r.results.map(x => x.id)));
+}
+// TV: TMDB cannot filter shows by person, so the 25 newest shows are checked one by one.
+async function streamableTv(shows){
+  const ok = await Promise.all(shows.slice(0, 25).map(m => tmdb("/tv/" + m.id + "/watch/providers").then(r => {
+    const x = (r.results || {})[homeRegion];
+    return !!x && STREAM_TYPES.split("|").some(k => (x[k] || []).length);
+  }).catch(() => false)));
+  return new Set(shows.slice(0, 25).filter((m, i) => ok[i]).map(m => m.id));
+}
 async function showPerson(p){
   const mine = ++currentPerson, body = $("pbody");
   body.replaceChildren(el("p", "note", "Loading…"));
   try{
-    const d = await tmdb("/person/" + p.id, "&append_to_response=combined_credits");
+    const [d, movieSet] = await Promise.all([tmdb("/person/" + p.id, "&append_to_response=combined_credits"), streamableMovies(p.id)]);
     if(mine !== currentPerson) return;
     const credits = d.combined_credits || {};
     // Newest first, each title once. Left out: titles without a date or not released yet, and appearances that are not real roles (see NOT_A_ROLE).
@@ -739,8 +757,13 @@ async function showPerson(p){
         .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
         .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
-    const acted = films(credits.cast, ["movie", "tv"]);
-    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]); // TV "director" credits are single episodes, so only films
+    // Only titles that can be streamed (subscription or free) in the chosen country. Student shorts drop out here too (films under 40 minutes are skipped).
+    const actedAll = films(credits.cast, ["movie", "tv"]);
+    const tvSet = await streamableTv(actedAll.filter(m => m.kind === "tv"));
+    if(mine !== currentPerson) return;
+    const onStream = m => (m.kind === "tv" ? tvSet : movieSet).has(m.id);
+    const acted = actedAll.filter(onStream);
+    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]).filter(onStream); // TV "director" credits are single episodes, so only films
     const photo = d.profile_path ? PROFILE + d.profile_path : null;
     const head = el("div", "head");
     head.append(photo ? Object.assign(el("img", "poster"), {src:photo, alt:""}) : el("i", "poster ph"));
@@ -760,7 +783,9 @@ async function showPerson(p){
     const all = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date))
       .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
-    if(all.length) out.push(batchedPanel(all)); else out.push(el("p", "note", "No released titles listed."));
+    const where = countryName(homeRegion);
+    out.push(el("p", "note stream", all.length ? "Streaming in " + where : "Nothing of theirs is streaming in " + where + "."));
+    if(all.length) out.push(batchedPanel(all));
     body.replaceChildren(...out);
   }catch(err){
     if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
