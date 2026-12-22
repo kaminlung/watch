@@ -94,7 +94,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .groups{display:grid;gap:6px}
 .gh{margin:10px 2px 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .groups>.gh:first-child{margin-top:0}
-#pbody .stream{margin:18px 2px 8px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+#pbody .head+.svc{margin-top:18px}
 /* no photo: a quiet silhouette in the same box */
 .ph{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Ccircle cx='12' cy='14' r='4.5' fill='%23777'/%3E%3Cpath d='M3.5 30c0-5 4-8 8.5-8s8.500 3 8.500 8z' fill='%23777'/%3E%3C/svg%3E") center/70% no-repeat}
 
@@ -573,28 +573,35 @@ function pickRow(image, name, detail, onclick, person){
 }
 const panel = rows => { const p = el("section", "svc"); p.append(...rows); return p; };
 // Shows 10 at a time with the same "Show more" button as the country lists.
-function batchedPanel(movies){
-  const BATCH = 10;
-  const p = panel(movies.slice(0, BATCH).map(moviePick));
-  let shown = Math.min(BATCH, movies.length);
-  if(movies.length > BATCH){
-    const b = el("button", "cc more"); b.type = "button";
-    const label = () => { const left = movies.length - shown; b.textContent = left > 0 ? "Show " + Math.min(BATCH, left) + " more (" + left + " left)" : "Show fewer ▴"; };
-    b.onclick = () => {
-      if(shown >= movies.length){
-        [...p.querySelectorAll(".bmrow")].slice(BATCH).forEach(r => r.remove());
-        shown = BATCH;
-      }else{
-        const next = movies.slice(shown, shown + BATCH);
-        next.forEach(m => p.insertBefore(moviePick(m), b));
-        shown += next.length;
-      }
-      label();
-    };
-    label();
-    p.append(b);
+// `check(title)` says whether a title belongs in the list; titles are checked in groups of 15 only as far as needed.
+function lazyPanel(cands, check){
+  const BATCH = 10, GROUP = 15;
+  const p = el("section", "svc"), btn = el("button", "cc more"); btn.type = "button";
+  const good = []; let next = 0, shown = 0, busy = false;
+  const exhausted = () => next >= cands.length;
+  async function fill(want){ // check more titles until `want` good ones are known
+    while(good.length < want && !exhausted()){
+      const group = cands.slice(next, next + GROUP); next += group.length;
+      const ok = await Promise.all(group.map(check));
+      group.forEach((m, i) => { if(ok[i]) good.push(m); });
+    }
   }
-  return p;
+  function draw(){
+    p.replaceChildren(...good.slice(0, shown).map(moviePick));
+    const more = shown < good.length || !exhausted();
+    btn.textContent = busy ? "Loading…" : more ? "Show more" : "Show fewer ▴";
+    if(more || good.length > BATCH) p.append(btn);
+  }
+  btn.onclick = async () => {
+    if(busy) return;
+    if(shown >= good.length && exhausted()){ shown = BATCH; draw(); return; } // everything was showing: collapse
+    busy = true; draw();
+    await fill(shown + BATCH);
+    busy = false; shown = Math.min(shown + BATCH, good.length); draw();
+  };
+  const out = {panel:p, empty:false};
+  out.ready = fill(BATCH).then(() => { shown = Math.min(BATCH, good.length); out.empty = !good.length; draw(); });
+  return out;
 }
 const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
@@ -719,29 +726,30 @@ function openPerson(p){
   $("pbody").scrollTop = 0;
   showPerson(p);
 }
-/* Which of a person's titles can be streamed (subscription or free) in the country picked on the home screen. */
-const STREAM_TYPES = "flatrate|free|ads";
-// Movies: TMDB can filter by person and by streaming in one go (up to 10 pages of 20). Films under 40 minutes are left out.
-async function streamableMovies(personId){
-  const q = page => "&with_people=" + personId + "&watch_region=" + homeRegion +
-    "&with_watch_monetization_types=" + encodeURIComponent(STREAM_TYPES) + "&with_runtime.gte=40&page=" + page;
+/* Which of a person's titles are on a streaming service (subscription or free) in ANY country. */
+const STREAM_TYPES = ["flatrate", "free", "ads"];
+// Films under 40 minutes (student shorts) are dropped: TMDB can filter those by person (up to 10 pages of 20).
+async function featureFilmIds(personId){
+  const q = page => "&with_people=" + personId + "&with_runtime.gte=40&page=" + page;
   const first = await tmdb("/discover/movie", q(1));
   const rest = await Promise.all(Array.from({length: Math.min(first.total_pages, 10) - 1}, (_, i) => tmdb("/discover/movie", q(i + 2))));
   return new Set([first, ...rest].flatMap(r => r.results.map(x => x.id)));
 }
-// TV: TMDB cannot filter shows by person, so the 25 newest shows are checked one by one.
-async function streamableTv(shows){
-  const ok = await Promise.all(shows.slice(0, 25).map(m => tmdb("/tv/" + m.id + "/watch/providers").then(r => {
-    const x = (r.results || {})[homeRegion];
-    return !!x && STREAM_TYPES.split("|").some(k => (x[k] || []).length);
-  }).catch(() => false)));
-  return new Set(shows.slice(0, 25).filter((m, i) => ok[i]).map(m => m.id));
+// One request per title (all countries in one answer). Remembered, so each title is asked about once.
+const streamCache = new Map();
+function isStreamable(m){
+  const key = (m.kind || "movie") + m.id;
+  if(!streamCache.has(key))
+    streamCache.set(key, tmdb("/" + (m.kind || "movie") + "/" + m.id + "/watch/providers")
+      .then(r => Object.values(r.results || {}).some(v => STREAM_TYPES.some(t => (v[t] || []).length)))
+      .catch(() => false));
+  return streamCache.get(key);
 }
 async function showPerson(p){
   const mine = ++currentPerson, body = $("pbody");
   body.replaceChildren(el("p", "note", "Loading…"));
   try{
-    const [d, movieSet] = await Promise.all([tmdb("/person/" + p.id, "&append_to_response=combined_credits"), streamableMovies(p.id)]);
+    const [d, movieSet] = await Promise.all([tmdb("/person/" + p.id, "&append_to_response=combined_credits"), featureFilmIds(p.id)]);
     if(mine !== currentPerson) return;
     const credits = d.combined_credits || {};
     // Newest first, each title once. Left out: titles without a date or not released yet, and appearances that are not real roles (see NOT_A_ROLE).
@@ -757,13 +765,9 @@ async function showPerson(p){
         .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
         .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
-    // Only titles that can be streamed (subscription or free) in the chosen country. Student shorts drop out here too (films under 40 minutes are skipped).
-    const actedAll = films(credits.cast, ["movie", "tv"]);
-    const tvSet = await streamableTv(actedAll.filter(m => m.kind === "tv"));
-    if(mine !== currentPerson) return;
-    const onStream = m => (m.kind === "tv" ? tvSet : movieSet).has(m.id);
-    const acted = actedAll.filter(onStream);
-    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]).filter(onStream); // TV "director" credits are single episodes, so only films
+    const notShort = m => m.kind === "tv" || movieSet.has(m.id); // no student shorts
+    const acted = films(credits.cast, ["movie", "tv"]).filter(notShort);
+    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]).filter(notShort); // TV "director" credits are single episodes, so only films
     const photo = d.profile_path ? PROFILE + d.profile_path : null;
     const head = el("div", "head");
     head.append(photo ? Object.assign(el("img", "poster"), {src:photo, alt:""}) : el("i", "poster ph"));
@@ -783,9 +787,11 @@ async function showPerson(p){
     const all = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date))
       .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
-    const where = countryName(homeRegion);
-    out.push(el("p", "note stream", all.length ? "Streaming in " + where : "Nothing of theirs is streaming in " + where + "."));
-    if(all.length) out.push(batchedPanel(all));
+    // Only titles that are on a streaming service somewhere. Checked 15 at a time, as the list is opened.
+    const lazy = lazyPanel(all, isStreamable);
+    await lazy.ready;
+    if(mine !== currentPerson) return;
+    out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on a streaming service.") : lazy.panel);
     body.replaceChildren(...out);
   }catch(err){
     if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
