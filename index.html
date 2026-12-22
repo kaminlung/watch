@@ -740,21 +740,49 @@ function openPerson(p){
 }
 /* Which of a person's titles are on one of the main services (Netflix, Prime Video, Disney+, Apple TV, HBO Max) with a subscription, in ANY country. */
 const isMainService = name => MAIN_SERVICES.some(([, re]) => re.test(name.trim()));
+// Answers are also kept on this device for a day, so opening the same person (or film) again costs no requests.
+const DAY = 864e5, CACHE_PREFIX = "tmdbc:";
+function cacheGet(key){
+  try{
+    const hit = JSON.parse(localStorage.getItem(CACHE_PREFIX + key));
+    if(hit && Date.now() - hit.t < DAY) return hit;
+  }catch{}
+  return null;
+}
+function cacheSet(key, v){
+  try{ localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({t:Date.now(), v})); }catch{} // full or private mode: just skip
+}
+try{ // tidy up answers older than a day, once per visit
+  for(let n = localStorage.length - 1; n >= 0; n--){
+    const k = localStorage.key(n);
+    if(k && k.startsWith(CACHE_PREFIX)){ const h = JSON.parse(localStorage.getItem(k)); if(!h || Date.now() - h.t >= DAY) localStorage.removeItem(k); }
+  }
+}catch{}
+
 // Films under 40 minutes (student shorts) are dropped: TMDB can filter those by person (up to 10 pages of 20).
 async function featureFilmIds(personId){
+  const saved = cacheGet("films:" + personId);
+  if(saved) return new Set(saved.v);
   const q = page => "&with_people=" + personId + "&with_runtime.gte=40&page=" + page;
   const first = await tmdb("/discover/movie", q(1));
   const rest = await Promise.all(Array.from({length: Math.min(first.total_pages, 10) - 1}, (_, i) => tmdb("/discover/movie", q(i + 2))));
-  return new Set([first, ...rest].flatMap(r => r.results.map(x => x.id)));
+  const ids = [...new Set([first, ...rest].flatMap(r => r.results.map(x => x.id)))];
+  cacheSet("films:" + personId, ids);
+  return new Set(ids);
 }
-// One request per title (all countries in one answer). Remembered, so each title is asked about once.
+// One request per title (all countries in one answer). Remembered for the visit and for a day on this device.
 const streamCache = new Map();
 function isStreamable(m){
-  const key = (m.kind || "movie") + m.id;
-  if(!streamCache.has(key))
-    streamCache.set(key, tmdb("/" + (m.kind || "movie") + "/" + m.id + "/watch/providers")
-      .then(r => Object.values(r.results || {}).some(v => (v.flatrate || []).some(x => isMainService(x.provider_name))))
-      .catch(() => false));
+  const kind = m.kind || "movie", key = "stream:" + kind + m.id;
+  if(!streamCache.has(key)){
+    const saved = cacheGet(key);
+    streamCache.set(key, saved ? Promise.resolve(saved.v) :
+      tmdb("/" + kind + "/" + m.id + "/watch/providers").then(r => {
+        const ok = Object.values(r.results || {}).some(v => (v.flatrate || []).some(x => isMainService(x.provider_name)));
+        cacheSet(key, ok);
+        return ok;
+      }).catch(() => { streamCache.delete(key); return false; })); // a failed check is not remembered, so it is retried next time
+  }
   return streamCache.get(key);
 }
 async function showPerson(p){
