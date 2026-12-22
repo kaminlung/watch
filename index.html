@@ -94,7 +94,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .groups{display:grid;gap:6px}
 .gh{margin:10px 2px 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .groups>.gh:first-child{margin-top:0}
-#pbody .gh{margin-top:18px}
+#pbody .head+.svc{margin-top:18px}
 /* no photo: a quiet silhouette in the same box */
 .ph{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Ccircle cx='12' cy='14' r='4.5' fill='%23777'/%3E%3Cpath d='M3.5 30c0-5 4-8 8.5-8s8.500 3 8.500 8z' fill='%23777'/%3E%3C/svg%3E") center/70% no-repeat}
 
@@ -596,7 +596,7 @@ function batchedPanel(movies){
   }
   return p;
 }
-const moviePick = m => pickRow(m.poster, m.title, [m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
+const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
 function renderMatches({movies, people, first}){
@@ -735,7 +735,7 @@ async function showPerson(p){
           && (c.release_date || c.first_air_date || "9") <= today && (c.release_date || c.first_air_date)
           && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
         .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
-        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
+        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
     };
     const acted = films(credits.cast, ["movie", "tv"]);
     const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]); // TV "director" credits are single episodes, so only films
@@ -747,14 +747,18 @@ async function showPerson(p){
     txt.append(el("h2", null, d.name), el("p", "note", JOB[d.known_for_department] || d.known_for_department || ""));
     if(born) txt.append(el("p", "rating", "Born " + born));
     head.append(txt);
-    const sections = [["Director", directed], ["Actor", acted]];
-    if(d.known_for_department !== "Directing") sections.reverse();
+    // One list, newest first. A title they both acted in and directed is one row with both roles (main job first).
+    const mainFirst = d.known_for_department === "Directing" ? ["Director", "Actor"] : ["Actor", "Director"];
+    const merged = new Map();
+    for(const [role, list] of [["Actor", acted], ["Director", directed]])
+      for(const m of list){
+        const k = m.kind + m.id, have = merged.get(k);
+        if(have) have.roles.push(role); else merged.set(k, {...m, roles:[role]});
+      }
+    const all = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date))
+      .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
-    for(const [title, movies] of sections){
-      if(!movies.length) continue;
-      out.push(el("h3", "gh", title), batchedPanel(movies));
-    }
-    if(out.length === 1) out.push(el("p", "note", "No released titles listed."));
+    if(all.length) out.push(batchedPanel(all)); else out.push(el("p", "note", "No released titles listed."));
     body.replaceChildren(...out);
   }catch(err){
     if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
