@@ -116,7 +116,8 @@ a.pill{color:var(--fg)}
 .about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;cursor:pointer}
 .about .desc.open{-webkit-line-clamp:unset;display:block}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
-.about a:hover{color:var(--acc)}
+.about a:hover,.about .plink:hover{color:var(--acc)}
+.about .plink{display:inline;min-height:0;padding:0;border:0;background:none;font:inherit;color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px;text-align:left;cursor:pointer}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- Services ---------- */
@@ -613,6 +614,7 @@ function renderMatches({movies, people, first}){
 const sheet = $("sheet");
 function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
+  if(sheet.open && $("person").open) sheet.close(); // opened from the person drawer on top: reopen so it sits above
   if(!sheet.open){
     sheet.showModal();
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
@@ -623,6 +625,7 @@ function openSheet(m){
   showMovie(m);
 }
 sheet.addEventListener("close", () => {
+  if(sheet.open) return; // it was reopened on top
   currentMovie++; // ignore answers that arrive after closing
   clearBackdrop();
   $("detail").replaceChildren();
@@ -701,6 +704,7 @@ enableDragClose(sheet, $("detail"));
 const personDlg = $("person");
 let currentPerson = 0;
 function openPerson(p){
+  if(personDlg.open && sheet.open) personDlg.close(); // opened from the movie drawer on top: reopen so it sits above
   if(!personDlg.open){
     personDlg.showModal();
     personDlg.focus();
@@ -747,6 +751,7 @@ async function showPerson(p){
   }
 }
 personDlg.addEventListener("close", () => {
+  if(personDlg.open) return; // it was reopened on top
   currentPerson++;
   $("pbody").replaceChildren();
   if(history.state && history.state.person) history.back();
@@ -997,7 +1002,7 @@ function renderDetails(movie, data, info){
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
   text.append(actions);
-  // Short summary, director and main cast, each name linking to IMDb.
+  // Short summary, director and main cast, each name opening the person drawer.
   const about = (() => {
     if(!info) return null;
     const box = el("div", "about");
@@ -1015,13 +1020,9 @@ function renderDetails(movie, data, info){
       p.append(el("span", "lab", label + " "));
       people.forEach((person, i) => {
         if(i) p.append(document.createTextNode(", "));
-        const a = el("a", null, person.name);
-        // Starts as an IMDb search for the name, becomes the exact IMDb page once TMDB answers.
-        a.href = "https://www.imdb.com/find/?s=nm&q=" + encodeURIComponent(person.name);
-        a.target = "_blank"; a.rel = "noopener noreferrer";
-        tmdb("/person/" + person.id + "/external_ids").then(d => {
-          if(/^nm\d+$/.test(d.imdb_id || "")) a.href = "https://www.imdb.com/name/" + d.imdb_id + "/";
-        }).catch(() => {});
+        // Opens this site's person drawer (photo, job, movies).
+        const a = el("button", "plink", person.name); a.type = "button";
+        a.onclick = () => openPerson({id:person.id, name:person.name});
         p.append(a);
       });
       box.append(p);
