@@ -1689,11 +1689,11 @@ function slidersIcon(){
 // Updates the chips' words and highlights from the current choices.
 function renderBar(){
   const n = activeFilters(), f = chipEl.filters;
-  // No filters: icon and the word. Filters active: just the icon and the number of active filters.
-  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : [document.createTextNode("Filters")]));
+  // Just the icon; with filters active it also shows how many.
+  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : []));
   f.setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
   f.classList.toggle("on", n > 0);
-  f.classList.toggle("iconly", n > 0);
+  f.classList.add("iconly");
   chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort) || "Sort"));
   chipEl.sort.classList.toggle("on", !!browse.sort);
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
