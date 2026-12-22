@@ -565,6 +565,10 @@ window.addEventListener("popstate", () => {
   const want = history.state || {};
   for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"]]) if(d.open && !want[flag]) slideClose(d);
 });
+// With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
+document.addEventListener("wheel", e => {
+  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody"))) e.preventDefault();
+}, {passive:false, capture:true});
 // Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
 function slideClose(dlg){
   if(!dlg.open || dlg._closing) return;
@@ -1328,8 +1332,8 @@ function showEmpty(){
 //   page 1:  1 2 3 4 5 … 715     page 10:  1 … 9 10 11 … 715     page 715:  1 … 711 712 713 714 715
 function pageSlots(page, pages){
   if(pages <= 7) return Array.from({length:pages}, (_, i) => i + 1);
-  if(page <= 4) return [1, 2, 3, 4, 5, "…", pages];
-  if(page >= pages - 3) return [1, "…", pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  if(page <= 4) return [1, 2, 3, 4, "…", pages - 1, pages];
+  if(page >= pages - 3) return [1, 2, "…", pages - 3, pages - 2, pages - 1, pages];
   return [1, "…", page - 1, page, page + 1, "…", pages];
 }
 function chevron(dir){
@@ -1341,7 +1345,7 @@ function chevron(dir){
 }
 // Two layouts, one visible at a time (see the CSS):
 //  - Phones and tablets: [Previous]  [ 4 / 36 ]  [Next]. The page box takes a typed page number; leaving the box (or Enter) jumps there.
-//  - Desktop: [‹] 1 2 3 4 5 … 36 [›], round icon buttons for previous and next.
+//  - Desktop: [‹] 1 2 3 4 … 35 36 [›] (always 7 numbers/dots), round icon buttons for previous and next.
 function renderPager(page, pages){
   pagerBox.replaceChildren();
   if(pages <= 1) return;
