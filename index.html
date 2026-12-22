@@ -286,13 +286,51 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
   .svc{padding:12px 14px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* ---------- Bookmarks: icon on posters, header button, list drawer, toast ---------- */
+.card .open{display:block;width:100%;min-height:0;padding:0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:8px}
+.rate{pointer-events:none}
+.bm svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bm.on svg{fill:currentColor}
+.bmk{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:rgba(12,11,10,.45);border:1px solid rgba(255,255,255,.22);color:#fff;-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.bmk::before{content:"";position:absolute;inset:-6px} /* bigger tap area than the circle */
+.bmk svg{width:15px;height:15px}
+.bmk.on{color:#f6dc9b;border-color:rgba(246,220,155,.5)}
+.pill.bm.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
+.titlebar{position:relative}
+.bmtop{position:absolute;top:-4px;right:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--fg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.bmtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bmtop .cnt{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.7rem;font-weight:700}
+#bmbody{padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.bmh{margin:4px 0 14px;font-size:1.5rem;line-height:1.2}
+.bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
+.bmrow+.bmrow{border-top:1px solid var(--line)}
+.bmrow.gone{opacity:.4}
+.bmopen{display:flex;align-items:center;gap:12px;min-width:0;min-height:0;padding:10px 0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:8px}
+.bmopen img,.bmopen i{flex:none;display:block;width:46px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--line)}
+.bmtxt{display:block;min-width:0}
+.bmtxt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.bmtxt small{display:block;margin-top:2px;color:var(--mut);font-size:.85rem}
+.bmrow .bm{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
+.bmrow .bm.on{color:#f6dc9b}
+.bmrow .bm svg{width:20px;height:20px}
+#toast{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
+#toast.show{opacity:1;visibility:visible;translate:-50% 0;pointer-events:auto;transition-delay:0s}
+#toast button{min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:700}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <main class="idle">
-  <p class="eyebrow">Find a movie</p>
-  <h1>Where to <span>watch</span></h1>
+  <div class="titlebar">
+    <p class="eyebrow">Find a movie</p>
+    <h1>Where to <span>watch</span></h1>
+    <button type="button" class="bmtop" id="bmOpen" aria-label="Bookmarks">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>
+      <span class="cnt" id="bmCount" hidden></span>
+    </button>
+  </div>
   <form id="f" role="search" autocomplete="off">
     <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search a movie title or IMDb URL" aria-label="Search a movie title or IMDb URL"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
@@ -328,6 +366,16 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
     <button type="button" id="fDone">Done</button>
   </div>
 </dialog>
+
+<dialog id="bookmarks" aria-label="Bookmarks">
+  <div class="top">
+    <span class="handle"></span>
+    <button type="button" class="x" id="closeBm" aria-label="Close">✕</button>
+  </div>
+  <div class="dbody" id="bmbody"></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
 
 <script>
 /* ================= Settings ================= */
@@ -511,7 +559,11 @@ sheet.addEventListener("close", () => {
   if(history.state && history.state.sheet) history.back();
 });
 // Back (or the edge swipe) closes whichever drawer is open.
-window.addEventListener("popstate", () => { const d = [$("filters"), sheet].find(x => x.open); if(d) slideClose(d); });
+// A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
+window.addEventListener("popstate", () => {
+  const want = history.state || {};
+  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"]]) if(d.open && !want[flag]) slideClose(d);
+});
 // Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
 function slideClose(dlg){
   if(!dlg.open || dlg._closing) return;
@@ -810,6 +862,7 @@ function renderDetails(movie, data, info){
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   if(/^tt\d+$/.test(imdbId)) actions.append(outLink("link", "IMDb", "https://www.imdb.com/title/" + imdbId + "/"));
   actions.append(shareButton(movie));
+  actions.prepend(bmButton({...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating}, "pill", true));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
   text.append(actions);
@@ -851,6 +904,137 @@ function renderDetails(movie, data, info){
   $("detail").replaceChildren(head, ...(about ? [about] : []), filters, results);
   draw();
 }
+
+/* ================= Bookmarks ================= */
+// Saved on this device only (localStorage), newest first. Each item keeps what the list needs, so it opens without extra requests.
+const BM_KEY = "bookmarks";
+let bookmarks = (() => {
+  try{
+    const a = JSON.parse(localStorage.getItem(BM_KEY));
+    return Array.isArray(a) ? a.filter(b => b && /^\d{1,9}$/.test(String(b.id)) && (b.kind === "movie" || b.kind === "tv") && typeof b.title === "string")
+      .map(b => ({id:Number(b.id), kind:b.kind, title:b.title, year:String(b.year || "").slice(0, 4),
+                  poster:/^https:\/\/image\.tmdb\.org\//.test(b.poster || "") ? b.poster : null, rating:typeof b.rating === "number" ? b.rating : null})) : [];
+  }catch{ return []; }
+})();
+const bmKey = m => (m.kind || "movie") + ":" + m.id;
+const bmDlg = $("bookmarks"), toastEl = $("toast");
+let ghost = null;                 // the item just removed: stays dimmed in the open list until the toast ends
+let toastTimer = 0, toastUndo = null;
+
+function bmIcon(size){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  for(const [k, v] of [["viewBox","0 0 24 24"],["width",size],["height",size],["aria-hidden","true"]]) svg.setAttribute(k, v);
+  path.setAttribute("d", "M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z");
+  svg.append(path);
+  return svg;
+}
+function paintBM(b){
+  const on = bookmarks.some(x => bmKey(x) === b.dataset.k);
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  const l = b.querySelector(".lbl");
+  if(l) l.textContent = on ? "Bookmarked" : "Bookmark";
+  else b.setAttribute("aria-label", (on ? "Remove bookmark: " : "Bookmark: ") + b.dataset.t);
+}
+// A bookmark button for title m. cls: "bmk" (on a poster), "pill" (in the drawer) or "" (in the list). label adds text.
+function bmButton(m, cls, label){
+  const b = el("button", "bm " + cls);
+  b.type = "button";
+  b.dataset.k = bmKey(m); b.dataset.t = m.title;
+  b.append(bmIcon(cls === "pill" ? 16 : 20));
+  if(label) b.append(el("span", "lbl"));
+  b.onclick = e => { e.stopPropagation(); toggleBM(m); };
+  paintBM(b);
+  return b;
+}
+function refreshBM(){
+  document.querySelectorAll(".bm[data-k]").forEach(paintBM);
+  const c = $("bmCount");
+  c.hidden = !bookmarks.length;
+  c.textContent = bookmarks.length > 99 ? "99+" : String(bookmarks.length);
+  if(bmDlg.open) renderBM();
+}
+function afterBMChange(){
+  try{ localStorage.setItem(BM_KEY, JSON.stringify(bookmarks)); }catch{}
+  refreshBM();
+}
+
+function toggleBM(m){
+  const key = bmKey(m), i = bookmarks.findIndex(b => bmKey(b) === key);
+  // Tapping a just-removed item again is the same as Undo.
+  if(ghost && bmKey(ghost.item) === key && toastUndo){ dismissToast(true); return; }
+  if(ghost){ ghost = null; }
+  if(i >= 0){
+    const [item] = bookmarks.splice(i, 1);
+    ghost = {item, index:i};
+    afterBMChange();
+    showToast("Removed from bookmarks", () => { bookmarks.splice(Math.min(i, bookmarks.length), 0, item); ghost = null; afterBMChange(); });
+  }else{
+    const item = {id:Number(m.id), kind:m.kind || "movie", title:m.title, year:m.year || "", poster:/^https:\/\/image\.tmdb\.org\//.test(m.poster || "") ? m.poster : null, rating:typeof m.rating === "number" ? m.rating : null};
+    bookmarks.unshift(item);
+    afterBMChange();
+    showToast("Added to bookmarks", () => { const j = bookmarks.findIndex(b => bmKey(b) === key); if(j >= 0) bookmarks.splice(j, 1); afterBMChange(); });
+  }
+}
+
+// Glass toast at the bottom. It sits inside the open drawer (if any), because a drawer makes everything outside it unclickable.
+function showToast(text, undo){
+  clearTimeout(toastTimer);
+  toastUndo = undo;
+  $("toastText").textContent = text;
+  const host = [sheet, bmDlg, $("filters")].find(d => d.open) || document.body;
+  if(toastEl.parentNode !== host) host.append(toastEl);
+  toastEl.classList.remove("show");
+  void toastEl.offsetWidth; // restart the slide-in when a new toast replaces an old one
+  toastEl.classList.add("show");
+  toastTimer = setTimeout(() => dismissToast(false), 4000);
+}
+function dismissToast(runUndo){
+  clearTimeout(toastTimer);
+  toastEl.classList.remove("show");
+  const u = toastUndo; toastUndo = null;
+  if(runUndo && u) u();
+  else if(ghost){ ghost = null; if(bmDlg.open) renderBM(); } // the removal is final: the dimmed row goes away
+}
+$("toastUndo").onclick = () => dismissToast(true);
+// A closing drawer hands the toast back to the page, so it keeps showing for its remaining time.
+document.addEventListener("close", e => { if(toastEl.parentNode === e.target) document.body.append(toastEl); }, true);
+
+// The list drawer: poster, title and info per row; tap a row for the movie drawer, tap the bookmark to remove (Undo in the toast).
+function renderBM(){
+  const body = $("bmbody"), head = el("h2", "bmh", "Bookmarks");
+  const items = bookmarks.map(b => ({b, gone:false}));
+  if(ghost) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
+  if(!items.length){ body.replaceChildren(head, el("p", "note", "Nothing saved yet. Tap the bookmark on a poster to save it here.")); return; }
+  const panel = el("section", "svc");
+  items.forEach(({b, gone}) => {
+    const row = el("div", "bmrow" + (gone ? " gone" : ""));
+    const open = el("button", "bmopen"); open.type = "button";
+    const thumb = b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i");
+    const txt = el("span", "bmtxt");
+    txt.append(el("b", null, b.title), el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year, b.rating != null ? "★ " + b.rating.toFixed(1) : ""].filter(Boolean).join(" · ")));
+    open.append(thumb, txt);
+    open.onclick = () => openSheet({id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating});
+    row.append(open, bmButton(b, ""));
+    panel.append(row);
+  });
+  body.replaceChildren(head, panel);
+}
+$("bmOpen").onclick = () => {
+  if(bmDlg.open) return;
+  renderBM();
+  bmDlg.showModal();
+  bmDlg.focus();
+  $("bmbody").scrollTop = 0;
+  history.pushState({bm:1}, "");
+};
+bmDlg.addEventListener("close", () => {
+  if(ghost){ ghost = null; }
+  if(history.state && history.state.bm) history.back();
+});
+wireDrawer(bmDlg, $("closeBm"));
+enableDragClose(bmDlg, $("bmbody"));
+refreshBM();
 
 /* ================= Home carousels ================= */
 // TMDB provider ids (checked against TMDB's US provider list).
@@ -1073,13 +1257,16 @@ function discoverPage(kind, q, page){
 
 // One poster card (used by the carousels and the grid).
 function makeCard({x, kind}){
-  const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path};
-  const b = el("button", "card");
+  const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, rating:x.vote_count > 0 ? x.vote_average : null};
+  const card = el("div", "card"), b = el("button", "open");
+  b.type = "button";
   b.append(Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}), el("span", null, m.title));
-  if(x.vote_count > 0) b.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
   b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
   b.onclick = () => openSheet(m);
-  return b;
+  card.append(b);
+  if(x.vote_count > 0) card.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
+  card.append(bmButton(m, "bmk"));
+  return card;
 }
 
 let gridBox, pagerBox, browseHead, gridReq = 0, gridStarted = false, gridTimer = 0;
