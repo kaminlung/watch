@@ -279,6 +279,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .svch small{display:block;color:var(--mut);font-size:.85rem}
 .cc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;background:var(--chip);font-size:.9rem;font-weight:600}
 button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-height:34px}
+button.cc.more[hidden]{display:none}
+button.cc.more:focus:not(:focus-visible){outline:none}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .1s;font-weight:400;font-size:.75rem}
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
@@ -594,11 +596,13 @@ function lazyPanel(cands, check){
       group.forEach((m, i) => { if(ok[i]) good.push(m); });
     }
   }
+  p.append(btn); // the button itself stays in place (like the country lists), only the rows around it change
   function draw(){
-    p.replaceChildren(...good.slice(0, shown).map(moviePick));
+    p.querySelectorAll(".bmrow").forEach(r => r.remove());
+    good.slice(0, shown).forEach(m => p.insertBefore(moviePick(m), btn));
     const more = shown < good.length || !exhausted();
     if(busy || more) btn.textContent = busy ? "Loading…" : "Show more"; else btn.replaceChildren("Show fewer ", el("i", "caret up"));
-    if(more || good.length > BATCH) p.append(btn);
+    btn.hidden = !(more || good.length > BATCH);
   }
   btn.onclick = async () => {
     if(busy) return;
