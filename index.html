@@ -726,12 +726,14 @@ async function showPerson(p){
     const d = await tmdb("/person/" + p.id, "&append_to_response=combined_credits");
     if(mine !== currentPerson) return;
     const credits = d.combined_credits || {};
-    // Newest first, each title once. Left out: titles without a date or not released yet, and "Self" appearances (talk shows, award shows, documentaries about them).
+    // Newest first, each title once. Left out: titles without a date or not released yet, and appearances that are not real roles (see NOT_A_ROLE).
     const today = isoDay(new Date());
-    const SELF = /\b(self|himself|herself|themselves)\b/i;
+    // "Self" or their own name as the character, uncredited parts and archive footage are not roles worth watching for.
+    const own = (d.name || "").toLowerCase();
+    const NOT_A_ROLE = c => { const ch = c.character || ""; return /\b(self|himself|herself|themselves)\b|\(uncredited\)|archive footage/i.test(ch) || (own && ch.toLowerCase().includes(own)); };
     const films = (list, kinds) => {
       const seen = new Set();
-      return (list || []).filter(c => kinds.includes(c.media_type) && !SELF.test(c.character || "")
+      return (list || []).filter(c => kinds.includes(c.media_type) && !NOT_A_ROLE(c)
           && (c.release_date || c.first_air_date || "9") <= today && (c.release_date || c.first_air_date)
           && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
         .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
