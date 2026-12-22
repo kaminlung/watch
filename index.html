@@ -211,7 +211,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
-#detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
+#detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
+#detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
@@ -261,7 +262,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .fsec{margin-top:20px}
 .fh{margin:0 0 10px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .fwrap{display:flex;flex-wrap:wrap;gap:8px}
-.fsec select{width:100%}
+
 
 /* ---------- Credit line ---------- */
 .credit{margin-top:40px;color:var(--mut);font-size:.75rem;line-height:1.5;text-align:center}
@@ -653,7 +654,7 @@ window.addEventListener("popstate", () => {
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
-  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody"))) e.preventDefault();
+  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody, .menu"))) e.preventDefault();
 }, {passive:false, capture:true});
 // Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
 function slideClose(dlg){
@@ -681,7 +682,7 @@ function enableDragClose(dlg, scroller){
   const move = dy => { dragY = Math.max(0, dy); dlg.style.transform = "translateY(" + dragY + "px)"; };
   dlg.addEventListener("touchstart", e => {
     startY = null; mode = null;
-    if(dlg._closing || e.touches.length !== 1 || e.target.closest(".x")) return;
+    if(dlg._closing || e.touches.length !== 1 || e.target.closest(".x, .menu")) return;
     const r = dlg.getBoundingClientRect(), t = e.touches[0];
     startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0; dragY = 0;
     scroll0 = scroller.scrollTop;
@@ -839,11 +840,19 @@ async function showMovie(m){
   }
 }
 
-function makeSelect(label, anyText, entries){
-  const s = el("select");
-  s.setAttribute("aria-label", label);
-  s.append(new Option(anyText, ""), ...entries.map(([value, text]) => new Option(text, value)));
-  return s;
+// A dropdown that looks and works like the chips on the home page: a pill that opens the same small menu.
+// Gold while a choice is active. `.value` is "" for "any".
+function makeChoice(label, anyText, entries){
+  const items = [["", anyText], ...entries];
+  let value = "";
+  const node = el("button", "chipb dd"); node.type = "button";
+  node.setAttribute("aria-label", label); node.setAttribute("aria-haspopup", "menu");
+  const paint = () => { node.textContent = (items.find(([v]) => v === value) || items[0])[1]; node.classList.toggle("on", value !== ""); };
+  const out = {node, onchange:null,
+    get value(){ return value; }, set value(v){ value = v; paint(); }};
+  node.onclick = () => openMenu(node, {items, multi:false, isOn:v => value === v, pick:v => { value = v; paint(); if(out.onchange) out.onchange(); }});
+  paint();
+  return out;
 }
 
 // A still from the movie becomes the drawer's background (TMDB "backdrop"). Shown only once it has loaded.
@@ -895,8 +904,8 @@ function renderDetails(movie, data, info){
 
   const languages = [...new Set(options.flatMap(o => o.subs))].sort((a, b) => languageName(a).localeCompare(languageName(b)));
   const types = [...new Set(options.map(o => o.type))];
-  const langSelect = makeSelect("Subtitle language", "Any subtitle language", languages.map(l => [l, languageName(l)]));
-  const typeSelect = makeSelect("Type", "Any type", types.map(t => [t, TYPE_LABEL[t] || t]));
+  const langSelect = makeChoice("Subtitle language", "Any subtitle language", languages.map(l => [l, languageName(l)]));
+  const typeSelect = makeChoice("Type", "Any type", types.map(t => [t, TYPE_LABEL[t] || t]));
   if(types.includes("subscription")) typeSelect.value = "subscription";
 
   let selected = null; // the service whose countries are showing
@@ -1050,8 +1059,8 @@ function renderDetails(movie, data, info){
     : el("div", "poster");
   const filters = el("div", "filters");
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
-  if(languages.length) filters.append(langSelect);
-  filters.append(typeSelect);
+  if(languages.length) filters.append(langSelect.node);
+  filters.append(typeSelect.node);
   const text = el("div");
   const original = info && info.original_language ? languageName(info.original_language) : ""; // the film's own language (TMDB has no audio or subtitle data)
   const actions = el("div", "actions");
@@ -1596,27 +1605,36 @@ function openMenu(anchor, {items, isOn, multi, pick}){
   items.forEach(([v, label]) => {
     const b = el("button");
     b.type = "button"; b.setAttribute("role", multi ? "menuitemcheckbox" : "menuitemradio");
-    b.append(el("span", null, label), el("i", null, "✓"));
+    const tick = el("i"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    for(const [k, v] of [["viewBox","0 0 24 24"],["width","16"],["height","16"],["fill","none"],["stroke","currentColor"],["stroke-width","2.4"],["stroke-linecap","round"],["stroke-linejoin","round"],["aria-hidden","true"]]) svg.setAttribute(k, v);
+    path.setAttribute("d", "M5 12.5l4.5 4.5L19 7"); svg.append(path); tick.append(svg);
+    b.append(el("span", null, label), tick);
     b.onclick = () => { pick(v); sync(); if(!multi) closeMenu(); };
     m.append(b);
   });
   sync();
-  document.body.append(m);
+  // Inside an open drawer the menu has to live in the drawer, or it would be hidden behind it.
+  const host = anchor.closest("dialog") || document.body;
+  host.append(m);
   const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px";
-  m.style.top = (r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8) + "px";
+  const b = host === document.body ? {left:0, top:0, right:innerWidth, bottom:innerHeight} : host.getBoundingClientRect(); // stay inside the drawer
+  m.style.left = Math.min(Math.max(b.left + 8, r.left), b.right - w - 8) + "px";
+  m.style.top = (r.bottom + 8 + h > b.bottom - 8 ? Math.max(b.top + 8, r.top - h - 8) : r.bottom + 8) + "px";
+  const at = m.getBoundingClientRect(); // a drawer can shift "fixed" positions; move by whatever the difference is
+  m.style.left = (parseFloat(m.style.left) + (parseFloat(m.style.left) - at.left)) + "px";
+  m.style.top = (parseFloat(m.style.top) + (parseFloat(m.style.top) - at.top)) + "px";
   anchor.setAttribute("aria-expanded", "true");
   const outside = e => { if(!m.contains(e.target) && !anchor.contains(e.target)) close(); };
   const esc = e => { if(e.key === "Escape") close(); };
   const close = () => {
     m.remove(); anchor.removeAttribute("aria-expanded");
     document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc);
-    removeEventListener("scroll", close); removeEventListener("resize", close);
+    removeEventListener("scroll", close, true); removeEventListener("resize", close);
     closeMenu = () => {};
   };
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("keydown", esc);
-  addEventListener("scroll", close, {passive:true});
+  addEventListener("scroll", close, {passive:true, capture:true}); // also when a drawer scrolls
   addEventListener("resize", close);
   closeMenu = close;
 }
@@ -1690,7 +1708,7 @@ function buildFilterBody(){
     filterSyncs.push(() => bs.forEach((b, i) => { const on = isOn(items[i][0]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
     return row;
   };
-  const lang = makeSelect("Original language", "Any language", LANGS);
+  const lang = makeChoice("Original language", "Any language", LANGS);
   lang.onchange = () => { draft.lang = lang.value; };
   filterSyncs.push(() => { lang.value = draft.lang; });
   const title = el("h2", "ftitle", "Filters");
@@ -1704,7 +1722,7 @@ function buildFilterBody(){
     section("Made in", chipRow([["yes", "Only titles made in " + countryName(homeRegion)]], () => draft.madeIn, () => { draft.madeIn = !draft.madeIn; })),
     section("Released", chipRow(RELEASED, v => draft.released === v, v => { draft.released = v; })),
     section("Minimum rating", chipRow(RATINGS, v => draft.rating === v, v => { draft.rating = v; })),
-    section("Original language", lang),
+    section("Original language", lang.node),
   );
   sync();
 }
