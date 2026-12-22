@@ -628,6 +628,9 @@ function renderMatches({movies, people, first}){
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
+// The movie and person drawers each add a history entry when they open. Whichever closes steps back one entry
+// (closing both with ✕ steps back two), so the phone's Back button never meets an entry with no drawer.
+const onDrawerEntry = () => !!(history.state && (history.state.sheet || history.state.person));
 function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
   if(sheet.open && $("person").open) sheet.close(); // opened from the person drawer on top: reopen so it sits above
@@ -646,7 +649,7 @@ sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
   clearBackdrop();
   $("detail").replaceChildren();
-  if(history.state && history.state.sheet) history.back();
+  if(onDrawerEntry()) history.back();
 });
 // Back (or the edge swipe) closes whichever drawer is open.
 // A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
@@ -833,7 +836,7 @@ personDlg.addEventListener("close", () => {
   if(personDlg.open) return; // it was reopened on top
   currentPerson++;
   $("pbody").replaceChildren();
-  if(history.state && history.state.person) history.back();
+  if(onDrawerEntry()) history.back();
 });
 wireDrawer(personDlg, $("closePerson"));
 
