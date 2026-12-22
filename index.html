@@ -90,6 +90,12 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .pick b{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .pick span{color:var(--mut)}
 .pick .more{margin-left:auto;flex:none;font-size:.85rem}
+.groups{display:grid;gap:6px}
+.gh{margin:10px 2px 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.groups>.gh:first-child{margin-top:0}
+#pbody .gh{margin-top:18px}
+/* no photo: a quiet silhouette in the same box */
+.ph{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Ccircle cx='12' cy='14' r='4.5' fill='%23777'/%3E%3Cpath d='M3.5 30c0-5 4-8 8.5-8s8.500 3 8.500 8z' fill='%23777'/%3E%3C/svg%3E") center/70% no-repeat}
 
 /* ---------- Movie header ---------- */
 .head{display:flex;align-items:flex-start;gap:16px;margin:14px 0}
@@ -368,6 +374,14 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
   </div>
 </dialog>
 
+<dialog id="person" aria-label="Person">
+  <div class="top">
+    <span class="handle"></span>
+    <button type="button" class="x" id="closePerson" aria-label="Close">✕</button>
+  </div>
+  <div class="dbody" id="pbody"></div>
+</dialog>
+
 <dialog id="bookmarks" aria-label="Bookmarks">
   <div class="top">
     <span class="handle"></span>
@@ -450,16 +464,27 @@ async function findByImdb(id, signal){
   return [...pick(data.movie_results, "movie"), ...pick(data.tv_results, "tv")];
 }
 
-async function searchMovies(q, signal){
+// One search for movies and people. TMDB lists them mixed, so they are split into two groups here.
+// `first` says which group holds the best match, and that group is shown on top.
+const PROFILE = "https://image.tmdb.org/t/p/w185";
+const JOB = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer", Camera:"Cinematographer", Sound:"Composer"};
+async function searchAll(q, signal){
   const imdb = imdbIdIn(q);
-  if(imdb) return findByImdb(imdb, signal);
-  const data = await getJson(TMDB + "/search/movie?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
-  return data.results.slice(0, 6).map(x => ({
-    id: x.id,
-    title: x.title,
-    year: (x.release_date || "").slice(0, 4),
-    poster: x.poster_path ? POSTER + x.poster_path : null,
-  }));
+  if(imdb) return {movies: await findByImdb(imdb, signal), people: [], first: "movies"};
+  const data = await getJson(TMDB + "/search/multi?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
+  const movies = [], people = [];
+  let first = null;
+  for(const x of data.results){
+    if(x.media_type === "movie" && movies.length < 6){
+      first ??= "movies";
+      movies.push({id:x.id, title:x.title, year:(x.release_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
+    }else if(x.media_type === "person" && people.length < 4){
+      first ??= "people";
+      people.push({id:x.id, name:x.name, job:JOB[x.known_for_department] || x.known_for_department || "",
+        photo:x.profile_path ? PROFILE + x.profile_path : null});
+    }
+  }
+  return {movies, people, first: first || "movies"};
 }
 
 // Availability from TMDB (JustWatch data). No subtitle info.
@@ -493,12 +518,12 @@ async function runSearch(q){
   if(searchAbort) searchAbort.abort();
   searchAbort = new AbortController();
   try{
-    const movies = await searchMovies(q, searchAbort.signal);
+    const found = await searchAll(q, searchAbort.signal);
     if(mine !== searchRun) return;
     $("home").hidden = true;
-    if(!movies.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "No movies found. Try another title.")); return; }
-    renderMatches(movies);
-    if(imdbIdIn(q)) openSheet(movies[0]); // an exact link: open the title straight away
+    if(!found.movies.length && !found.people.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "Nothing found. Try another title or name.")); return; }
+    renderMatches(found);
+    if(imdbIdIn(q)) openSheet(found.movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
     $("home").hidden = true;
@@ -528,16 +553,32 @@ $("f").addEventListener("submit", e => {
   runSearch(q);
 });
 
-function renderMatches(movies){
-  const thumb = m => m.poster ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}) : el("i");
-  const list = el("div", "list");
-  list.append(...movies.map(m => {
-    const b = el("button", "pick");
-    b.append(thumb(m), el("b", null, m.title), el("span", null, m.year));
-    b.onclick = () => openSheet(m);
-    return b;
-  }));
-  $("results").replaceChildren(list);
+// One row layout for everything: picture, bold name, muted detail (year for a movie, job for a person).
+function pickRow(image, name, detail, onclick, person){
+  const b = el("button", "pick"); b.type = "button";
+  const thumb = image ? Object.assign(el("img"), {src:image, alt:"", loading:"lazy"}) : el("i", person ? "ph" : null);
+  b.append(thumb, el("b", null, name), el("span", null, detail));
+  b.onclick = onclick;
+  return b;
+}
+const moviePick = m => pickRow(m.poster, m.title, m.year, () => openSheet(m));
+const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
+
+function renderMatches({movies, people, first}){
+  const groups = {
+    people: ["People", people.map(personPick)],
+    movies: ["Movies", movies.map(moviePick)],
+  };
+  const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
+  const box = el("div", "groups");
+  for(const key of order){
+    const [title, rows] = groups[key];
+    if(!rows.length) continue;
+    const list = el("div", "list");
+    list.append(...rows);
+    box.append(el("h3", "gh", title), list);
+  }
+  $("results").replaceChildren(box);
 }
 
 /* ================= Drawer ================= */
@@ -563,7 +604,7 @@ sheet.addEventListener("close", () => {
 // A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
 window.addEventListener("popstate", () => {
   const want = history.state || {};
-  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"]]) if(d.open && !want[flag]) slideClose(d);
+  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"], [$("person"), "person"]]) if(d.open && !want[flag]) slideClose(d);
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
@@ -627,6 +668,65 @@ function enableDragClose(dlg, scroller){
   dlg.addEventListener("touchcancel", e => finish(e, false));
 }
 enableDragClose(sheet, $("detail"));
+
+/* ================= Person drawer ================= */
+const personDlg = $("person");
+let currentPerson = 0;
+function openPerson(p){
+  if(!personDlg.open){
+    personDlg.showModal();
+    personDlg.focus();
+    history.pushState({person:1}, "");
+  }
+  $("pbody").scrollTop = 0;
+  showPerson(p);
+}
+async function showPerson(p){
+  const mine = ++currentPerson, body = $("pbody");
+  body.replaceChildren(el("p", "note", "Loading…"));
+  try{
+    const d = await tmdb("/person/" + p.id, "&append_to_response=combined_credits");
+    if(mine !== currentPerson) return;
+    const credits = d.combined_credits || {};
+    // Movies only, best known first, each movie once.
+    const films = list => {
+      const seen = new Set();
+      return (list || []).filter(c => c.media_type === "movie" && !seen.has(c.id) && seen.add(c.id))
+        .sort((a, b) => b.vote_count - a.vote_count).slice(0, 12)
+        .map(c => ({id:c.id, title:c.title, year:(c.release_date || "").slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
+    };
+    const acted = films(credits.cast);
+    const directed = films((credits.crew || []).filter(c => c.job === "Director"));
+    const photo = d.profile_path ? PROFILE + d.profile_path : null;
+    const head = el("div", "head");
+    head.append(photo ? Object.assign(el("img", "poster"), {src:photo, alt:""}) : el("i", "poster ph"));
+    const txt = el("div");
+    const born = [d.birthday ? new Date(d.birthday + "T00:00").toLocaleDateString("en", {year:"numeric", month:"long", day:"numeric"}) : "", d.place_of_birth].filter(Boolean).join(" · ");
+    txt.append(el("h2", null, d.name), el("p", "note", JOB[d.known_for_department] || d.known_for_department || ""));
+    if(born) txt.append(el("p", "rating", "Born " + born));
+    head.append(txt);
+    const sections = [["Director", directed], ["Actor", acted]];
+    if(d.known_for_department !== "Directing") sections.reverse();
+    const out = [head];
+    for(const [title, movies] of sections){
+      if(!movies.length) continue;
+      const list = el("div", "list");
+      list.append(...movies.map(moviePick));
+      out.push(el("h3", "gh", title), list);
+    }
+    if(out.length === 1) out.push(el("p", "note", "No movies listed."));
+    body.replaceChildren(...out);
+  }catch(err){
+    if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
+  }
+}
+personDlg.addEventListener("close", () => {
+  currentPerson++;
+  $("pbody").replaceChildren();
+  if(history.state && history.state.person) history.back();
+});
+wireDrawer(personDlg, $("closePerson"));
+enableDragClose(personDlg, $("pbody"));
 
 /* ================= Movie details ================= */
 async function showMovie(m){
