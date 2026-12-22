@@ -27,7 +27,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grot
 main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{cursor:pointer;margin:0 0 16px;font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:rgba(255,255,255,.36)}
 h1 span{color:#fff}
-.eyebrow{margin:0 0 6px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.eyebrow,.gh,.fh{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.eyebrow{margin:0 0 6px}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
@@ -45,24 +46,23 @@ h1 span{color:#fff}
 @media(prefers-reduced-motion:reduce){.aurora b{animation:none}}
 
 /* ---------- Controls (16px text keeps iPhone from zooming on focus) ---------- */
-input,select,button{font:inherit;color:inherit}
-button,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-input,select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
-.pick,.svc,.tile,.chipb,details.others>summary{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+input,button{font:inherit;color:inherit}
+button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
+.svc,.tile,.chipb,details.others>summary{-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 input{flex:1;min-width:0;padding:0 14px}
-select{max-width:100%;-webkit-appearance:none;appearance:none;field-sizing:content;padding:0 34px 0 12px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b9bab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
 button{min-height:44px;padding:0 20px;border:0;border-radius:12px;background:var(--acc);color:#1a1203;font-weight:600;cursor:pointer}
 /* Press state: every button and tappable bar shrinks slightly while pressed. */
 button,summary{transition:transform .1s}
 button:not(:disabled):active,summary:active{transform:scale(var(--press,.96))}
 form button:not(:disabled):active{transform:translateY(-50%) scale(.94)} /* keeps the search icon centred in the bar */
 .card,.tile{--press:.97}
-.pick,summary{--press:.985}
-form{position:relative;display:flex;isolation:isolate;border-radius:999px}
-form input{padding:0 56px 0 22px;min-height:52px;border-radius:999px;border-color:transparent;background:rgba(18,17,16,.65)}
+summary{--press:.985}
+form{position:relative;display:flex;isolation:isolate;border-radius:99px}
+form input{padding:0 56px 0 22px;min-height:52px;border-radius:99px;border-color:transparent;background:rgba(18,17,16,.65)}
 form input:focus{outline:none}
 /* Animated gradient border: a spinning colour ring, cut out so only the edge shows, plus a soft glow behind it. */
-form::before,form::after{content:"";position:absolute;inset:0;border-radius:999px;background:conic-gradient(from var(--ang),rgba(224,180,90,.15),#f6dc9b 12%,#e0b45a 22%,#b8703a 34%,rgba(224,180,90,.15) 50%,rgba(184,112,58,.35) 75%,rgba(224,180,90,.15));animation:spin 7s linear infinite;pointer-events:none}
+form::before,form::after{content:"";position:absolute;inset:0;border-radius:99px;background:conic-gradient(from var(--ang),rgba(224,180,90,.15),#f6dc9b 12%,#e0b45a 22%,#b8703a 34%,rgba(224,180,90,.15) 50%,rgba(184,112,58,.35) 75%,rgba(224,180,90,.15));animation:spin 7s linear infinite;pointer-events:none}
 form::before{padding:1.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);z-index:1}
 form::after{z-index:-1;filter:blur(16px);opacity:.28;transition:opacity .4s}
 form:focus-within::after{opacity:.55}
@@ -82,76 +82,83 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 
 /* ---------- Search results list ---------- */
 #results{margin-top:12px;display:grid;gap:6px}
-.list{display:grid;gap:6px}
-.pick{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;text-align:left;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;font-weight:400;transition:background-color .2s,border-color .2s,transform .1s}
-.pick:hover{background:rgba(255,255,255,.1)}
-.pick.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-.pick img,.pick i{flex:none;width:32px;aspect-ratio:2/3;object-fit:cover;border-radius:4px;background:var(--line)}
-.pick b{min-width:0;font-weight:600;overflow-wrap:anywhere}
-.pick span{color:var(--mut)}
-.pick .more{margin-left:auto;flex:none;font-size:.85rem}
+.groups .svc,#pbody .svc{margin-bottom:0;padding:4px 16px}
+.groups{display:grid;gap:6px}
+.gh{margin:10px 2px 0}
+.groups>.gh:first-child{margin-top:0}
+#pbody .head+.svc{margin-top:18px}
+/* no photo: a quiet silhouette in the same box */
+.ph{background:var(--line) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 36'%3E%3Ccircle cx='12' cy='14' r='4.5' fill='%23777'/%3E%3Cpath d='M3.5 30c0-5 4-8 8.5-8s8.500 3 8.500 8z' fill='%23777'/%3E%3C/svg%3E") center/70% no-repeat}
 
 /* ---------- Movie header ---------- */
 .head{display:flex;align-items:flex-start;gap:16px;margin:14px 0}
 .head>div{flex:1;min-width:0}
 .poster{flex:none;width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
-.head h2{margin:0;font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.head h2,.bmh,.ftitle{font-size:1.5rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.head h2{margin:0}
 .head .note{margin:6px 0 0;font-size:.95rem}
 .head .rating{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.score{color:#f6dc9b;font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
-.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.85rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.9rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
 .pill:hover{border-color:rgba(246,220,155,.45)}
 .pill:active{transform:scale(.96)}
 a.pill{color:var(--fg)}
-.about{margin:0 0 16px;font-size:.875rem;font-weight:400;line-height:1.45}
+.about{margin:0 0 16px;font-size:.9rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
 .about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;cursor:pointer}
 .about .desc.open{-webkit-line-clamp:unset;display:block}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
-.about a:hover{color:var(--acc)}
+.about a:hover,.about .plink:hover{color:var(--acc)}
+.about .plink{display:inline;min-height:0;padding:0;border:0;background:none;font:inherit;color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px;text-align:left;cursor:pointer}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- Services ---------- */
 .svc{margin-bottom:12px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
-.svc h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1.05rem}
-.svc h3 .ico{flex:none;width:28px;height:28px;border-radius:6px;object-fit:cover;background:var(--line)}
+.svc h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:1.1rem}
+.svc h3 .ico{flex:none;width:28px;height:28px;border-radius:8px;object-fit:cover;background:var(--line)}
 .row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0}
 .row+.row{border-top:1px solid var(--line)}
 .cn{min-width:0;font-weight:600}
 .tag{color:var(--mut);font-size:.85rem}
 .subs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
-.chip{padding:1px 8px;background:var(--chip);border-radius:99px;font-size:.8rem}
+.chip{padding:1px 8px;background:var(--chip);border-radius:99px;font-size:.85rem}
 details.others>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;font-weight:600;cursor:pointer;list-style:none}
 details.others>summary::-webkit-details-marker{display:none}
-details.others>summary::after{content:"\25BE";color:var(--mut)}
-details.others[open]>summary::after{content:"\25B4"}
+.caret,details.others>summary::after,.chipb.dd::after{content:"";display:inline-block;flex:none;width:12px;height:8px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.caret.up,details.others[open]>summary::after{transform:rotate(180deg)}
+details.others>summary::after{color:var(--mut)}
 details.others[open]>summary{margin-bottom:12px}
 
 /* ---------- Home carousels ---------- */
-.home h2.sec{display:flex;align-items:center;gap:12px;margin:14px 0 4px;font-size:1.1rem;font-weight:700}
-.sec .ico{flex:none;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:var(--line)}
+.home h2.sec{display:flex;align-items:center;gap:12px;margin:14px 0 4px;font-size:1.1rem;font-weight:800}
+.sec .ico{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);object-fit:cover;background:var(--line)}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
 .home .chiplabel{margin:16px 0 6px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
-.stickybar{position:sticky;top:0;z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent;transition:background-color .2s,border-color .2s}
+.stickybar{position:sticky;top:0;z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
-.stickybar.stuck{background:rgba(9,9,11,.72);border-bottom-color:var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
-.stickybar.fstick{top:var(--bar1,62px);z-index:19;transition:top .25s cubic-bezier(.2,.7,.2,1),background-color .2s,border-color .2s}
-/* The filter bar first sticks under the country row; once stuck it slides to the very top, takes over (the country row fades out) and gets its own country chip. */
-.stickybar.fstick.stuck{top:0}
-.home.merged .stickybar:not(.fstick){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s .2s}
-.fstick .cc-chip{display:none}
-.fstick.stuck .cc-chip{display:inline-flex;align-items:center;animation:fadein .25s ease-out}
-@keyframes fadein{from{opacity:0}}
+/* The frosted background is its own layer that fades in (blur itself cannot be animated, but its layer's opacity can). */
+.stickybar::before{content:"";position:absolute;inset:0 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
+.stickybar.stuck::before{opacity:1}
+/* The filter bar first sticks under the country row (top = the row's height). Once stuck it glides up over the country row (a transform, so nothing is re-laid out),
+   while the country row fades out at the same pace, and its country chip unfolds. */
+.stickybar.fstick{top:var(--bar1,62px);z-index:19;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.stickybar.fstick.stuck{transform:translateY(calc(-1*var(--bar1,62px)))}
+.home .stickybar:not(.fstick){transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s}
+.home.merged .stickybar:not(.fstick){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s .35s}
+.fstick .cc-chip{display:inline-flex;align-items:center;max-width:0;margin-right:-8px;padding:0;border-width:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-width .35s cubic-bezier(.3,.7,.2,1),margin .35s cubic-bezier(.3,.7,.2,1),padding .35s cubic-bezier(.3,.7,.2,1),opacity .25s ease,border-width .35s}
+.fstick.stuck .cc-chip{max-width:260px;margin-right:0;padding:0 14px;border-width:1px;opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.stickybar::before,.stickybar.fstick,.home .stickybar:not(.fstick),.fstick .cc-chip{transition:none!important}}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
 .chips{--fl:24px;--fr:36px;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent 100%)}
 .chips.at-start{--fl:0px}
 .chips.at-end{--fr:0px}
-.chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:500;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
+.chipb{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--fg);font-weight:400;font-size:.95rem;white-space:nowrap;transition:background-color .18s,border-color .18s,box-shadow .18s,transform .1s}
 .chipb.on{border-color:rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));color:#fff3d6;font-weight:600;-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -8px 16px rgba(224,180,90,.12),0 4px 22px rgba(224,180,90,.28)}
 .car{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));scroll-snap-type:x proximity;scroll-padding-inline:max(16px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
@@ -160,7 +167,7 @@ details.others[open]>summary{margin-bottom:12px}
 .card{position:relative;flex:none;width:112px;padding:0;min-height:0;background:none;color:var(--fg);text-align:left;font-weight:400;scroll-snap-align:start;border-radius:8px}
 .card img,.card i{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:var(--line)}
 .rate{position:absolute;top:7px;left:7px;padding:2px 8px 2px 7px;border-radius:99px;background:rgba(12,11,10,.45);border:1px solid rgba(246,220,155,.35);color:#f6dc9b;font-style:normal;font-size:.75rem;font-weight:600;line-height:1.3;-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-.card span{display:block;margin-top:4px;font-size:.8rem;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card span{display:block;margin-top:4px;font-size:.85rem;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .card.sk{pointer-events:none}
 .card.sk i{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5}}
@@ -169,7 +176,7 @@ details.others[open]>summary{margin-bottom:12px}
 /* ---------- Drawer (movie details) ---------- */
 html,body{overscroll-behavior-y:contain}
 body:has(dialog[open]){overflow:hidden}
-dialog{padding:0;border:1px solid var(--line);border-bottom:0;color:var(--fg);
+dialog{padding:0;border:1px solid rgba(255,255,255,.3);border-bottom:0;isolation:isolate;color:var(--fg);
   background:radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
   box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 dialog[open]{display:flex;flex-direction:column}
@@ -185,6 +192,9 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .top{position:relative;flex:none;z-index:2;display:flex;justify-content:center;align-items:center;height:48px;touch-action:none;cursor:grab}
 @media(hover:hover) and (pointer:fine){.handle{display:none}.top{cursor:default}}
 .handle{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.4)}
+.x.back{right:auto;left:10px}
+.x svg{display:block;width:18px;height:18px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.x[hidden]{display:none}
 .x{position:absolute;right:10px;top:4px;width:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(255,255,255,.12);color:var(--fg);font-size:.95rem;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass)}
 #detail{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
@@ -194,12 +204,13 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
   #detail>*{animation:up .5s cubic-bezier(.2,.7,.2,1) both}
   #detail>:nth-child(2){animation-delay:.07s}
   #detail>:nth-child(3){animation-delay:.14s}
-  .list .pick{animation:up .4s cubic-bezier(.2,.7,.2,1) both}
-  .list .pick:nth-child(2){animation-delay:.05s}.list .pick:nth-child(3){animation-delay:.1s}.list .pick:nth-child(4){animation-delay:.15s}.list .pick:nth-child(5){animation-delay:.2s}.list .pick:nth-child(6){animation-delay:.25s}
+  .groups .bmrow{animation:up .4s cubic-bezier(.2,.7,.2,1) both}
+  .groups .bmrow:nth-child(2){animation-delay:.05s}.groups .bmrow:nth-child(3){animation-delay:.1s}.groups .bmrow:nth-child(4){animation-delay:.15s}.groups .bmrow:nth-child(5){animation-delay:.2s}.groups .bmrow:nth-child(6){animation-delay:.25s}
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
-#detail .svc,#detail .tile,#detail details.others>summary,#detail select{background-color:rgba(12,11,10,.5)}
+#detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
+#detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:no-preference){
@@ -211,11 +222,11 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 
 /* ---------- Browse: filter bar, grid, pager, menus ---------- */
 .chips.fbar{margin-top:2px}
-.chipb.dd::after{content:"\25BE";margin-left:6px;font-size:.8em;opacity:.7}
+.chipb.dd::after{margin-left:6px;opacity:.7}
 .chipb svg{vertical-align:-3px;margin-right:6px}
 .chipb.iconly svg{margin-right:0}
 .chipb.iconly .cnt{margin-left:6px}
-.chipb .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:7px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.7rem;font-weight:700}
+.chipb .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:7px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.75rem;font-weight:600}
 .chipb:disabled{opacity:.35;cursor:default}
 .browse h2.sec{scroll-margin-top:12px}
 .grid{display:grid;align-items:start;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:8px;transition:opacity .2s}
@@ -227,7 +238,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .pager{margin:22px 0 4px}
 .pmobile{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pmobile>.chipb{min-width:96px}
-.pjump{display:flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--mut);font-weight:500;white-space:nowrap;transition:border-color .18s,box-shadow .18s}
+.pjump{display:flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--mut);font-weight:400;white-space:nowrap;transition:border-color .18s,box-shadow .18s}
 .pdesktop{display:none;align-items:center;justify-content:center;gap:6px}
 .chipb.pg{display:inline-grid;place-items:center;min-width:40px;padding:0 6px;font-size:.9rem}
 .pdesktop .gap{width:28px;text-align:center;color:var(--mut)}
@@ -236,31 +247,33 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .pjump:focus-within{border-color:rgba(246,220,155,.55);box-shadow:0 0 0 3px rgba(224,180,90,.15)}
 .pjump input{flex:none;min-height:0;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--fg);font-size:16px;font-weight:600;text-align:center;outline:none}
 .menu{position:fixed;z-index:50;min-width:200px;max-width:calc(100vw - 16px);max-height:min(60dvh,420px);overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 14px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
-.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:500;text-align:left}
+.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:400;text-align:left}
 .menu button:hover{background:rgba(255,255,255,.07)}
 .menu button[aria-checked="true"]{color:#fff3d6;font-weight:600}
 .menu i{font-style:normal;color:var(--acc);opacity:0}
 .menu [aria-checked="true"] i{opacity:1}
 /* Filter drawer */
-.ftitle{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.ftitle{margin:0}
 .dbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
 .dfoot{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:1px solid var(--line);background:rgba(11,10,10,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .dfoot #fDone{flex:1}
 .fsec{margin-top:20px}
-.fh{margin:0 0 10px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.fh{margin:0 0 10px}
 .fwrap{display:flex;flex-wrap:wrap;gap:8px}
-.fsec select{width:100%}
+
 
 /* ---------- Credit line ---------- */
 .credit{margin-top:40px;color:var(--mut);font-size:.75rem;line-height:1.5;text-align:center}
 
 /* ---------- Drawer: service tiles + country list ---------- */
 .svch{display:flex;align-items:center;gap:12px;min-width:0}
-.svch .ico{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--line)}
-.svch h3{margin:0;font-size:1.05rem;line-height:1.2}
+.svch .ico{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--line)}
+.svch h3{margin:0;font-size:1.1rem;line-height:1.2}
 .svch small{display:block;color:var(--mut);font-size:.85rem}
 .cc{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;background:var(--chip);font-size:.9rem;font-weight:600}
 button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-height:34px}
+button.cc.more[hidden]{display:none}
+button.cc.more:focus:not(:focus-visible){outline:none}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .1s;font-weight:400;font-size:.75rem}
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
@@ -298,11 +311,11 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 .bmk.on{color:#f6dc9b;border-color:rgba(246,220,155,.5)}
 .pill.bm.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
 .titlebar{position:relative}
-.bmtop{position:absolute;top:-4px;right:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--fg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.bmtop{position:absolute;top:-4px;right:0;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--fg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .bmtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bmtop .cnt{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.7rem;font-weight:700}
+.bmtop .cnt{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.75rem;font-weight:600}
 #bmbody{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-.bmh{margin:4px 0 14px;font-size:1.5rem;line-height:1.2}
+.bmh{margin:4px 0 14px}
 .bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
 .bmrow+.bmrow{border-top:1px solid var(--line)}
 .bmrow.gone{opacity:.4}
@@ -317,7 +330,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 #toast{position:fixed;left:50%;width:max-content;white-space:nowrap;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;pointer-events:auto;transition-delay:0s}
 #toast span{flex:none}
-#toast button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:700}
+#toast button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:600}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -351,7 +364,8 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
   <div class="top" id="grab">
     <span class="handle"></span>
-    <button type="button" class="x" id="closeSheet" aria-label="Close">✕</button>
+    <button type="button" class="x back" id="backSheet" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="x" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
   <div id="detail"></div>
 </dialog>
@@ -359,7 +373,7 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
 <dialog id="filters" aria-label="Filters">
   <div class="top">
     <span class="handle"></span>
-    <button type="button" class="x" id="closeFilters" aria-label="Close">✕</button>
+    <button type="button" class="x" id="closeFilters" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
   <div class="dbody" id="fbody"></div>
   <div class="dfoot">
@@ -368,10 +382,19 @@ button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-heigh
   </div>
 </dialog>
 
+<dialog id="person" aria-label="Person">
+  <div class="top">
+    <span class="handle"></span>
+    <button type="button" class="x back" id="backPerson" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="x" id="closePerson" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+  <div class="dbody" id="pbody"></div>
+</dialog>
+
 <dialog id="bookmarks" aria-label="Bookmarks">
   <div class="top">
     <span class="handle"></span>
-    <button type="button" class="x" id="closeBm" aria-label="Close">✕</button>
+    <button type="button" class="x" id="closeBm" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
   <div class="dbody" id="bmbody"></div>
 </dialog>
@@ -450,16 +473,27 @@ async function findByImdb(id, signal){
   return [...pick(data.movie_results, "movie"), ...pick(data.tv_results, "tv")];
 }
 
-async function searchMovies(q, signal){
+// One search for movies and people. TMDB lists them mixed, so they are split into two groups here.
+// `first` says which group holds the best match, and that group is shown on top.
+const PROFILE = "https://image.tmdb.org/t/p/w185";
+const JOB = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer", Camera:"Cinematographer", Sound:"Composer"};
+async function searchAll(q, signal){
   const imdb = imdbIdIn(q);
-  if(imdb) return findByImdb(imdb, signal);
-  const data = await getJson(TMDB + "/search/movie?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
-  return data.results.slice(0, 6).map(x => ({
-    id: x.id,
-    title: x.title,
-    year: (x.release_date || "").slice(0, 4),
-    poster: x.poster_path ? POSTER + x.poster_path : null,
-  }));
+  if(imdb) return {movies: await findByImdb(imdb, signal), people: [], first: "movies"};
+  const data = await getJson(TMDB + "/search/multi?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
+  const movies = [], people = [];
+  let first = null;
+  for(const x of data.results){
+    if((x.media_type === "movie" || x.media_type === "tv") && movies.length < 6){
+      first ??= "movies";
+      movies.push({id:x.id, kind:x.media_type, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
+    }else if(x.media_type === "person" && people.length < 4){
+      first ??= "people";
+      people.push({id:x.id, name:x.name, job:JOB[x.known_for_department] || x.known_for_department || "",
+        photo:x.profile_path ? PROFILE + x.profile_path : null});
+    }
+  }
+  return {movies, people, first: first || "movies"};
 }
 
 // Availability from TMDB (JustWatch data). No subtitle info.
@@ -493,12 +527,12 @@ async function runSearch(q){
   if(searchAbort) searchAbort.abort();
   searchAbort = new AbortController();
   try{
-    const movies = await searchMovies(q, searchAbort.signal);
+    const found = await searchAll(q, searchAbort.signal);
     if(mine !== searchRun) return;
     $("home").hidden = true;
-    if(!movies.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "No movies found. Try another title.")); return; }
-    renderMatches(movies);
-    if(imdbIdIn(q)) openSheet(movies[0]); // an exact link: open the title straight away
+    if(!found.movies.length && !found.people.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "Nothing found. Try another title or name.")); return; }
+    renderMatches(found);
+    if(imdbIdIn(q)) openSheet(found.movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
     $("home").hidden = true;
@@ -528,46 +562,104 @@ $("f").addEventListener("submit", e => {
   runSearch(q);
 });
 
-function renderMatches(movies){
-  const thumb = m => m.poster ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy"}) : el("i");
-  const list = el("div", "list");
-  list.append(...movies.map(m => {
-    const b = el("button", "pick");
-    b.append(thumb(m), el("b", null, m.title), el("span", null, m.year));
-    b.onclick = () => openSheet(m);
-    return b;
-  }));
-  $("results").replaceChildren(list);
+// One row layout for everything: picture, bold name, muted detail (year for a movie, job for a person).
+// Same layout as the bookmarks list: picture, bold name, small muted line underneath.
+function pickRow(image, name, detail, onclick, person){
+  const row = el("div", "bmrow"), b = el("button", "bmopen"); b.type = "button";
+  const thumb = image ? Object.assign(el("img"), {src:image, alt:"", loading:"lazy"}) : el("i", person ? "ph" : null);
+  const txt = el("span", "bmtxt");
+  txt.append(el("b", null, name), el("small", null, detail));
+  b.append(thumb, txt);
+  b.onclick = onclick;
+  row.append(b);
+  return row;
+}
+const panel = rows => { const p = el("section", "svc"); p.append(...rows); return p; };
+// Shows 10 at a time with the same "Show more" button as the country lists.
+// `check(title)` says whether a title belongs in the list; titles are checked in groups of 15 only as far as needed.
+function lazyPanel(cands, check){
+  const BATCH = 10, GROUP = 15;
+  const p = el("section", "svc"), btn = el("button", "cc more"); btn.type = "button";
+  const good = []; let next = 0, shown = 0, busy = false;
+  const exhausted = () => next >= cands.length;
+  async function fill(want){ // check more titles until `want` good ones are known
+    while(good.length < want && !exhausted()){
+      const group = cands.slice(next, next + GROUP); next += group.length;
+      const ok = await Promise.all(group.map(check));
+      group.forEach((m, i) => { if(ok[i]) good.push(m); });
+    }
+  }
+  p.append(btn); // the button itself stays in place (like the country lists), only the rows around it change
+  function draw(){
+    p.querySelectorAll(".bmrow").forEach(r => r.remove());
+    good.slice(0, shown).forEach(m => p.insertBefore(moviePick(m), btn));
+    const more = shown < good.length || !exhausted();
+    if(busy || more) btn.textContent = busy ? "Loading…" : "Show more"; else btn.replaceChildren("Show fewer ", el("i", "caret up"));
+    btn.hidden = !(more || good.length > BATCH);
+  }
+  btn.onclick = async () => {
+    if(busy) return;
+    if(shown >= good.length && exhausted()){ shown = BATCH; draw(); return; } // everything was showing: collapse
+    busy = true; draw();
+    await fill(shown + BATCH);
+    busy = false; shown = Math.min(shown + BATCH, good.length); draw();
+  };
+  const out = {panel:p, empty:false};
+  out.ready = fill(BATCH).then(() => { shown = Math.min(BATCH, good.length); out.empty = !good.length; draw(); });
+  return out;
+}
+const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
+const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
+
+function renderMatches({movies, people, first}){
+  const groups = {
+    people: ["People", people.map(personPick)],
+    movies: ["Movies & TV", movies.map(moviePick)],
+  };
+  const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
+  const box = el("div", "groups");
+  for(const key of order){
+    const [title, rows] = groups[key];
+    if(!rows.length) continue;
+    box.append(el("h3", "gh", title), panel(rows));
+  }
+  $("results").replaceChildren(box);
 }
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
+// The movie and person drawers each add a history entry when they open. Whichever closes steps back one entry
+// (closing both with ✕ steps back two), so the phone's Back button never meets an entry with no drawer.
+const onDrawerEntry = () => !!(history.state && (history.state.sheet || history.state.person));
 function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
+  if(sheet.open && $("person").open) sheet.close(); // opened from the person drawer on top: reopen so it sits above
   if(!sheet.open){
     sheet.showModal();
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
     history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
   }
+  pileSync(sheet, true);
   $("detail").scrollTop = 0;
   clearBackdrop(); // the previous movie's still goes away while the new one loads
   showMovie(m);
 }
 sheet.addEventListener("close", () => {
+  if(sheet.open) return; // it was reopened on top
   currentMovie++; // ignore answers that arrive after closing
   clearBackdrop();
   $("detail").replaceChildren();
-  if(history.state && history.state.sheet) history.back();
+  if(onDrawerEntry()) history.back();
 });
 // Back (or the edge swipe) closes whichever drawer is open.
 // A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
 window.addEventListener("popstate", () => {
   const want = history.state || {};
-  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"]]) if(d.open && !want[flag]) slideClose(d);
+  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"], [$("person"), "person"]]) if(d.open && !want[flag]) slideClose(d);
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
-  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody"))) e.preventDefault();
+  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody, .menu"))) e.preventDefault();
 }, {passive:false, capture:true});
 // Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
 function slideClose(dlg){
@@ -578,7 +670,6 @@ function slideClose(dlg){
   dlg.style.transform = "translateY(" + innerHeight + "px)";
   setTimeout(() => { dlg._closing = false; dlg.style.transition = ""; dlg.style.transform = ""; dlg.close(); }, 250); // reset, then close, before the next paint
 }
-const closeSheet = () => slideClose(sheet);
 function wireDrawer(dlg, closeButton){
   closeButton.onclick = () => slideClose(dlg);
   dlg.addEventListener("click", e => { if(e.target === dlg) slideClose(dlg); }); // tap on the dimmed area
@@ -595,7 +686,7 @@ function enableDragClose(dlg, scroller){
   const move = dy => { dragY = Math.max(0, dy); dlg.style.transform = "translateY(" + dragY + "px)"; };
   dlg.addEventListener("touchstart", e => {
     startY = null; mode = null;
-    if(dlg._closing || e.touches.length !== 1 || e.target.closest(".x")) return;
+    if(dlg._closing || e.touches.length !== 1 || e.target.closest(".x, .menu")) return;
     const r = dlg.getBoundingClientRect(), t = e.touches[0];
     startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0; dragY = 0;
     scroll0 = scroller.scrollTop;
@@ -628,6 +719,145 @@ function enableDragClose(dlg, scroller){
 }
 enableDragClose(sheet, $("detail"));
 
+/* ================= Person drawer ================= */
+const personDlg = $("person");
+let currentPerson = 0;
+function openPerson(p){
+  if(personDlg.open && sheet.open) personDlg.close(); // opened from the movie drawer on top: reopen so it sits above
+  if(!personDlg.open){
+    personDlg.showModal();
+    personDlg.focus();
+    history.pushState({person:1}, "");
+  }
+  pileSync(personDlg, true);
+  $("pbody").scrollTop = 0;
+  showPerson(p);
+}
+/* Which of a person's titles are on one of the main services (Netflix, Prime Video, Disney+, Apple TV, HBO Max) with a subscription, in ANY country. */
+const isMainService = name => MAIN_SERVICES.some(([, re]) => re.test(name.trim()));
+// Answers are also kept on this device for a day, so opening the same person (or film) again costs no requests.
+const DAY = 864e5, CACHE_PREFIX = "tmdbc:";
+function cacheGet(key){
+  try{
+    const hit = JSON.parse(localStorage.getItem(CACHE_PREFIX + key));
+    if(hit && Date.now() - hit.t < DAY) return hit;
+  }catch{}
+  return null;
+}
+function cacheSet(key, v){
+  try{ localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({t:Date.now(), v})); }catch{} // full or private mode: just skip
+}
+try{ // tidy up answers older than a day, once per visit
+  for(let n = localStorage.length - 1; n >= 0; n--){
+    const k = localStorage.key(n);
+    if(k && k.startsWith(CACHE_PREFIX)){ const h = JSON.parse(localStorage.getItem(k)); if(!h || Date.now() - h.t >= DAY) localStorage.removeItem(k); }
+  }
+}catch{}
+
+// Films under 40 minutes (student shorts) are dropped: TMDB can filter those by person (up to 10 pages of 20).
+async function featureFilmIds(personId){
+  const saved = cacheGet("films:" + personId);
+  if(saved) return new Set(saved.v);
+  const q = page => "&with_people=" + personId + "&with_runtime.gte=40&page=" + page;
+  const first = await tmdb("/discover/movie", q(1));
+  const rest = await Promise.all(Array.from({length: Math.min(first.total_pages, 10) - 1}, (_, i) => tmdb("/discover/movie", q(i + 2))));
+  const ids = [...new Set([first, ...rest].flatMap(r => r.results.map(x => x.id)))];
+  cacheSet("films:" + personId, ids);
+  return new Set(ids);
+}
+// One request per title (all countries in one answer). Remembered for the visit and for a day on this device.
+const streamCache = new Map();
+function isStreamable(m){
+  const kind = m.kind || "movie", key = "stream:" + kind + m.id;
+  if(!streamCache.has(key)){
+    const saved = cacheGet(key);
+    streamCache.set(key, saved ? Promise.resolve(saved.v) :
+      tmdb("/" + kind + "/" + m.id + "/watch/providers").then(r => {
+        const ok = Object.values(r.results || {}).some(v => (v.flatrate || []).some(x => isMainService(x.provider_name)));
+        cacheSet(key, ok);
+        return ok;
+      }).catch(() => { streamCache.delete(key); return false; })); // a failed check is not remembered, so it is retried next time
+  }
+  return streamCache.get(key);
+}
+async function showPerson(p){
+  const mine = ++currentPerson, body = $("pbody");
+  body.replaceChildren(el("p", "note", "Loading…"));
+  try{
+    const [d, movieSet] = await Promise.all([tmdb("/person/" + p.id, "&append_to_response=combined_credits"), featureFilmIds(p.id)]);
+    if(mine !== currentPerson) return;
+    const credits = d.combined_credits || {};
+    // Newest first, each title once. Left out: titles without a date or not released yet, and appearances that are not real roles (see NOT_A_ROLE).
+    const today = isoDay(new Date());
+    // "Self" or their own name as the character, uncredited parts and archive footage are not roles worth watching for.
+    const own = (d.name || "").toLowerCase();
+    const NOT_A_ROLE = c => { const ch = c.character || ""; return /\b(self|himself|herself|themselves)\b|\(uncredited\)|archive footage/i.test(ch) || (own && ch.toLowerCase().includes(own)); };
+    const films = (list, kinds) => {
+      const seen = new Set();
+      return (list || []).filter(c => kinds.includes(c.media_type) && !NOT_A_ROLE(c)
+          && (c.release_date || c.first_air_date || "9") <= today && (c.release_date || c.first_air_date)
+          && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
+        .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
+        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
+    };
+    const notShort = m => m.kind === "tv" || movieSet.has(m.id); // no student shorts
+    const acted = films(credits.cast, ["movie", "tv"]).filter(notShort);
+    const directed = films((credits.crew || []).filter(c => c.job === "Director"), ["movie"]).filter(notShort); // TV "director" credits are single episodes, so only films
+    const photo = d.profile_path ? PROFILE + d.profile_path : null;
+    const head = el("div", "head");
+    head.append(photo ? Object.assign(el("img", "poster"), {src:photo, alt:""}) : el("i", "poster ph"));
+    const txt = el("div");
+    const born = [d.birthday ? new Date(d.birthday + "T00:00").toLocaleDateString("en", {year:"numeric", month:"long", day:"numeric"}) : "", d.place_of_birth].filter(Boolean).join(" · ");
+    txt.append(el("h2", null, d.name), el("p", "note", JOB[d.known_for_department] || d.known_for_department || ""));
+    if(born) txt.append(el("p", "rating", "Born " + born));
+    head.append(txt);
+    // One list, newest first. A title they both acted in and directed is one row with both roles (main job first).
+    const mainFirst = d.known_for_department === "Directing" ? ["Director", "Actor"] : ["Actor", "Director"];
+    const merged = new Map();
+    for(const [role, list] of [["Actor", acted], ["Director", directed]])
+      for(const m of list){
+        const k = m.kind + m.id, have = merged.get(k);
+        if(have) have.roles.push(role); else merged.set(k, {...m, roles:[role]});
+      }
+    const all = [...merged.values()].sort((a, b) => b.date.localeCompare(a.date))
+      .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
+    const out = [head];
+    // Only titles that are on a main service somewhere. Checked 15 at a time, as the list is opened.
+    const lazy = lazyPanel(all, isStreamable);
+    await lazy.ready;
+    if(mine !== currentPerson) return;
+    out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on Netflix, Prime Video, Disney+, Apple TV or HBO Max.") : lazy.panel);
+    body.replaceChildren(...out);
+  }catch(err){
+    if(mine === currentPerson) body.replaceChildren(el("p", "note err", errorMessage(err)));
+  }
+}
+personDlg.addEventListener("close", () => {
+  if(personDlg.open) return; // it was reopened on top
+  currentPerson++;
+  $("pbody").replaceChildren();
+  if(onDrawerEntry()) history.back();
+});
+wireDrawer(personDlg, $("closePerson"));
+
+// Movie and person drawers can sit on top of each other. The one on top gets a ‹ back button (left, same look as ✕)
+// that closes only itself. ✕ closes the whole pile.
+const pile = [];
+function pileSync(dlg, on){
+  const i = pile.indexOf(dlg); if(i >= 0) pile.splice(i, 1);
+  if(on) pile.push(dlg);
+  const both = sheet.open && personDlg.open, top = pile[pile.length - 1];
+  $("backSheet").hidden = !(both && top === sheet);
+  $("backPerson").hidden = !(both && top === personDlg);
+}
+$("backSheet").onclick = () => slideClose(sheet);
+$("backPerson").onclick = () => slideClose(personDlg);
+for(const x of [$("closeSheet"), $("closePerson")])
+  x.onclick = () => { slideClose(sheet); slideClose(personDlg); };
+sheet.addEventListener("close", () => { if(!sheet.open) pileSync(sheet, false); });
+personDlg.addEventListener("close", () => { if(!personDlg.open) pileSync(personDlg, false); });
+enableDragClose(personDlg, $("pbody"));
+
 /* ================= Movie details ================= */
 async function showMovie(m){
   const mine = ++currentMovie;
@@ -642,11 +872,19 @@ async function showMovie(m){
   }
 }
 
-function makeSelect(label, anyText, entries){
-  const s = el("select");
-  s.setAttribute("aria-label", label);
-  s.append(new Option(anyText, ""), ...entries.map(([value, text]) => new Option(text, value)));
-  return s;
+// A dropdown that looks and works like the chips on the home page: a pill that opens the same small menu.
+// Gold while a choice is active. `.value` is "" for "any".
+function makeChoice(label, anyText, entries){
+  const items = [["", anyText], ...entries];
+  let value = "";
+  const node = el("button", "chipb dd"); node.type = "button";
+  node.setAttribute("aria-label", label); node.setAttribute("aria-haspopup", "menu");
+  const paint = () => { node.textContent = (items.find(([v]) => v === value) || items[0])[1]; node.classList.toggle("on", value !== ""); };
+  const out = {node, onchange:null,
+    get value(){ return value; }, set value(v){ value = v; paint(); }};
+  node.onclick = () => openMenu(node, {items, multi:false, isOn:v => value === v, pick:v => { value = v; paint(); if(out.onchange) out.onchange(); }});
+  paint();
+  return out;
 }
 
 // A still from the movie becomes the drawer's background (TMDB "backdrop"). Shown only once it has loaded.
@@ -698,8 +936,8 @@ function renderDetails(movie, data, info){
 
   const languages = [...new Set(options.flatMap(o => o.subs))].sort((a, b) => languageName(a).localeCompare(languageName(b)));
   const types = [...new Set(options.map(o => o.type))];
-  const langSelect = makeSelect("Subtitle language", "Any subtitle language", languages.map(l => [l, languageName(l)]));
-  const typeSelect = makeSelect("Type", "Any type", types.map(t => [t, TYPE_LABEL[t] || t]));
+  const langSelect = makeChoice("Subtitle language", "Any subtitle language", languages.map(l => [l, languageName(l)]));
+  const typeSelect = makeChoice("Type", "Any type", types.map(t => [t, TYPE_LABEL[t] || t]));
   if(types.includes("subscription")) typeSelect.value = "subscription";
 
   let selected = null; // the service whose countries are showing
@@ -813,7 +1051,7 @@ function renderDetails(movie, data, info){
           const b = el("button", "cc more");
           const label = () => {
             const left = later.length - shownCount;
-            b.textContent = left > 0 ? "Show " + Math.min(BATCH, left) + " more (" + left + " left)" : "Show fewer ▴";
+            if(left > 0) b.textContent = "Show " + Math.min(BATCH, left) + " more (" + left + " left)"; else b.replaceChildren("Show fewer ", el("i", "caret up"));
           };
           b.onclick = () => {
             if(shownCount >= later.length){
@@ -853,8 +1091,8 @@ function renderDetails(movie, data, info){
     : el("div", "poster");
   const filters = el("div", "filters");
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
-  if(languages.length) filters.append(langSelect);
-  filters.append(typeSelect);
+  if(languages.length) filters.append(langSelect.node);
+  filters.append(typeSelect.node);
   const text = el("div");
   const original = info && info.original_language ? languageName(info.original_language) : ""; // the film's own language (TMDB has no audio or subtitle data)
   const actions = el("div", "actions");
@@ -869,9 +1107,9 @@ function renderDetails(movie, data, info){
   actions.append(shareButton(movie));
   actions.prepend(bmButton({...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating}, "pill", true));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
-  if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
+  if(info && info.vote_count > 0) { const r = el("p", "rating"); r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB"); text.append(r); }
   text.append(actions);
-  // Short summary, director and main cast, each name linking to IMDb.
+  // Short summary, director and main cast, each name opening the person drawer.
   const about = (() => {
     if(!info) return null;
     const box = el("div", "about");
@@ -889,13 +1127,9 @@ function renderDetails(movie, data, info){
       p.append(el("span", "lab", label + " "));
       people.forEach((person, i) => {
         if(i) p.append(document.createTextNode(", "));
-        const a = el("a", null, person.name);
-        // Starts as an IMDb search for the name, becomes the exact IMDb page once TMDB answers.
-        a.href = "https://www.imdb.com/find/?s=nm&q=" + encodeURIComponent(person.name);
-        a.target = "_blank"; a.rel = "noopener noreferrer";
-        tmdb("/person/" + person.id + "/external_ids").then(d => {
-          if(/^nm\d+$/.test(d.imdb_id || "")) a.href = "https://www.imdb.com/name/" + d.imdb_id + "/";
-        }).catch(() => {});
+        // Opens this site's person drawer (photo, job, movies).
+        const a = el("button", "plink", person.name); a.type = "button";
+        a.onclick = () => openPerson({id:person.id, name:person.name});
         p.append(a);
       });
       box.append(p);
@@ -1017,7 +1251,9 @@ function renderBM(){
     const open = el("button", "bmopen"); open.type = "button";
     const thumb = b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i");
     const txt = el("span", "bmtxt");
-    txt.append(el("b", null, b.title), el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year, b.rating != null ? "★ " + b.rating.toFixed(1) : ""].filter(Boolean).join(" · ")));
+    const sub = el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year].filter(Boolean).join(" · "));
+    if(b.rating != null) sub.append(sub.textContent ? " · " : "", el("span", "score", b.rating.toFixed(1)));
+    txt.append(el("b", null, b.title), sub);
     open.append(thumb, txt);
     open.onclick = () => openSheet({id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating});
     row.append(open, bmButton(b, ""));
@@ -1266,7 +1502,7 @@ function makeCard({x, kind}){
   b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
   b.onclick = () => openSheet(m);
   card.append(b);
-  if(x.vote_count > 0) card.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
+  if(x.vote_count > 0) card.append(el("em", "rate", x.vote_average.toFixed(1)));
   card.append(bmButton(m, "bmk"));
   return card;
 }
@@ -1403,27 +1639,36 @@ function openMenu(anchor, {items, isOn, multi, pick}){
   items.forEach(([v, label]) => {
     const b = el("button");
     b.type = "button"; b.setAttribute("role", multi ? "menuitemcheckbox" : "menuitemradio");
-    b.append(el("span", null, label), el("i", null, "✓"));
+    const tick = el("i"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    for(const [k, v] of [["viewBox","0 0 24 24"],["width","16"],["height","16"],["fill","none"],["stroke","currentColor"],["stroke-width","2.4"],["stroke-linecap","round"],["stroke-linejoin","round"],["aria-hidden","true"]]) svg.setAttribute(k, v);
+    path.setAttribute("d", "M5 12.5l4.5 4.5L19 7"); svg.append(path); tick.append(svg);
+    b.append(el("span", null, label), tick);
     b.onclick = () => { pick(v); sync(); if(!multi) closeMenu(); };
     m.append(b);
   });
   sync();
-  document.body.append(m);
+  // Inside an open drawer the menu has to live in the drawer, or it would be hidden behind it.
+  const host = anchor.closest("dialog") || document.body;
+  host.append(m);
   const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px";
-  m.style.top = (r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8) + "px";
+  const b = host === document.body ? {left:0, top:0, right:innerWidth, bottom:innerHeight} : host.getBoundingClientRect(); // stay inside the drawer
+  m.style.left = Math.min(Math.max(b.left + 8, r.left), b.right - w - 8) + "px";
+  m.style.top = (r.bottom + 8 + h > b.bottom - 8 ? Math.max(b.top + 8, r.top - h - 8) : r.bottom + 8) + "px";
+  const at = m.getBoundingClientRect(); // a drawer can shift "fixed" positions; move by whatever the difference is
+  m.style.left = (parseFloat(m.style.left) + (parseFloat(m.style.left) - at.left)) + "px";
+  m.style.top = (parseFloat(m.style.top) + (parseFloat(m.style.top) - at.top)) + "px";
   anchor.setAttribute("aria-expanded", "true");
   const outside = e => { if(!m.contains(e.target) && !anchor.contains(e.target)) close(); };
   const esc = e => { if(e.key === "Escape") close(); };
   const close = () => {
     m.remove(); anchor.removeAttribute("aria-expanded");
     document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc);
-    removeEventListener("scroll", close); removeEventListener("resize", close);
+    removeEventListener("scroll", close, true); removeEventListener("resize", close);
     closeMenu = () => {};
   };
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("keydown", esc);
-  addEventListener("scroll", close, {passive:true});
+  addEventListener("scroll", close, {passive:true, capture:true}); // also when a drawer scrolls
   addEventListener("resize", close);
   closeMenu = close;
 }
@@ -1447,11 +1692,11 @@ function slidersIcon(){
 // Updates the chips' words and highlights from the current choices.
 function renderBar(){
   const n = activeFilters(), f = chipEl.filters;
-  // No filters: icon and the word. Filters active: just the icon and the number of active filters.
-  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : [document.createTextNode("Filters")]));
+  // Just the icon; with filters active it also shows how many.
+  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : []));
   f.setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
   f.classList.toggle("on", n > 0);
-  f.classList.toggle("iconly", n > 0);
+  f.classList.add("iconly");
   chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort) || "Sort"));
   chipEl.sort.classList.toggle("on", !!browse.sort);
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
@@ -1497,7 +1742,7 @@ function buildFilterBody(){
     filterSyncs.push(() => bs.forEach((b, i) => { const on = isOn(items[i][0]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
     return row;
   };
-  const lang = makeSelect("Original language", "Any language", LANGS);
+  const lang = makeChoice("Original language", "Any language", LANGS);
   lang.onchange = () => { draft.lang = lang.value; };
   filterSyncs.push(() => { lang.value = draft.lang; });
   const title = el("h2", "ftitle", "Filters");
@@ -1511,7 +1756,7 @@ function buildFilterBody(){
     section("Made in", chipRow([["yes", "Only titles made in " + countryName(homeRegion)]], () => draft.madeIn, () => { draft.madeIn = !draft.madeIn; })),
     section("Released", chipRow(RELEASED, v => draft.released === v, v => { draft.released = v; })),
     section("Minimum rating", chipRow(RATINGS, v => draft.rating === v, v => { draft.rating = v; })),
-    section("Original language", lang),
+    section("Original language", lang.node),
   );
   sync();
 }
