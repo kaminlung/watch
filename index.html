@@ -90,6 +90,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .pick b{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .pick span{color:var(--mut)}
 .pick .more{margin-left:auto;flex:none;font-size:.85rem}
+.groups .svc,#pbody .svc{margin-bottom:0;padding:4px 16px}
 .groups{display:grid;gap:6px}
 .gh{margin:10px 2px 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .groups>.gh:first-child{margin-top:0}
@@ -554,14 +555,19 @@ $("f").addEventListener("submit", e => {
 });
 
 // One row layout for everything: picture, bold name, muted detail (year for a movie, job for a person).
+// Same layout as the bookmarks list: picture, bold name, small muted line underneath.
 function pickRow(image, name, detail, onclick, person){
-  const b = el("button", "pick"); b.type = "button";
+  const row = el("div", "bmrow"), b = el("button", "bmopen"); b.type = "button";
   const thumb = image ? Object.assign(el("img"), {src:image, alt:"", loading:"lazy"}) : el("i", person ? "ph" : null);
-  b.append(thumb, el("b", null, name), el("span", null, detail));
+  const txt = el("span", "bmtxt");
+  txt.append(el("b", null, name), el("small", null, detail));
+  b.append(thumb, txt);
   b.onclick = onclick;
-  return b;
+  row.append(b);
+  return row;
 }
-const moviePick = m => pickRow(m.poster, m.title, m.year, () => openSheet(m));
+const panel = rows => { const p = el("section", "svc"); p.append(...rows); return p; };
+const moviePick = m => pickRow(m.poster, m.title, ["Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
 function renderMatches({movies, people, first}){
@@ -574,9 +580,7 @@ function renderMatches({movies, people, first}){
   for(const key of order){
     const [title, rows] = groups[key];
     if(!rows.length) continue;
-    const list = el("div", "list");
-    list.append(...rows);
-    box.append(el("h3", "gh", title), list);
+    box.append(el("h3", "gh", title), panel(rows));
   }
   $("results").replaceChildren(box);
 }
@@ -710,9 +714,7 @@ async function showPerson(p){
     const out = [head];
     for(const [title, movies] of sections){
       if(!movies.length) continue;
-      const list = el("div", "list");
-      list.append(...movies.map(moviePick));
-      out.push(el("h3", "gh", title), list);
+      out.push(el("h3", "gh", title), panel(movies.map(moviePick)));
     }
     if(out.length === 1) out.push(el("p", "note", "No movies listed."));
     body.replaceChildren(...out);
