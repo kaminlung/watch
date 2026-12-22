@@ -105,6 +105,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .head h2{margin:0;font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
 .head .note{margin:6px 0 0;font-size:.95rem}
 .head .rating{margin:2px 0 0;color:var(--mut);font-size:.9rem}
+.score{color:#f6dc9b;font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.85rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
 .pill:hover{border-color:rgba(246,220,155,.45)}
@@ -1075,7 +1076,7 @@ function renderDetails(movie, data, info){
   actions.append(shareButton(movie));
   actions.prepend(bmButton({...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating}, "pill", true));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
-  if(info && info.vote_count > 0) text.append(el("p", "rating", "★ " + info.vote_average.toFixed(1) + " TMDB"));
+  if(info && info.vote_count > 0) { const r = el("p", "rating"); r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB"); text.append(r); }
   text.append(actions);
   // Short summary, director and main cast, each name opening the person drawer.
   const about = (() => {
@@ -1219,7 +1220,9 @@ function renderBM(){
     const open = el("button", "bmopen"); open.type = "button";
     const thumb = b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i");
     const txt = el("span", "bmtxt");
-    txt.append(el("b", null, b.title), el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year, b.rating != null ? "★ " + b.rating.toFixed(1) : ""].filter(Boolean).join(" · ")));
+    const sub = el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year].filter(Boolean).join(" · "));
+    if(b.rating != null) sub.append(sub.textContent ? " · " : "", el("span", "score", b.rating.toFixed(1)));
+    txt.append(el("b", null, b.title), sub);
     open.append(thumb, txt);
     open.onclick = () => openSheet({id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating});
     row.append(open, bmButton(b, ""));
@@ -1468,7 +1471,7 @@ function makeCard({x, kind}){
   b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
   b.onclick = () => openSheet(m);
   card.append(b);
-  if(x.vote_count > 0) card.append(el("em", "rate", "★ " + x.vote_average.toFixed(1)));
+  if(x.vote_count > 0) card.append(el("em", "rate", x.vote_average.toFixed(1)));
   card.append(bmButton(m, "bmk"));
   return card;
 }
