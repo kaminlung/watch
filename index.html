@@ -1376,6 +1376,7 @@ const stickyBars = [];
 const statusBar = () => $("sat").offsetHeight; // the iPhone status bar height (0 in a normal browser tab)
 function updateSticky(){
   document.documentElement.classList.toggle("scrolled", scrollY > 4);
+  if($("home").hidden) return; // while search results are showing the bars have no position to measure (they would all look "stuck")
   for(const [mark, bar, offset] of stickyBars) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
   const f = document.querySelector(".fstick");
   if(f) $("home").classList.toggle("merged", f.classList.contains("stuck")); // the filter bar has taken over from the country row
@@ -1835,6 +1836,8 @@ function goHome(){
   $("detail").replaceChildren();
   document.querySelector("main").classList.add("idle");
   $("home").hidden = false;
+  updateSticky(); // measure the bars again now that they are visible, so the country row is not left hidden
+  requestAnimationFrame(updateSticky);
 }
 document.querySelector("h1").onclick = goHome;
 
