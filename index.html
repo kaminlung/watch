@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watch">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -24,7 +24,7 @@
 html{-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%} /* the page never scrolls sideways; only the poster rows do */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
-main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,calc(env(safe-area-inset-top) + 8px)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{cursor:pointer;margin:0 0 16px;font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:rgba(255,255,255,.36)}
 h1 span{color:#fff}
 .eyebrow,.gh,.fh{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
@@ -138,20 +138,24 @@ details.others[open]>summary{margin-bottom:12px}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
 .home .chiplabel{margin:16px 0 6px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
-.stickybar{position:sticky;top:0;z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
+.stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
 /* The frosted background is its own layer that fades in (blur itself cannot be animated, but its layer's opacity can). */
 .stickybar::before{content:"";position:absolute;inset:0 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
 .stickybar.stuck::before{opacity:1}
 /* The filter bar first sticks under the country row (top = the row's height). Once stuck it glides up over the country row (a transform, so nothing is re-laid out),
    while the country row fades out at the same pace, and its country chip unfolds. */
-.stickybar.fstick{top:var(--bar1,62px);z-index:19;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.stickybar.fstick{top:calc(var(--bar1,62px) + env(safe-area-inset-top,0px));z-index:19;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
 .stickybar.fstick.stuck{transform:translateY(calc(-1*var(--bar1,62px)))}
 .home .stickybar:not(.fstick){transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s}
 .home.merged .stickybar:not(.fstick){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s .35s}
 .fstick .cc-chip{display:inline-flex;align-items:center;max-width:0;margin-right:-8px;padding:0;border-width:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-width .35s cubic-bezier(.3,.7,.2,1),margin .35s cubic-bezier(.3,.7,.2,1),padding .35s cubic-bezier(.3,.7,.2,1),opacity .25s ease,border-width .35s}
 .fstick.stuck .cc-chip{max-width:260px;margin-right:0;padding:0 14px;border-width:1px;opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.stickybar::before,.stickybar.fstick,.home .stickybar:not(.fstick),.fstick .cc-chip{transition:none!important}}
+/* iPhone home-screen app: the page runs under the status bar. Once scrolled, a frosted strip keeps the clock readable (the app is dark, so the clock is white). */
+html::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:40;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .25s ease}
+html.scrolled::before{opacity:1}
+#sat{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
@@ -338,6 +342,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+<div id="sat" aria-hidden="true"></div>
 <main class="idle">
   <div class="titlebar">
     <p class="eyebrow">Find a movie</p>
@@ -1368,7 +1373,10 @@ function updateChipFade(box = chipsBox){
 
 // A bar gets its frosted background once it is stuck: when the 1px marker that sits above it has scrolled past `offset`.
 const stickyBars = [];
+const statusBar = () => $("sat").offsetHeight; // the iPhone status bar height (0 in a normal browser tab)
 function updateSticky(){
+  document.documentElement.classList.toggle("scrolled", scrollY > 4);
+  if($("home").hidden) return; // while search results are showing the bars have no position to measure (they would all look "stuck")
   for(const [mark, bar, offset] of stickyBars) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
   const f = document.querySelector(".fstick");
   if(f) $("home").classList.toggle("merged", f.classList.contains("stuck")); // the filter bar has taken over from the country row
@@ -1390,7 +1398,7 @@ function buildHome(){
   const sticky = el("div", "stickybar"), sentinel = el("div", "stick-sentinel");
   sticky.append(chipsBox);
   home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), sentinel, sticky);
-  watchSticky(sentinel, sticky, () => 0);
+  watchSticky(sentinel, sticky, () => statusBar());
   const publishHeight = () => home.style.setProperty("--bar1", sticky.offsetHeight + "px"); // the filter bar sticks below this
   publishHeight();
   if("ResizeObserver" in window) new ResizeObserver(publishHeight).observe(sticky);
@@ -1800,7 +1808,7 @@ function buildBrowse(){
   const fstick = el("div", "stickybar fstick"), sentinel = el("div", "stick-sentinel");
   fstick.append(bar);
   wrap.append(browseHead, sentinel, fstick, gridBox, pagerBox);
-  watchSticky(sentinel, fstick, () => parseFloat($("home").style.getPropertyValue("--bar1")) || 62);
+  watchSticky(sentinel, fstick, () => (parseFloat($("home").style.getPropertyValue("--bar1")) || 62) + statusBar());
   renderBar();
   requestAnimationFrame(() => updateChipFade(bar));
   showSkeleton(24);
@@ -1828,6 +1836,8 @@ function goHome(){
   $("detail").replaceChildren();
   document.querySelector("main").classList.add("idle");
   $("home").hidden = false;
+  updateSticky(); // measure the bars again now that they are visible, so the country row is not left hidden
+  requestAnimationFrame(updateSticky);
 }
 document.querySelector("h1").onclick = goHome;
 
