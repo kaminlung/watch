@@ -630,7 +630,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.91";
+const APP_VERSION = "1.93";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2041,10 +2041,33 @@ function applyState(st){
   saveSeen(); saveSkips(); saveInterests(); afterBMChange(); afterLikeChange();
   if(youOpen()) renderLib();
 }
-function backupText(){ return JSON.stringify({app:"where-to-watch", v:1, bookmarks, likes, interests, seen, skips}); }
-function mergeBackup(text){
-  let o; try{ o = JSON.parse(text); }catch{ return null; }
-  if(!o || typeof o !== "object" || o.app !== "where-to-watch") return null;
+// The backup is a short code: only ids and your interests (names and posters are looked up again when you restore), e.g. WTW1;b=m603,t1396;l=m872585;ag=Action
+const CODE_HEAD = "WTW1", kindOf = c => c === "t" ? "tv" : "movie";
+function backupText(){
+  const enc = a => a.map(encodeURIComponent).join(","), ids = a => a.map(b => (b.kind === "tv" ? "t" : "m") + b.id).join(",");
+  const short = k => /^(movie|tv):\d{1,9}$/.test(k) ? (k[0] === "t" ? "t" : "m") + k.split(":")[1] : null;
+  const parts = [CODE_HEAD], add = (k, v) => { if(v) parts.push(k + "=" + v); };
+  add("b", ids(bookmarks)); add("l", ids(likes));
+  add("ag", enc(interests.add.g)); add("ac", enc(interests.add.c)); add("mg", enc(interests.mute.g)); add("mc", enc(interests.mute.c));
+  add("mp", interests.mute.p.map(([id, n]) => id + ":" + encodeURIComponent(n)).join(","));
+  add("sk", skips.map(x => { const k = short(x.k); return k && [k, ...x.g.map(encodeURIComponent)].join(":"); }).filter(Boolean).join(","));
+  return parts.join(";");
+}
+function parseCode(text){
+  const parts = text.trim().split(";");
+  if(parts[0] !== CODE_HEAD) return null;
+  const f = {};
+  parts.slice(1).forEach(p => { const i = p.indexOf("="); if(i > 0) f[p.slice(0, i)] = p.slice(i + 1); });
+  const dec = x => { try{ return decodeURIComponent(x); }catch{ return ""; } };
+  const list = k => f[k] ? f[k].split(",").map(dec).filter(Boolean) : [];
+  const ids = k => (f[k] || "").split(",").filter(x => /^[mt]\d{1,9}$/.test(x)).map(x => ({kind:kindOf(x[0]), id:Number(x.slice(1))}));
+  const mp = (f.mp || "").split(",").map(x => { const i = x.indexOf(":"); return i > 0 ? [x.slice(0, i), dec(x.slice(i + 1))] : null; }).filter(Boolean);
+  const sk = (f.sk || "").split(",").map(x => { const [k, ...g] = x.split(":"); return /^[mt]\d{1,9}$/.test(k) ? {k:kindOf(k[0]) + ":" + k.slice(1), g:g.map(dec).filter(Boolean)} : null; }).filter(Boolean);
+  return {b:ids("b"), l:ids("l"), sk,
+          interests:cleanInterests({add:{g:list("ag"), c:list("ac")}, mute:{g:list("mg"), c:list("mc"), p:mp}})};
+}
+// Merges what a backup holds (the long format: full items) into what is on the device. Never deletes. Returns the new state, the old one (for Undo) and what changed.
+function mergeData(o){
   const before = {bookmarks, likes, interests:cleanInterests(interests), seen:[...seen], skips:[...skips]};
   const items = (a, b) => { const have = new Set(a.map(bmKey)); return [...a, ...cleanItems(b).filter(x => !have.has(bmKey(x)))]; };
   const strs = (a, b) => [...new Set([...a, ...b])].slice(0, 60);
@@ -2057,21 +2080,44 @@ function mergeBackup(text){
     interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}},
     seen:[...new Set([...seen, ...seenIn])], skips:[...skips, ...skipIn.filter(x => !skips.some(y => y.k === x.k))]};
   const titles = after.bookmarks.length - before.bookmarks.length + after.likes.length - before.likes.length;
-  const changed = JSON.stringify(after) !== JSON.stringify(before);
-  return {before, after, titles, changed};
+  return {before, after, titles, changed:JSON.stringify(after) !== JSON.stringify(before)};
+}
+// The older long backup (v1.80): JSON with full items.
+function mergeBackup(text){
+  let o; try{ o = JSON.parse(text); }catch{ return null; }
+  return o && typeof o === "object" && o.app === "where-to-watch" ? mergeData(o) : null;
+}
+// The short code: titles we don't have yet are looked up in TMDB (5 at a time), then everything is merged like above.
+async function mergeCode(c){
+  const known = new Map([...bookmarks, ...likes].map(b => [bmKey(b), b])), got = new Map();
+  const need = [...new Map([...c.b, ...c.l].filter(x => !known.has(bmKey(x))).map(x => [bmKey(x), x])).values()];
+  if(need.length) showToast("Restoring " + need.length + (need.length === 1 ? " title…" : " titles…"));
+  await Promise.all(need.map(x => pooled(() => tmdb("/" + x.kind + "/" + x.id)).then(d => {
+    const title = d.title || d.name;
+    if(title) got.set(bmKey(x), {id:x.id, kind:x.kind, title, year:(d.release_date || d.first_air_date || "").slice(0, 4),
+      poster:d.poster_path ? POSTER + d.poster_path : null, rating:d.vote_count > 0 ? d.vote_average : null});
+  }).catch(() => {})));
+  const pick = x => known.get(bmKey(x)) || got.get(bmKey(x));
+  const m = mergeData({bookmarks:c.b.map(pick).filter(Boolean), likes:c.l.map(pick).filter(Boolean), interests:c.interests,
+                       seen:c.sk.map(x => x.k), skips:c.sk});
+  m.failed = need.length - got.size; m.needed = need.length;
+  return m;
 }
 $("bkCopy").onclick = async () => {
-  try{ await navigator.clipboard.writeText(backupText()); showToast("Backup copied. Paste it somewhere safe, or into the other app."); }
+  try{ await navigator.clipboard.writeText(backupText()); showToast("Backup code copied. Paste it somewhere safe, or into the other app."); }
   catch{ showToast("Couldn't copy the backup. Try again."); }
 };
 $("bkRestore").onclick = async () => {
   let text = "";
   try{ text = await navigator.clipboard.readText(); }catch{ showToast("Couldn't read the clipboard. Allow pasting and try again."); return; }
-  const m = mergeBackup(text);
+  const code = parseCode(text);
+  const m = code ? await mergeCode(code) : mergeBackup(text);
   if(!m){ showToast("No backup found. Copy a backup first, then tap Restore."); return; }
+  if(m.needed && m.failed === m.needed){ showToast("Couldn't load the titles. Check your connection and try again."); return; }
   if(!m.changed){ showToast("Nothing new in that backup."); return; }
   applyState(m.after);
-  showToast(m.titles > 0 ? "Restored " + m.titles + (m.titles === 1 ? " title" : " titles") : "Backup restored", () => applyState(m.before));
+  const base = m.titles > 0 ? "Restored " + m.titles + (m.titles === 1 ? " title" : " titles") : "Backup restored";
+  showToast(m.failed ? base + " (" + m.failed + " couldn't load)" : base, () => applyState(m.before));
 };
 let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
 function genreName(kind, id){
