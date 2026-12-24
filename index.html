@@ -519,7 +519,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <div class="stick-sentinel" id="ysent"></div>
     <div class="stickybar ybar" id="ybar">
       <div class="ytabs" role="tablist" aria-label="Your lists">
-        <button type="button" class="seg" role="tab" id="tabBm">Bookmarks</button>
+        <button type="button" class="seg" role="tab" id="tabBm">Watchlist</button>
         <button type="button" class="seg" role="tab" id="tabLikes">Likes</button>
         <button type="button" class="seg" role="tab" id="tabInt">Interests</button>
       </div>
@@ -571,7 +571,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
-  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg><span>Skip</span></button></div></div>
+  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg><span>Skip</span></button></div></div>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.43";
+const APP_VERSION = "1.50";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1387,8 +1387,8 @@ function paintBM(b){
   b.classList.toggle("on", on);
   b.setAttribute("aria-pressed", String(on));
   const l = b.querySelector(".lbl");
-  if(l) l.textContent = on ? "Bookmarked" : "Bookmark";
-  else b.setAttribute("aria-label", (on ? "Remove bookmark: " : "Bookmark: ") + b.dataset.t);
+  if(l) l.textContent = on ? "On watchlist" : "Watchlist";
+  else b.setAttribute("aria-label", (on ? "Remove from watchlist: " : "Add to watchlist: ") + b.dataset.t);
 }
 // A bookmark button for title m. cls: "bmk" (on a poster), "pill" (in the drawer) or "" (in the list). label adds text.
 function bmButton(m, cls, label){
@@ -1424,13 +1424,13 @@ function toggleBM(m, quiet){
     if(quiet){ afterBMChange(); return; } // used by the swipe overlay, which has its own Undo
     ghost = {item, index:i, list:"bm"};
     afterBMChange();
-    showToast("Removed from bookmarks", () => { bookmarks.splice(Math.min(i, bookmarks.length), 0, item); ghost = null; afterBMChange(); });
+    showToast("Removed from watchlist", () => { bookmarks.splice(Math.min(i, bookmarks.length), 0, item); ghost = null; afterBMChange(); });
   }else{
     const item = {id:Number(m.id), kind:m.kind || "movie", title:m.title, year:m.year || "", poster:/^https:\/\/image\.tmdb\.org\//.test(m.poster || "") ? m.poster : null, rating:typeof m.rating === "number" ? m.rating : null};
     bookmarks.unshift(item);
     afterBMChange();
     if(quiet) return;
-    showToast("Added to bookmarks", () => { const j = bookmarks.findIndex(b => bmKey(b) === key); if(j >= 0) bookmarks.splice(j, 1); afterBMChange(); });
+    showToast("Added to watchlist", () => { const j = bookmarks.findIndex(b => bmKey(b) === key); if(j >= 0) bookmarks.splice(j, 1); afterBMChange(); });
   }
 }
 
@@ -1505,7 +1505,7 @@ function toggleLike(m, quiet){
 let libKind = "all"; // All / Movies / TV filter for the two grids
 function renderLib(){
   const body = $("ybody"), isBm = libTab === "bm";
-  for(const [id, tab, label, n] of [["tabBm", "bm", "Bookmarks", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
+  for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
     const t = $(id), on = libTab === tab;
     t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
@@ -1515,7 +1515,7 @@ function renderLib(){
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
   if(!items.length){
-    body.replaceChildren(el("p", "note", isBm ? "Nothing saved yet. Tap the bookmark on a poster to save it here." : "No likes yet. Tap the heart on a movie's poster, or swipe right in Get inspired."));
+    body.replaceChildren(el("p", "note", isBm ? "Your watchlist is empty. Tap the bookmark on a poster to add a title." : "No likes yet. Tap the heart on a movie's poster, or swipe right in Get inspired."));
     return;
   }
   const kinds = el("div", "kinds");
@@ -2066,7 +2066,7 @@ function paintMark(){
   b.disabled = !top;
   b.classList.toggle("on", on);
   b.setAttribute("aria-pressed", String(on));
-  b.lastElementChild.textContent = on ? "Bookmarked" : "Bookmark for later";
+  b.lastElementChild.textContent = on ? "On watchlist" : "Add to watchlist";
 }
 function setAmbient(){
   const top = inspire.deck[0], key = top ? knownKey(top.m) : "";
@@ -2272,7 +2272,7 @@ $("actMark").onclick = () => { // bookmark it, then move on to the next movie
   const top = inspire.deck[0]; if(!top) return;
   const added = !bookmarks.some(x => bmKey(x) === knownKey(top.m));
   if(added) toggleBM(top.m, true);
-  top.node.querySelector(".tag.seen").textContent = "Bookmarked";
+  top.node.querySelector(".tag.seen").lastChild.nodeValue = "Watchlist"; // keeps the icon
   inspire.markAdded = added;
   commit("seen");
 };
@@ -2406,8 +2406,8 @@ async function drawPills(box){
   const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
   const n = prof.likesN + prof.bmN;
   const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to remove it."
-    : "Like or bookmark a few titles and what you enjoy shows up here. You can also add genres and countries yourself.");
+    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " watchlist title" : " watchlist titles") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to remove it."
+    : "Like a few titles or add some to your watchlist and what you enjoy shows up here. You can also add genres and countries yourself.");
   const out = [lead,
     section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
     section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
