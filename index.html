@@ -653,7 +653,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.5";
+const APP_VERSION = "2.1.6";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2915,10 +2915,10 @@ function makeCard({x, kind}){
   const m = {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null, rating:x.vote_count > 0 ? x.vote_average : null};
   const card = el("div", "card"), b = el("button", "open");
   b.type = "button";
-  b.append(x.poster_path ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy", decoding:"async"}) : el("i"), el("span", null, m.title));
+  // poster, then the service logos, then the title: the logos always sit at the same height, whatever the title length
+  b.append(x.poster_path ? Object.assign(el("img"), {src:m.poster, alt:"", loading:"lazy", decoding:"async"}) : el("i"), lazyLogoLine(m), el("span", null, m.title));
   b.setAttribute("aria-label", m.title + (m.year ? " (" + m.year + ")" : ""));
   b.onclick = () => openSheet(m);
-  b.append(lazyLogoLine(m)); // which of your services has it
   card.append(b);
   if(x.vote_count > 0) card.append(el("em", "rate", x.vote_average.toFixed(1)));
   card.append(bmButton(m, "bmk"));
