@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 #detail .head{margin-top:0}
 .poster{box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--line)}
 /* Movie drawer poster: bigger, with Like (top left) and Bookmark (top right) on it */
-.pwrap{position:relative;flex:none;width:150px}
+.pwrap{position:relative;flex:none;width:min(33vw,190px)} /* about a third of the screen; capped inside the desktop drawer */
 .pwrap .poster{display:block;width:100%;border-radius:12px}
 .pwrap .bmk{top:8px;right:8px;width:34px;height:34px}
 .pwrap .bmk.left{left:8px;right:auto}
@@ -302,10 +302,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   input{width:100%}
   main.idle{padding-top:max(20px,5vh)}
 }
-@media(min-width:700px){.poster{width:130px}.pwrap{width:170px}}
+@media(min-width:700px){.poster{width:130px}}
 @media(max-width:480px){
   .poster{width:84px}
-  .pwrap{width:128px}
   .head{gap:12px}
   .head h2{font-size:1.2rem}
   .svc{padding:12px 14px}
