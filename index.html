@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.42";
+const APP_VERSION = "1.43";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -593,6 +593,7 @@ const TMDB_KEY = "8c09f72ededaef2cb9baaa9c5c28964a";
 const SA_HOST = "streaming-availability.p.rapidapi.com";
 const HAS_SA = !API_KEY.startsWith("YOUR_");
 const TMDB = "https://api.themoviedb.org/3";
+const PICK = "pick:"; // marks the personalised row's query (it is built by pickedForYou, not by one discover call)
 let interestGenres = "", interestsDirty = true; // for the "Picked for you" Home row (see updateInterestRow)
 const POSTER = "https://image.tmdb.org/t/p/w342";
 
@@ -1559,13 +1560,14 @@ try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) ho
 
 const NEW_DAYS = 365; // "New" rows: titles made in this country in the last 12 months, newest first
 const isoDay = d => d.toISOString().slice(0, 10);
-// The "Picked for you" row: films made in this country in your top genres (from the Interests tab). Empty until you have interests, then the row stays hidden.
+// The "Picked for you" row: made with the same taste profile as Get inspired (see pickedForYou). Hidden until you have interests.
 async function updateInterestRow(){
   interestsDirty = false;
   let ids = "";
   try{
     const prof = await tasteProfile();
-    ids = [...prof.g].sort((a, b) => b[1] - a[1]).map(([n]) => genreId(n, "movie")).filter(Boolean).slice(0, 3).join("|"); // "|" = any of these genres
+    // Anything that changes the picks changes this text, which makes the row load again (empty = no interests = row hidden).
+    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length].join("/");
   }catch{ interestsDirty = true; return; }
   if(ids === interestGenres) return;
   interestGenres = ids;
@@ -1585,7 +1587,7 @@ const ROWS = () => {
     // What is most popular to stream in this country right now, made anywhere.
     // Second row: made in this country, in your top genres. No query (row hidden) while you have no interests.
     ["Picked for you from " + countryName(homeRegion), "heart",
-      interestGenres ? base + byPop + onFive + "&with_origin_country=" + homeRegion + "&with_genres=" + encodeURIComponent(interestGenres) : null],
+      interestGenres ? PICK + homeRegion + ":" + interestGenres : null],
     ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
@@ -1601,6 +1603,36 @@ const ROWS = () => {
 };
 
 const ROW_AGE = 3 * 36e5;
+// The personalised row. Same taste profile as Get inspired: for the titles you liked most it takes their own genre pair (Action + Sci-Fi from The Matrix)
+// made in this country, plus films with the person you like most. Titles you liked, bookmarked or skipped are left out; the results are mixed one by one.
+async function pickedForYou(){
+  const prof = await tasteProfile();
+  const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&sort_by=popularity.desc&with_runtime.gte=60";
+  const off = interests.mute.g.map(n => genreId(n, "movie")).filter(Boolean), without = off.length ? "&without_genres=" + off.join(",") : "";
+  const here = "&with_origin_country=" + homeRegion + "&vote_count.gte=20&vote_average.gte=6";
+  const pairs = new Set(), qs = [];
+  for(const c of [...prof.combos].sort((a, b) => b.w - a.w)){
+    const ids = c.g.filter(n => prof.g.has(n)).slice(0, 2).map(n => genreId(n, "movie")).filter(Boolean).join(",");
+    if(!ids || pairs.has(ids)) continue;
+    pairs.add(ids); qs.push(base + here + "&with_genres=" + ids + without);
+    if(qs.length >= 3) break;
+  }
+  const person = [...prof.p].sort((a, b) => b[1].w - a[1].w)[0];
+  if(person) qs.push(base + "&with_people=" + person[0] + "&vote_count.gte=10" + without);
+  const lists = (await Promise.all(qs.map(q => tmdb("/discover/movie", q).then(d => d.results).catch(() => [])))).map(l => l.filter(x => x.poster_path));
+  if(lists.reduce((n, l) => n + l.length, 0) < 12){ // a small country: also look at the same genres anywhere
+    const g = [...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => genreId(n, "movie")).filter(Boolean).join("|");
+    if(g) lists.push((await tmdb("/discover/movie", base + "&vote_count.gte=100&vote_average.gte=6.3&with_genres=" + encodeURIComponent(g) + without).catch(() => ({results:[]}))).results.filter(x => x.poster_path));
+  }
+  const skip = new Set([...seen, ...likes.map(bmKey), ...bookmarks.map(bmKey)]), out = [], got = new Set();
+  for(let i = 0; out.length < 20 && lists.some(l => i < l.length); i++){
+    for(const l of lists){
+      const x = l[i];
+      if(x && !got.has(x.id) && !skip.has("movie:" + x.id)){ got.add(x.id); out.push(x); }
+    }
+  }
+  return out.slice(0, 20);
+}
 function fillRow(car, query, kind = "movie"){
   if(!query) return;
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
@@ -1614,14 +1646,13 @@ function fillRow(car, query, kind = "movie"){
     ctaPosters(shown);
   };
   // A row seen in the last 3 hours shows straight from this device: no wait, no request.
-  const key = "row:" + kind + query, hit = cacheGet(key, ROW_AGE);
+  const personal = query.startsWith(PICK), key = "row:" + kind + query, hit = personal ? null : cacheGet(key, ROW_AGE); // the personal row is never kept: it follows your taste
   if(hit){ show(hit.v); car.classList.remove("loading"); return; }
   if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
-  tmdb("/discover/" + kind, query).then(data => {
+  (personal ? pickedForYou() : tmdb("/discover/" + kind, query).then(data => data.results.filter(x => x.poster_path).slice(0, 20)
+      .map(({id, title, name, release_date, first_air_date, poster_path, vote_average, vote_count}) => ({id, title, name, release_date, first_air_date, poster_path, vote_average, vote_count})))).then(list => {
     if(mine !== car._req) return;
-    const list = data.results.filter(x => x.poster_path).slice(0, 20)
-      .map(({id, title, name, release_date, first_air_date, poster_path, vote_average, vote_count}) => ({id, title, name, release_date, first_air_date, poster_path, vote_average, vote_count}));
-    cacheSet(key, list);
+    if(!personal) cacheSet(key, list);
     show(list);
   }).catch(err => { if(mine === car._req) car.replaceChildren(el("p", "note err", errorMessage(err))); })
     .finally(() => { if(mine === car._req) car.classList.remove("loading"); });
