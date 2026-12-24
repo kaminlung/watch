@@ -113,3 +113,4 @@ The version shows small, in muted gold, top right on Home (`APP_VERSION` in `ind
 - **1.11** (2026-12-24): the dark frosted band behind the iPhone status bar is now a soft fade that blends into the page.
 - **1.12** (2026-12-24): Home rows reordered: New from <country> first, Trending in <country> second (trending is not bound to the country).
 - **1.13** (2026-12-24): Get inspired: the bookmark moved from an icon on the poster to a wide secondary button under the cards ("Bookmark for later").
+- **1.14** (2026-12-24): Get inspired is a full-height screen on phones (no empty band above it), so the cards are bigger; the drag-to-close zone follows the top bar's real height.

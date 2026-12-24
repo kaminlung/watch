@@ -364,12 +364,18 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 
 #inspire{height:92dvh;max-width:560px;touch-action:none;overscroll-behavior:none}
 @media(min-width:700px){#inspire{height:min(780px,86dvh)}}
+/* On phones it is a full screen (no gap above), so the cards can be as big as the space allows. */
+@media(max-width:699px){
+  #inspire{height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0}
+  #inspire .top{height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  #inspire .top .chipb,#inspire .x{top:calc(env(safe-area-inset-top) + 6px)}
+}
 #inspire::before{display:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
 #inspire .amb.on{opacity:.55}
 #inspire .top .chipb{position:absolute;left:10px;top:4px;background:rgba(255,255,255,.12)}
 #inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:4px 16px 0}
-#inspire .deck{position:relative;flex:none;width:min(84cqw,calc((100cqh - 120px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
+#inspire .deck{position:relative;flex:none;width:min(90cqw,calc((100cqh - 112px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
   transform:translateY(calc(var(--i) * 32px)) scale(calc(1 - var(--i) * .055));filter:brightness(calc(1 - var(--i) * .2));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 .scard.drag{transition:none;cursor:grabbing}
@@ -565,7 +571,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.13";
+const APP_VERSION = "1.14";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -854,7 +860,7 @@ function enableDragClose(dlg, scroller, topOnly){ // topOnly: only a drag that s
     startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0; dragY = 0;
     scroll0 = scroller.scrollTop;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
-    inZone = startY - r.top < ZONE;
+    inZone = startY - r.top < (topOnly ? dlg.querySelector(".top").offsetHeight + 4 : ZONE);
   }, {passive:true});
   dlg.addEventListener("touchmove", e => {
     if(startY == null) return;
