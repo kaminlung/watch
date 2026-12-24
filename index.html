@@ -145,8 +145,8 @@ details.others[open]>summary{margin-bottom:12px}
 .stickybar.stuck::before{opacity:1}
 /* The Browse page's filter bar sticks to the top on its own. */
 .stickybar.fstick{z-index:19}
-/* iPhone home-screen app: the page runs under the status bar. Once scrolled, a frosted strip keeps the clock readable (the app is dark, so the clock is white). */
-html::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:40;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .25s ease}
+/* iPhone home-screen app: the page runs under the status bar. Once scrolled, a soft dark fade (no hard band) keeps the clock readable (the app is dark, so the clock is white). */
+html::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:40;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(9,9,11,.7) 0,rgba(9,9,11,.38) 55%,rgba(9,9,11,0));transition:opacity .25s ease}
 html.scrolled::before{opacity:1}
 #sat{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
@@ -561,7 +561,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.10";
+const APP_VERSION = "1.11";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
