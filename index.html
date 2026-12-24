@@ -433,6 +433,12 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* For you page */
 .ytabs{display:flex;gap:8px;margin:4px 0 16px}
 .ytabs .chipb{display:inline-flex;align-items:center}
+.kinds{display:flex;gap:6px}
+.kinds .chipb{min-height:36px;padding:0 12px;font-size:.88rem}
+.ygrid{margin-top:12px}
+.ygrid .card{transition:opacity .2s}
+.ygrid .card.gone{opacity:.35}
+.ygrid .note{grid-column:1/-1}
 .ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
 .reco{position:relative;display:grid;grid-template-columns:104px 1fr;align-items:start;gap:14px;height:184px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
 .reco::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--rbd,none) center/cover;filter:blur(30px) saturate(150%);opacity:.35;transform:scale(1.3)}
@@ -462,13 +468,14 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .isec{margin:0 0 22px}
 .isec h3{margin:0 0 10px}
 .isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
-.ipill{display:inline-flex;align-items:center;gap:7px}
+.ipill{display:inline-flex;align-items:center;gap:7px;font-weight:600!important} /* same weight on and off, so a pill never changes width */
 .ipill .str{display:inline-flex;gap:2px}
 .ipill .str i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35}
 .ipill .str i.f{opacity:1}
-.ipill.muted{color:var(--mut);text-decoration:line-through;text-decoration-color:rgba(162,157,146,.6)}
+.ipill.muted{color:var(--mut);text-decoration:line-through;text-decoration-color:rgba(162,157,146,.7);opacity:.75}
 .ipill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ipill.add{border-style:dashed;color:var(--fg)}
+.ireset[hidden]{display:none}
 .ireset{min-height:40px;padding:0 16px;border-radius:99px;background:none;border:1px solid var(--line);color:var(--mut);font-weight:600}
 </style>
 </head>
@@ -1374,12 +1381,12 @@ function afterBMChange(){
 function toggleBM(m, quiet){
   const key = bmKey(m), i = bookmarks.findIndex(b => bmKey(b) === key);
   // Tapping a just-removed item again is the same as Undo.
-  if(ghost && bmKey(ghost.item) === key && toastUndo){ dismissToast(true); return; }
+  if(ghost && ghost.list === "bm" && bmKey(ghost.item) === key && toastUndo){ dismissToast(true); return; }
   if(ghost){ ghost = null; }
   if(i >= 0){
     const [item] = bookmarks.splice(i, 1);
     if(quiet){ afterBMChange(); return; } // used by the swipe overlay, which has its own Undo
-    ghost = {item, index:i};
+    ghost = {item, index:i, list:"bm"};
     afterBMChange();
     showToast("Removed from bookmarks", () => { bookmarks.splice(Math.min(i, bookmarks.length), 0, item); ghost = null; afterBMChange(); });
   }else{
@@ -1448,11 +1455,13 @@ function afterLikeChange(){
 }
 function toggleLike(m, quiet){
   const key = bmKey(m), i = likes.findIndex(b => bmKey(b) === key);
+  if(ghost && ghost.list === "likes" && bmKey(ghost.item) === key && toastUndo){ dismissToast(true); return; } // tapping it again = Undo
   ghost = null;
   if(i >= 0){
     const [item] = likes.splice(i, 1);
+    if(!quiet) ghost = {item, index:i, list:"likes"};
     afterLikeChange();
-    if(!quiet) showToast("Removed from likes", () => { likes.splice(Math.min(i, likes.length), 0, item); afterLikeChange(); });
+    if(!quiet) showToast("Removed from likes", () => { likes.splice(Math.min(i, likes.length), 0, item); ghost = null; afterLikeChange(); });
   }else{
     likes.unshift({id:Number(m.id), kind:m.kind || "movie", title:m.title, year:m.year || "", poster:/^https:\/\/image\.tmdb\.org\//.test(m.poster || "") ? m.poster : null, rating:typeof m.rating === "number" ? m.rating : null});
     afterLikeChange();
@@ -1460,8 +1469,9 @@ function toggleLike(m, quiet){
   }
 }
 
-// The For you page: three tabs. Bookmarks and Likes are lists (poster, title, info; tap a row for the movie drawer,
-// tap the icon to remove, Undo in the toast). Interests shows a pick for you and what the app has learned.
+// The For you page: three tabs. Bookmarks and Likes are poster grids (3 across on phones, like Browse): tap a poster for the
+// movie drawer, tap its icon to remove it (it stays dimmed in place until the toast with Undo ends). Interests: see below.
+let libKind = "all"; // All / Movies / TV filter for the two grids
 function renderLib(){
   const body = $("ybody"), isBm = libTab === "bm";
   for(const [id, tab, label, n] of [["tabBm", "bm", "Bookmarks", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
@@ -1471,26 +1481,34 @@ function renderLib(){
   }
   if(libTab === "int"){ renderInterests(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
-  if(isBm && ghost) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
+  if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
   if(!items.length){
-    body.replaceChildren(el("p", "note", isBm ? "Nothing saved yet. Tap the bookmark on a poster to save it here." : "No likes yet. Tap Like in a movie's details, or swipe right in Get inspired."));
+    body.replaceChildren(el("p", "note", isBm ? "Nothing saved yet. Tap the bookmark on a poster to save it here." : "No likes yet. Tap the heart on a movie's poster, or swipe right in Get inspired."));
     return;
   }
-  const panel = el("section", "svc");
-  items.forEach(({b, gone}) => {
-    const row = el("div", "bmrow" + (gone ? " gone" : ""));
-    const open = el("button", "bmopen"); open.type = "button";
-    const thumb = b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i");
-    const txt = el("span", "bmtxt");
-    const sub = el("small", null, [b.kind === "tv" ? "TV show" : "Movie", b.year].filter(Boolean).join(" · "));
-    if(b.rating != null) sub.append(sub.textContent ? " · " : "", el("span", "score", b.rating.toFixed(1)));
-    txt.append(el("b", null, b.title), sub);
-    open.append(thumb, txt);
-    open.onclick = () => openSheet({id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating});
-    row.append(open, isBm ? bmButton(b, "") : likeButton(b, ""));
-    panel.append(row);
+  const kinds = el("div", "kinds");
+  for(const [v, label] of [["all", "All"], ["movie", "Movies"], ["tv", "TV shows"]]){
+    const b = el("button", "chipb" + (libKind === v ? " on" : ""), label);
+    b.type = "button"; b.setAttribute("aria-pressed", String(libKind === v));
+    b.onclick = () => { if(libKind !== v){ libKind = v; renderLib(); } };
+    kinds.append(b);
+  }
+  const shown = items.filter(({b}) => libKind === "all" || b.kind === libKind);
+  const grid = el("div", "grid ygrid");
+  if(!shown.length) grid.append(el("p", "note", libKind === "tv" ? "No TV shows here yet." : "No movies here yet."));
+  shown.forEach(({b, gone}) => {
+    const m = {id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating};
+    const card = el("div", "card" + (gone ? " gone" : "")), open = el("button", "open");
+    open.type = "button";
+    open.append(b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i"), el("span", null, b.title));
+    open.setAttribute("aria-label", b.title + (b.year ? " (" + b.year + ")" : ""));
+    open.onclick = () => openSheet(m);
+    card.append(open);
+    if(b.rating != null) card.append(el("em", "rate", b.rating.toFixed(1)));
+    card.append(isBm ? bmButton(m, "bmk") : likeButton(m, "bmk"));
+    grid.append(card);
   });
-  body.replaceChildren(panel);
+  body.replaceChildren(kinds, grid);
 }
 for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; renderLib(); } };
 afterLikeChange(); // paints the like buttons
@@ -2298,59 +2316,67 @@ async function drawPills(box){
   if(mine !== interestsReq || !box.isConnected) return;
   const L = prof.learned, {add, mute} = interests;
   const redraw = () => drawPills(box);
-  const change = (type, key, on, label) => {
-    const before = JSON.stringify(interests);
-    setInterest(type, key, on, type === "p" ? true : L[type].has(key));
-    redraw();
-    showToast(on ? label + " is back" : "Less " + label + " from now on", () => { interests = JSON.parse(before); saveInterests(); redraw(); });
+  const weightOf = v => typeof v === "number" ? v : v.w;
+  // Learned items, strongest first, then the ones you added yourself; muted ones are still listed (dimmed) so they can come back.
+  const listFor = (type, n) => {
+    const out = [...L[type]].map(([k, v]) => [k, weightOf(v)]).filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+    if(type !== "p") for(const k of add[type]) if(!out.some(([x]) => x === k)) out.push([k, 0]);
+    return out;
   };
-  const top = (map, n) => [...map].map(([k, v]) => [k, typeof v === "number" ? v : v.w]).filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
-  const pill = (label, w, max, onTap) => {
-    const b = el("button", "chipb on ipill"), str = el("span", "str"), dots = max ? Math.max(1, Math.ceil(3 * w / max)) : 1;
+  const isMuted = (type, k) => type === "p" ? mute.p.some(([id]) => id === k) : mute[type].includes(k);
+  const resetBtn = el("button", "ireset", "Reset my changes");
+  resetBtn.type = "button";
+  const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length); };
+  // One pill. Tapping only changes its look (same size), so the layout never jumps; tap again to undo.
+  const pill = (type, k, label, w, max) => {
+    const b = el("button", "chipb ipill"), str = el("span", "str"), dots = max && w ? Math.max(1, Math.ceil(3 * w / max)) : 3;
     b.type = "button";
     for(let i = 0; i < 3; i++) str.append(el("i", i < dots ? "f" : null));
     b.append(label, str);
-    b.setAttribute("aria-label", label + ": tap to see less of it");
-    b.onclick = onTap;
+    let on = !isMuted(type, k);
+    const paint = () => {
+      b.classList.toggle("on", on); b.classList.toggle("muted", !on);
+      b.setAttribute("aria-pressed", String(on));
+      b.setAttribute("aria-label", label + (on ? ": on, tap to see less of it" : ": off, tap to turn it back on"));
+    };
+    b.onclick = () => {
+      on = !on;
+      const name = type === "p" ? prof.p.get(k) && prof.p.get(k).name || label : k;
+      setInterest(type, type === "p" ? [k, name] : k, on, type === "p" ? true : L[type].has(k));
+      paint(); syncReset();
+    };
+    paint();
     return b;
   };
   const section = (title, nodes) => { const s = el("section", "isec"), row = el("div", "fwrap"); row.append(...nodes); s.append(el("h3", "fh", title), row); return s; };
-  const addChip = (label, items, isOn, pick) => {
+  const addChip = (label, items, type) => {
     const b = el("button", "chipb ipill add dd");
     b.type = "button";
     b.append(svgIcon(["M12 5v14M5 12h14"]), label);
-    b.onclick = () => openMenu(b, {items, multi:true, isOn, pick});
+    const isOn = v => (L[type].has(v) && !mute[type].includes(v)) || add[type].includes(v);
+    b.onclick = () => openMenu(b, {items, multi:true, isOn, pick:v => { setInterest(type, v, !isOn(v), L[type].has(v)); redraw(); }});
     return b;
   };
-  const gTop = top(prof.g, 12), gMax = gTop.length ? gTop[0][1] : 0;
-  const cTop = top(prof.c, 8), cMax = cTop.length ? cTop[0][1] : 0;
-  const pTop = top(prof.p, 10), pMax = pTop.length ? pTop[0][1] : 0;
-  const gOn = v => prof.g.has(v), cOn = v => prof.c.has(v);
+  const gl = listFor("g", 12), cl = listFor("c", 8), pl = listFor("p", 10);
+  const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
   const n = prof.likesN + prof.bmN;
   const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". Tap a pill to see less of it."
+    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". Tap a pill to see less of it, tap again to undo."
     : "Like or bookmark a few titles and what you enjoy shows up here. You can also add genres and countries yourself.");
   const out = [lead,
-    section("Genres", [...gTop.map(([g, w]) => pill(g, w, gMax, () => change("g", g, false, g))),
-      addChip("Add genre", GENRES.map(([g]) => [g, g]), gOn, v => { const on = !gOn(v); setInterest("g", v, on, L.g.has(v)); redraw(); })]),
-    section("Countries", [...cTop.map(([c, w]) => pill(flag(c) + " " + countryName(c), w, cMax, () => change("c", c, false, countryName(c)))),
-      addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), cOn, v => { const on = !cOn(v); setInterest("c", v, on, L.c.has(v)); redraw(); })])];
-  if(pTop.length) out.push(section("People", pTop.map(([id, w]) => { const name = prof.p.get(id).name; return pill(name, w, pMax, () => change("p", [id, name], false, name)); })));
-  const muted = [...mute.g.map(g => ["g", g, g]), ...mute.c.map(c => ["c", c, flag(c) + " " + countryName(c)]), ...mute.p.map(x => ["p", x, x[1]])];
-  if(muted.length) out.push(section("Less of this", muted.map(([type, key, label]) => {
-    const b = el("button", "chipb ipill muted");
-    b.type = "button";
-    b.append(svgIcon(["M12 3a9 9 0 100 18 9 9 0 000-18z", "M5.6 5.6l12.8 12.8"]), label);
-    b.setAttribute("aria-label", label + ": tap to bring it back");
-    b.onclick = () => change(type, key, true, type === "c" ? countryName(key) : label);
-    return b;
-  })));
-  if(add.g.length + add.c.length + muted.length){
-    const reset = el("button", "ireset", "Reset my changes");
-    reset.type = "button";
-    reset.onclick = () => { const before = JSON.stringify(interests); interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw(); showToast("Interests reset", () => { interests = JSON.parse(before); saveInterests(); redraw(); }); };
-    out.push(reset);
-  }
+    section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
+    section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
+  // People: learned ones, plus anyone you muted earlier (so they can be turned back on).
+  const people = pl.map(([id, w]) => [id, L.p.get(id).name, w]);
+  for(const [id, name] of mute.p) if(!people.some(([x]) => x === id)) people.push([id, name, 0]);
+  if(people.length) out.push(section("People", people.map(([id, name, w]) => pill("p", id, name, w, pMax))));
+  resetBtn.onclick = () => {
+    const before = JSON.stringify(interests);
+    interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw();
+    showToast("Interests reset", () => { interests = JSON.parse(before); saveInterests(); redraw(); });
+  };
+  syncReset();
+  out.push(resetBtn);
   box.replaceChildren(...out);
 }
 
