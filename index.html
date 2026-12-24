@@ -638,7 +638,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.99.3";
+const APP_VERSION = "1.99.4";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -877,7 +877,7 @@ function lazyPanel(cands, check, mineOf){
   const p = el("section", "svc"), btn = el("button", "cc more"); btn.type = "button";
   const good = [], mineSet = new Set(); let next = 0, shown = 0, busy = false;
   // With `mineOf`, the shown titles are split in two parts: on your services first, the others below (small labels, like search results).
-  const labYes = el("p", "sub yes", flag(homeRegion) + " On your services"), labNo = el("p", "sub", flag(homeRegion) + " Not on your services");
+  const labYes = el("p", "sub yes", "On your services"), labNo = el("p", "sub", "Not on your services");
   const exhausted = () => next >= cands.length;
   async function fill(want){ // check more titles until `want` good ones are known
     while(good.length < want && !exhausted()){
@@ -917,11 +917,11 @@ function lazyPanel(cands, check, mineOf){
 const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
-// Which of these titles stream on your services (subscription) in the Home country. Each title is looked up once (availFor keeps it for a day),
+// Which of these titles stream on your services (subscription) in any country. Each title is looked up once (availFor keeps it for a day),
 // so repeat searches are instant. If the lookups take longer than 2 seconds the results simply stay in their normal order.
 async function onYourServices(movies){
   if(!movies.length) return null;
-  const check = Promise.all(movies.map(m => availFor(m).then(d => !!d && (d[homeRegion] || []).some(n => myServices.includes(n)))));
+  const check = Promise.all(movies.map(m => availFor(m).then(onMyServices)));
   return Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]);
 }
 function renderMatches({movies, people, first, onMine}){
@@ -942,7 +942,7 @@ function renderMatches({movies, people, first, onMine}){
     box.append(el("h3", "gh", title));
     parts.forEach((rows, i) => {
       if(!rows.length) return;
-      if(onMine && key === "movies") box.append(el("p", "sub" + (i === 0 ? " yes" : ""), flag(homeRegion) + (i === 0 ? " On your services" : " Not on your services")));
+      if(onMine && key === "movies") box.append(el("p", "sub" + (i === 0 ? " yes" : ""), (i === 0 ? "On your services" : "Not on your services")));
       box.append(panel(rows));
     });
   }
@@ -1168,7 +1168,7 @@ async function showPerson(p){
       .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
     // Only titles that are on a main service somewhere. Checked 15 at a time, as the list is opened.
-    const lazy = lazyPanel(all, isStreamable, m => availFor(m).then(d => !!d && (d[homeRegion] || []).some(n => myServices.includes(n))).catch(() => false));
+    const lazy = lazyPanel(all, isStreamable, m => availFor(m).then(onMyServices).catch(() => false));
     await lazy.ready;
     if(mine !== currentPerson) return;
     out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on Netflix, Prime Video, Disney+, Apple TV or HBO Max.") : lazy.panel);
@@ -1627,6 +1627,8 @@ document.addEventListener("close", e => { if(toastEl.parentNode === e.target) do
 const availMemo = new Map(), poolQ = []; let poolN = 0;
 function poolRun(){ while(poolN < 5 && poolQ.length){ poolN++; poolQ.shift()(); } } // at most 5 requests at once
 const pooled = fn => new Promise((resolve, reject) => { poolQ.push(() => fn().then(resolve, reject).finally(() => { poolN--; poolRun(); })); poolRun(); });
+// True when the title is on one of your services (subscription) in any country of the list. The service counts, not the country.
+const onMyServices = d => !!d && Object.values(d).some(names => names.some(n => myServices.includes(n)));
 function availFor(m){
   const kind = m.kind || "movie", key = "avail:" + kind + m.id;
   if(!availMemo.has(key)){
@@ -1647,7 +1649,7 @@ function availFor(m){
 function availLine(data){
   const at = cc => (data[cc] || []).filter(n => myServices.includes(n)), fmt = cc => flag(cc) + " " + at(cc)[0] + (at(cc).length > 1 ? " +" + (at(cc).length - 1) : "");
   if(at(homeRegion).length) return fmt(homeRegion);
-  const alt = TOP_COUNTRIES.filter(c => c !== homeRegion && at(c).length).sort((a, b) => at(b).length - at(a).length)[0];
+  const alt = [...TOP_COUNTRIES, ...HOME_COUNTRIES.filter(c => !TOP_COUNTRIES.includes(c))].filter(c => c !== homeRegion && at(c).length).sort((a, b) => at(b).length - at(a).length)[0];
   return alt ? fmt(alt) : "Not on your services";
 }
 
