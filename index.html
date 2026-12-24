@@ -147,6 +147,8 @@ details.others[open]>summary{margin-bottom:12px}
 .stickybar.stuck::before{opacity:1}
 /* The Browse page's filter bar sticks to the top on its own. */
 .stickybar.fstick{z-index:19}
+/* For you: the segmented control sticks like the other bars; the negative margins keep it where it was, level with the search bar. */
+.stickybar.ybar{margin-top:-7px;margin-bottom:8px;padding:6px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
 /* iPhone home-screen app: the page runs under the status bar. Once scrolled, a soft dark fade (no hard band) keeps the clock readable (the app is dark, so the clock is white). */
 html::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:40;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(9,9,11,.7) 0,rgba(9,9,11,.38) 55%,rgba(9,9,11,0));transition:opacity .25s ease}
 html.scrolled::before{opacity:1}
@@ -202,7 +204,14 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .pwrap{position:relative;flex:none;width:min(33vw,190px)} /* about a third of the screen; capped inside the desktop drawer */
 .pwrap .poster{display:block;width:100%;border-radius:12px}
 .pwrap .bmk{top:8px;right:8px;width:34px;height:34px}
-.pwrap .bmk.left{left:8px;right:auto}
+.actions .bmpill{margin-left:auto}
+.sh{border-radius:10px;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
+.sh.line{height:14px;margin:0 0 10px}
+.sh.pillsk{height:40px;border-radius:99px}
+.sh.tilesk{height:96px;margin-bottom:14px;border-radius:16px}
+.sh.svcsk{height:180px;margin-bottom:12px;border-radius:18px}
+.skbox .actions .sh{max-width:100%}
+@media(prefers-reduced-motion:reduce){.sh{animation:none}}
 .pwrap .bmk svg{width:17px;height:17px}
 #detail .rating{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #detail .rating .dot{color:var(--mut)}
@@ -455,7 +464,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-8px} /* lines the filter bar up with the search bar and the For you tabs */
 /* For you page */
-.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 16px;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 /* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS). */
 .ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
 .ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:calc(var(--lead) - 8px);padding:0 8px;border-radius:99px;background:none;color:var(--mut);font-size:.92rem;font-weight:600;transition:color .2s}
@@ -510,10 +519,13 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   </section>
   <section class="page" id="pgBrowse" hidden></section>
   <section class="page" id="pgYou" hidden>
-    <div class="ytabs" role="tablist" aria-label="Your lists">
-      <button type="button" class="seg" role="tab" id="tabBm">Bookmarks</button>
-      <button type="button" class="seg" role="tab" id="tabLikes">Likes</button>
-      <button type="button" class="seg" role="tab" id="tabInt">Interests</button>
+    <div class="stick-sentinel" id="ysent"></div>
+    <div class="stickybar ybar" id="ybar">
+      <div class="ytabs" role="tablist" aria-label="Your lists">
+        <button type="button" class="seg" role="tab" id="tabBm">Bookmarks</button>
+        <button type="button" class="seg" role="tab" id="tabLikes">Likes</button>
+        <button type="button" class="seg" role="tab" id="tabInt">Interests</button>
+      </div>
     </div>
     <div id="ybody"></div>
   </section>
@@ -575,7 +587,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.20";
+const APP_VERSION = "1.30";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1043,9 +1055,26 @@ personDlg.addEventListener("close", () => { if(!personDlg.open) pileSync(personD
 enableDragClose(personDlg, $("pbody"));
 
 /* ================= Movie details ================= */
+// What the drawer shows while loading: the poster, title and year are already known; the rest is shimmering placeholders of the same size.
+function detailSkeleton(m){
+  const sh = (cls, style) => { const n = el("div", "sh " + cls); if(style) n.style.cssText = style; return n; };
+  const pwrap = el("div", "pwrap");
+  pwrap.append(m.poster ? Object.assign(el("img", "poster"), {src:m.poster, alt:""}) : el("div", "poster"));
+  const text = el("div"), actions = el("div", "actions");
+  actions.append(sh("pillsk", "width:92px"), sh("pillsk", "width:84px"), sh("pillsk", "width:112px"));
+  text.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), actions);
+  const head = el("div", "head"); head.append(pwrap, text);
+  const about = el("div", "about");
+  about.append(sh("line"), sh("line"), sh("line", "width:70%"));
+  const filters = el("div", "filters");
+  filters.append(sh("pillsk", "width:120px"));
+  const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
+  box.append(head, about, filters, sh("tilesk"), sh("svcsk"));
+  return box;
+}
 async function showMovie(m){
   const mine = ++currentMovie;
-  $("detail").replaceChildren(el("p", "note", "Loading…"));
+  $("detail").replaceChildren(detailSkeleton(m)); // same layout as the real drawer, so nothing jumps when the answer arrives
   try{
     // Movie info (IMDb id, rating) is a nice extra: if it fails, the availability still shows.
     const kind = m.kind || "movie";
@@ -1266,7 +1295,7 @@ function renderDetails(movie, data, info){
   const poster = movie.poster
     ? Object.assign(el("img", "poster"), {src:movie.poster, alt:"Poster of " + movie.title})
     : el("div", "poster");
-  const pwrap = el("div", "pwrap"); // the poster, with Like (top left) and Bookmark (top right) on it
+  const pwrap = el("div", "pwrap"); // the poster, with the Like heart (top right) on it; Bookmark is a text pill in the action row
   pwrap.append(poster);
   const filters = el("div", "filters");
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
@@ -1284,7 +1313,8 @@ function renderDetails(movie, data, info){
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   actions.append(shareButton(movie));
   const saved = {...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating};
-  pwrap.append(likeButton(saved, "bmk left"), bmButton(saved, "bmk"));
+  pwrap.append(likeButton(saved, "bmk"));
+  actions.append(bmButton(saved, "pill bmpill", true)); // pushed to the right edge by CSS
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   const r = el("p", "rating");
   if(info && info.vote_count > 0) r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB");
@@ -2744,6 +2774,7 @@ function showPage(p){
 document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => showPage(t.dataset.p); });
 const startPage = location.hash.slice(1);
 $("ver").textContent = "v" + APP_VERSION;
+watchSticky($("ysent"), $("ybar"), () => statusBar());
 
 
 
