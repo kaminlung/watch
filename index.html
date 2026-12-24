@@ -185,8 +185,8 @@ html.scrolled::before{opacity:1}
 /* Poster badges (rating, bookmark / heart, logos): all 24px high, 5px from the poster edge, so they line up in one row */
 .rate{position:absolute;top:5px;left:5px;display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:99px;background:rgba(12,11,10,.66);color:#f6dc9b;font-style:normal;font-size:.78rem;font-weight:600;line-height:1}
 .card span{overflow-wrap:anywhere;display:block;margin-top:4px;font-size:.85rem;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-/* Phones: big carousel posters like the IMDb app, almost 3 showing: 2 whole posters and about 80% of the third (16 edge + 2 posters + 2 gaps of 10 + 0.83 poster = screen width, so a poster is (width - 36px) / 2.83: 125px on a 390px phone) */
-@media(max-width:599px){.car .card{width:calc((100vw - 36px)/2.83)}}
+/* Phones: carousel posters as large as the grid posters allow while 3 are whole and a 10px hint of the 4th shows (16 edge + 3 posters + 3 gaps of 10 + 10 hint = screen width): 111px on a 390px phone, the grid has 113px */
+@media(max-width:599px){.car .card{width:calc((100vw - 56px)/3)}}
 .card.sk{pointer-events:none}
 .card.sk i{background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite} /* the same moving shimmer as the drawers */
 @media(prefers-reduced-motion:reduce){.card.sk i{animation:none}.car,.chipb,button,summary{transition:none}}
@@ -661,7 +661,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.22";
+const APP_VERSION = "2.1.23";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
