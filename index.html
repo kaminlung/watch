@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.33";
+const APP_VERSION = "1.40";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -593,6 +593,7 @@ const TMDB_KEY = "8c09f72ededaef2cb9baaa9c5c28964a";
 const SA_HOST = "streaming-availability.p.rapidapi.com";
 const HAS_SA = !API_KEY.startsWith("YOUR_");
 const TMDB = "https://api.themoviedb.org/3";
+let interestGenres = "", interestsDirty = true; // for the "Picked for you" Home row (see updateInterestRow)
 const POSTER = "https://image.tmdb.org/t/p/w342";
 
 // Services shown first, in this order. Everything else goes under "Other services".
@@ -1407,6 +1408,7 @@ function refreshBM(){
   refreshLists();
 }
 function afterBMChange(){
+  interestsDirty = true;
   try{ localStorage.setItem(BM_KEY, JSON.stringify(bookmarks)); }catch{}
   refreshBM();
 }
@@ -1476,6 +1478,7 @@ function likeButton(m, cls, label){
   return b;
 }
 function afterLikeChange(){
+  interestsDirty = true;
   try{ localStorage.setItem(LIKE_KEY, JSON.stringify(likes)); }catch{}
   document.querySelectorAll(".lk[data-k]").forEach(paintLike);
   refreshLists();
@@ -1556,6 +1559,18 @@ try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) ho
 
 const NEW_DAYS = 365; // "New" rows: titles made in this country in the last 12 months, newest first
 const isoDay = d => d.toISOString().slice(0, 10);
+// The "Picked for you" row: films made in this country in your top genres (from the Interests tab). Empty until you have interests, then the row stays hidden.
+async function updateInterestRow(){
+  interestsDirty = false;
+  let ids = "";
+  try{
+    const prof = await tasteProfile();
+    ids = [...prof.g].sort((a, b) => b[1] - a[1]).map(([n]) => genreId(n, "movie")).filter(Boolean).slice(0, 3).join("|"); // "|" = any of these genres
+  }catch{ interestsDirty = true; return; }
+  if(ids === interestGenres) return;
+  interestGenres = ids;
+  applyRows();
+}
 const ROWS = () => {
   const now = new Date();
   const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion;
@@ -1568,6 +1583,9 @@ const ROWS = () => {
       base + byDate("primary_release_date") + onFive + "&with_origin_country=" + homeRegion +
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
     // What is most popular to stream in this country right now, made anywhere.
+    // Second row: made in this country, in your top genres. No query (row hidden) while you have no interests.
+    ["Picked for you from " + countryName(homeRegion), "heart",
+      interestGenres ? base + byPop + onFive + "&with_origin_country=" + homeRegion + "&with_genres=" + encodeURIComponent(interestGenres) : null],
     ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
@@ -1584,6 +1602,7 @@ const ROWS = () => {
 
 const ROW_AGE = 3 * 36e5;
 function fillRow(car, query, kind = "movie"){
+  if(!query) return;
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
   const show = list => {
@@ -1661,6 +1680,7 @@ offscreen?.observe($("f"));
 // Line icons for the new rows (trend arrow, gem), in the same tile as the sparkle.
 function rowIcon(key){
   if(key === "new") return sparkleIcon();
+  if(key === "heart"){ const h = heartIcon(24); h.setAttribute("class", "ico"); return h; }
   const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M6 3h12l4 6-10 12L2 9z", "M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"], "ico");
   svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
   return svg;
@@ -1690,7 +1710,8 @@ function buildHome(){
     const car = el("div", "car");
     car._query = query; car._kind = kind || "movie";
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
-    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
+    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car, h};
+    h.hidden = car.hidden = !query;
     if(iconKey === "flag"){ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); }
     else h.append(rowIcon(iconKey));
     h.append(text);
@@ -1724,6 +1745,7 @@ function applyRows(){
   ROWS().forEach(([title, , query], i) => {
     const r = rowRefs[i];
     r.text.nodeValue = title;
+    r.h.hidden = r.car.hidden = !query; // the "Picked for you" row has no query until you have interests
     if(r.flagEl) r.flagEl.textContent = flag(homeRegion);
     r.car._query = query;
     if(r.car._loaded) fillRow(r.car, query, r.car._kind);
@@ -1791,7 +1813,7 @@ let interests = (() => {
                   p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []}};
   }catch{ return empty; }
 })();
-const saveInterests = () => { try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+const saveInterests = () => { interestsDirty = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
 function applyInterests(prof){
   const {add, mute} = interests;
   add.g.forEach(n => prof.g.set(n, Math.max(0, prof.g.get(n) || 0) + 1));
@@ -1807,7 +1829,7 @@ function applyInterests(prof){
 let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }catch{ return {}; } })();
 // Titles swiped "Not for me" (genres kept), a gentle signal against those genres.
 let skips = (() => { try{ const a = JSON.parse(localStorage.getItem("skips")); return Array.isArray(a) ? a.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : []; }catch{ return []; } })();
-const saveSkips = () => { skips = skips.slice(-80); try{ localStorage.setItem("skips", JSON.stringify(skips)); }catch{} };
+const saveSkips = () => { interestsDirty = true; skips = skips.slice(-80); try{ localStorage.setItem("skips", JSON.stringify(skips)); }catch{} };
 let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
 function genreName(kind, id){
   if(!genreNames){
@@ -2335,7 +2357,7 @@ async function drawPills(box){
     const key = type === "p" ? [k, name] : k, learned = type === "p" ? true : L[type].has(k);
     b.onclick = () => {
       setInterest(type, key, false, learned);
-      b.remove(); syncReset();
+      redraw(); // a removed person adds the "Removed" chip, so the section is drawn again
       showToast("Removed " + (type === "p" ? name : label.replace(/^\p{Regional_Indicator}{2}\s*/u, "")), () => { setInterest(type, key, true, learned); redraw(); });
     };
     return b;
@@ -2359,7 +2381,15 @@ async function drawPills(box){
     section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
     section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
   const people = pl.map(([id, w]) => [id, L.p.get(id).name, w]);
-  if(people.length) out.push(section("People", people.map(([id, name, w]) => pill("p", id, name, w, pMax))));
+  const peopleNodes = people.map(([id, name, w]) => pill("p", id, name, w, pMax));
+  if(mute.p.length){ // removed people come back from here
+    const back = el("button", "chipb ipill add dd");
+    back.type = "button";
+    back.append(svgIcon(["M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5"]), "Removed (" + mute.p.length + ")");
+    back.onclick = () => openMenu(back, {items:mute.p.map(([id, name]) => [id, name]), multi:false, isOn:() => false, pick:id => { const m = mute.p.find(([x]) => x === id); setInterest("p", m, true, true); redraw(); }});
+    peopleNodes.push(back);
+  }
+  if(peopleNodes.length) out.push(section("People", peopleNodes));
   resetBtn.onclick = () => {
     const before = JSON.stringify(interests);
     interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw();
@@ -2755,6 +2785,7 @@ function showPage(p){
   document.querySelectorAll("#tabbar .tab").forEach(t => { if(t.dataset.p === p) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
   ghost = null;
   if(p === "you") renderLib();
+  if(p === "home" && interestsDirty) updateInterestRow();
   if(p === "browse" && !gridStarted) loadGrid(); // the grid waits until Browse is first opened
   history.replaceState(history.state, "", p === "home" ? location.pathname + location.search : "#" + p);
   scrollTo({top:pageScroll[p] || 0, behavior:"instant"});
@@ -2781,6 +2812,7 @@ watchSticky($("ysent"), $("ybar"), () => statusBar());
   }catch{}
 })();
 buildHome();
+updateInterestRow();
 if(startPage) showPage(startPage);
 </script>
 <script>
