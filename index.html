@@ -626,7 +626,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.81";
+const APP_VERSION = "1.82";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -666,6 +666,7 @@ const flag = cc => cc.toUpperCase().replace(/./g, c => String.fromCodePoint(1273
 const canonicalService = name => (MAIN_SERVICES.find(([, re]) => re.test(name.trim())) || [name])[0];
 
 function errorMessage(err){
+  if(err instanceof TypeError && navigator.onLine === false) return "You're offline. Connect to the internet and try again.";
   if(err instanceof TypeError)
     return "Couldn't reach the data service. Check your connection, or open the page in Safari or Chrome.";
   const sa = err.source === "streaming";
@@ -1559,6 +1560,9 @@ function dismissToast(runUndo){
   else if(ghost){ ghost = null; refreshLists(); } // the removal is final: the dimmed row goes away
 }
 $("toastUndo").onclick = () => dismissToast(true);
+// Losing or getting back the connection: one short message (never over a toast that still has an Undo).
+window.addEventListener("offline", () => { if(!toastUndo) showToast("You're offline"); });
+window.addEventListener("online", () => { if(!toastUndo) showToast("Back online"); });
 // A closing drawer hands the toast back to the page, so it keeps showing for its remaining time.
 document.addEventListener("close", e => { if(toastEl.parentNode === e.target) document.body.append(toastEl); }, true);
 
