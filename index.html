@@ -1565,7 +1565,7 @@ const inspireDlg = $("inspire"), deckEl = $("deck"), ambs = [...inspireDlg.query
 const SEEN_KEY = "seen", BIG_POSTER = "https://image.tmdb.org/t/p/w500";
 let seen = (() => { try{ const a = JSON.parse(localStorage.getItem(SEEN_KEY)); return Array.isArray(a) ? a.filter(k => /^(movie|tv):\d{1,9}$/.test(k)) : []; }catch{ return []; } })();
 const saveSeen = () => { seen = seen.slice(-3000); try{ localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }catch{} };
-const inspire = {region:null, manual:false, queue:[], deck:[], trail:[], pages:{movie:new Set(), tv:new Set()}, total:{}, loading:false, exhausted:false, error:null, req:0, amb:0, ambKey:""};
+const inspire = {region:null, manual:false, queue:[], pools:{taste:[], local:[], related:[], random:[]}, mix:{}, deck:[], trail:[], used:{}, total:{}, dry:0, loading:false, exhausted:false, error:null, req:0, amb:0, ambKey:""};
 
 function inspireItem(x, kind){
   return {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, big:BIG_POSTER + x.poster_path,
@@ -1574,46 +1574,159 @@ function inspireItem(x, kind){
 const knownKey = m => m.kind + ":" + m.id;
 const isKnown = m => seen.includes(knownKey(m)) || bookmarks.some(b => bmKey(b) === knownKey(m)) || inspire.deck.some(d => knownKey(d.m) === knownKey(m)) || inspire.queue.some(q => knownKey(q) === knownKey(m));
 
-// One request per kind, on a random page we haven't used yet. Returns how many new titles it queued.
-async function inspireFetch(){
+// ---- What you like, worked out from your bookmarks ----
+// Per bookmarked title we keep genres, country of origin and the people behind it (directors / creators and top cast).
+// Looked up once from TMDB and kept on this device, so it costs nothing next time.
+let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }catch{ return {}; } })();
+let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
+function genreName(kind, id){
+  if(!genreNames){
+    genreNames = {movie:{}, tv:{}};
+    GENRES.forEach(([name, mv, tv]) => { mv.forEach(i => genreNames.movie[i] = name); tv.forEach(i => genreNames.tv[i] = name); });
+  }
+  return genreNames[kind][id];
+}
+const genreId = (name, kind) => { const g = GENRES.find(([n]) => n === name); return g && g[kind === "movie" ? 1 : 2][0] || null; };
+async function tasteOf(b){
+  const key = bmKey(b);
+  if(tasteStore[key]) return tasteStore[key];
+  const d = await tmdb("/" + b.kind + "/" + b.id, "&append_to_response=credits");
+  const cr = d.credits || {}, people = [];
+  (b.kind === "movie" ? (cr.crew || []).filter(c => c.job === "Director") : d.created_by || []).slice(0, 2).forEach(c => people.push([c.id, c.name]));
+  (cr.cast || []).slice(0, 3).forEach(c => people.push([c.id, c.name]));
+  tasteStore[key] = {
+    g:[...new Set((d.genres || []).map(g => genreName(b.kind, g.id)).filter(Boolean))],
+    c:(d.origin_country && d.origin_country.length ? d.origin_country : (d.production_countries || []).map(c => c.iso_3166_1)).slice(0, 2),
+    p:people};
+  return tasteStore[key];
+}
+// Newer bookmarks count more (1.0 down to 0.5). Returns weighted maps of genres, countries and people.
+async function tasteProfile(){
+  const list = bookmarks.slice(0, 30), before = Object.keys(tasteStore).length;
+  const got = await Promise.all(list.map(b => tasteOf(b).catch(() => null)));
+  if(Object.keys(tasteStore).length !== before){
+    const keep = new Set(bookmarks.map(bmKey));
+    for(const k of Object.keys(tasteStore)) if(!keep.has(k)) delete tasteStore[k];
+    try{ localStorage.setItem("taste", JSON.stringify(tasteStore)); }catch{}
+  }
+  const prof = {g:new Map(), c:new Map(), p:new Map(), movieShare:.5, n:0};
+  let mv = 0, all = 0;
+  got.forEach((t, i) => {
+    if(!t) return;
+    const w = 1 - i / (list.length * 2);
+    prof.n++; all += w; if(list[i].kind === "movie") mv += w;
+    t.g.forEach(n => prof.g.set(n, (prof.g.get(n) || 0) + w));
+    t.c.forEach(n => prof.c.set(n, (prof.c.get(n) || 0) + w));
+    t.p.forEach(([id, name]) => prof.p.set(id, {name, w:(prof.p.get(id) ? prof.p.get(id).w : 0) + w}));
+  });
+  if(all) prof.movieShare = mv / all;
+  return prof;
+}
+const pickWeighted = entries => { // [[value, weight], ...]
+  let r = Math.random() * entries.reduce((t, [, w]) => t + w, 0);
+  for(const [v, w] of entries){ if((r -= w) < 0) return v; }
+  return entries[entries.length - 1][0];
+};
+// How the cards are mixed. With bookmarks: about half match your taste, a fifth are made in the chosen country, a fifth are by people from
+// your bookmarks, a tenth is random. Without bookmarks yet: mostly the chosen country, some random.
+function activeMix(prof){
+  if(!prof.n) return {local:.65, random:.35};
+  const m = {taste:.5, local:.2, related:.2, random:.1};
+  if(!prof.p.size){ m.taste += m.related; delete m.related; }
+  return m;
+}
+// The TMDB query for one source. `related` only exists for movies (TV discover cannot filter by person).
+function sourceQuery(src, prof){
+  const region = inspire.region;
+  let kind = Math.random() < .5 ? "movie" : "tv", extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3";
+  if(src === "local"){
+    extra = "&with_origin_country=" + region; votes = "&vote_count.gte=30&vote_average.gte=6";
+  }else if(src === "related"){
+    const who = pickWeighted([...prof.p].map(([id, o]) => [id, o.w]));
+    kind = "movie"; extra = "&with_people=" + who; votes = "&vote_count.gte=10";
+  }else if(src === "taste"){
+    kind = Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv";
+    const names = [];
+    if(prof.g.size){
+      const pool = [...prof.g];
+      names.push(pickWeighted(pool));
+      if(Math.random() < .35){ const rest = pool.filter(([n]) => n !== names[0]); if(rest.length) names.push(pickWeighted(rest)); }
+    }
+    let ids = names.map(n => genreId(n, kind));
+    if(ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
+    ids = ids.filter(Boolean);
+    if(ids.length) extra += "&with_genres=" + ids.join(",");
+    const r = Math.random();
+    const cc = r < .45 ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
+    if(cc){ extra += "&with_origin_country=" + cc; votes = "&vote_count.gte=40&vote_average.gte=6"; }
+    else votes = "&vote_count.gte=100&vote_average.gte=6";
+  }
+  return {kind, sig:src + kind + extra, query:"&with_watch_monetization_types=flatrate&watch_region=" + region + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
+    "&sort_by=popularity.desc" + votes + extra + (kind === "movie" ? "&with_runtime.gte=60" : "")};
+}
+// One request per source whose pool is running low, each on a random page of its own query that we haven't used yet.
+async function fetchRound(prof, mix){
   const st = inspire, mine = st.req;
-  st.loading = true; st.error = null;
-  try{
-    const base = "&with_watch_monetization_types=flatrate&watch_region=" + st.region + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
-      "&sort_by=popularity.desc&vote_count.gte=150&vote_average.gte=6.3";
-    const lists = await Promise.all(["movie", "tv"].map(async kind => {
-      const cap = Math.min(st.total[kind] || 12, 30), free = [];
-      for(let p = 1; p <= cap; p++) if(!st.pages[kind].has(p)) free.push(p);
-      if(!free.length) return [];
-      const page = free[Math.floor(Math.random() * free.length)];
-      st.pages[kind].add(page);
-      const data = await tmdb("/discover/" + kind, base + (kind === "movie" ? "&with_runtime.gte=60" : "") + "&page=" + page);
-      st.total[kind] = data.total_pages || 1;
-      return data.results.filter(x => x.poster_path).map(x => inspireItem(x, kind));
-    }));
-    if(mine !== st.req) return 0;
-    const mixed = [];
-    for(let i = 0; i < Math.max(...lists.map(l => l.length)); i++) for(const l of lists) if(l[i]) mixed.push(l[i]);
-    for(let i = mixed.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
-    let added = 0;
-    for(const m of mixed) if(!isKnown(m)){ st.queue.push(m); added++; }
-    if(!added && lists.every(l => !l.length)) st.exhausted = true;
-    return added;
-  }catch(err){
-    if(mine === st.req) st.error = err;
-    return 0;
-  }finally{ if(mine === st.req) st.loading = false; }
+  const srcs = Object.keys(mix).filter(s => st.pools[s].length < 6);
+  let failed = 0, lastErr = null, total = 0;
+  await Promise.all(srcs.map(async src => {
+    // A person (or genre mix) can have nothing on these services in this country, so a source tries a few different queries.
+    for(let attempt = 0, got = 0; attempt < (src === "related" ? 4 : 2) && !got; attempt++){
+      try{
+        const q = sourceQuery(src, prof), cap = st.total[q.sig] ? Math.min(st.total[q.sig], 20) : 3;
+        const used = st.used[q.sig] ||= new Set(), free = [];
+        for(let p = 1; p <= cap; p++) if(!used.has(p)) free.push(p);
+        if(!free.length) continue;
+        const page = free[Math.floor(Math.random() * free.length)];
+        used.add(page);
+        const data = await tmdb("/discover/" + q.kind, q.query + "&page=" + page);
+        if(mine !== st.req) return;
+        st.total[q.sig] = data.total_pages || 1;
+        const items = data.results.filter(x => x.poster_path).map(x => inspireItem(x, q.kind));
+        for(let i = items.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+        for(const m of items) if(!isKnown(m) && !Object.values(st.pools).some(pl => pl.some(x => knownKey(x) === knownKey(m)))){ m.why = src; st.pools[src].push(m); total++; got++; }
+      }catch(err){ failed++; lastErr = err; break; }
+    }
+  }));
+  if(mine !== st.req) return 0;
+  if(srcs.length && failed === srcs.length) st.error = lastErr;
+  return total;
+}
+// Moves cards from the pools into the queue, picking the pool by the mix above, so every batch has the right proportions.
+function pump(){
+  const st = inspire;
+  while(st.queue.length < 14){
+    const avail = Object.keys(st.pools).filter(s => st.pools[s].length).map(s => [s, st.mix[s] || .1]);
+    if(!avail.length) break;
+    const m = st.pools[pickWeighted(avail)].shift();
+    if(!isKnown(m)) st.queue.push(m);
+  }
 }
 async function topUp(){
   const st = inspire;
   if(st.loading || st.exhausted) return;
   const mine = st.req;
-  for(let tries = 0; tries < 4 && st.queue.length < 8 && !st.exhausted && !st.error && mine === st.req; tries++){
-    await inspireFetch();
-    if(mine !== st.req) return;
-    fillDeck(true);
+  st.loading = true; st.error = null;
+  try{
+    for(let tries = 0; tries < 4 && st.queue.length < 8 && !st.exhausted && !st.error && mine === st.req; tries++){
+      const prof = await tasteProfile();
+      if(mine !== st.req) return;
+      st.mix = activeMix(prof);
+      pump();
+      if(st.queue.length < 8){
+        const added = await fetchRound(prof, st.mix);
+        if(mine !== st.req) return;
+        st.dry = added ? 0 : st.dry + 1;
+        pump();
+        if(st.dry >= 3 && !st.queue.length) st.exhausted = true;
+      }
+      fillDeck(true);
+    }
+  }catch(err){
+    if(mine === st.req) st.error = err;
+  }finally{
+    if(mine === st.req){ st.loading = false; fillDeck(true); }
   }
-  if(mine === st.req) fillDeck(true);
 }
 
 function buildSwipeCard(m){
@@ -1668,7 +1781,7 @@ function paintStatus(){
   box.append(el("b", null, st.error ? "Couldn't load picks" : "You've been through them all"),
              el("span", null, st.error ? errorMessage(st.error) : "Pick another country above, or bring back the ones you swiped away."), again);
   again.onclick = () => {
-    if(!st.error){ seen = []; saveSeen(); st.pages = {movie:new Set(), tv:new Set()}; st.exhausted = false; }
+    if(!st.error){ seen = []; saveSeen(); st.used = {}; st.total = {}; st.dry = 0; st.exhausted = false; }
     st.error = null; fillDeck();
   };
   deckEl.append(box);
@@ -1778,7 +1891,7 @@ function paintInspireCountry(){ inspireCountryBtn.textContent = flag(inspire.reg
 function resetInspire(cc){
   const st = inspire;
   st.region = cc; st.req++; st.loading = false; st.exhausted = false; st.error = null;
-  st.queue = []; st.trail = []; st.pages = {movie:new Set(), tv:new Set()}; st.total = {};
+  st.queue = []; st.trail = []; st.pools = {taste:[], local:[], related:[], random:[]}; st.used = {}; st.total = {}; st.dry = 0;
   st.deck.forEach(d => d.node.remove()); st.deck = []; st.ambKey = "";
   paintInspireCountry();
   fillDeck();
