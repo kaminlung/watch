@@ -359,7 +359,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 /* ---------- Inspire: gold call-to-action and the swipe overlay ---------- */
 .cta{position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:22px 0 2px;padding:8px 14px 8px 8px;border:0;border-radius:18px;text-align:left;color:#1a1203;background:none;transition:transform .15s}
-.cta .bg{position:absolute;inset:0;z-index:-1;overflow:hidden;border:1px solid rgba(255,243,214,.55);border-radius:18px;background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 8px 28px rgba(224,180,90,.26);transition:box-shadow .25s}
+.cta .bg,.first .bg{position:absolute;inset:0;z-index:-1;overflow:hidden;border:1px solid rgba(255,243,214,.55);border-radius:18px;background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 8px 28px rgba(224,180,90,.26);transition:box-shadow .25s}
 .cta:hover .bg{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 10px 36px rgba(224,180,90,.42)}
 .cta .bg::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg) translateX(-150%);pointer-events:none}
 /* Two little posters, fanned out, taller than the button so they peek over its top edge. */
@@ -456,6 +456,19 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{from{scale:1.6}}
 @media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
+/* For you, first state: nothing saved yet. Same gold panel as the Get inspired button, with two posters peeking over the top edge. */
+.first{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;margin:calc(var(--lead) + 40px) 0 0;padding:0 22px 22px;border-radius:22px;text-align:center;color:#1a1203}
+.first .bg{border-radius:22px}
+.first .cards{position:relative;flex:none;width:130px;height:104px;margin-top:-56px}
+.first .cards i{position:absolute;bottom:0;width:70px;height:105px;border-radius:9px;border:2px solid rgba(255,250,235,.85);background:linear-gradient(160deg,#5a2b2b,#1d1416) center/cover no-repeat;box-shadow:0 8px 18px rgba(70,40,5,.45)}
+.first .cards i:first-child{left:4px;rotate:-10deg;transform-origin:50% 100%}
+.first .cards i:last-child{left:56px;rotate:8deg;transform-origin:50% 100%;background-color:#1d2433;background-image:linear-gradient(160deg,#2b3d5a,#141821)}
+.first b{display:block;margin-top:14px;font-size:1.2rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.first p{margin:8px 0 0;max-width:32ch;font-size:.92rem;line-height:1.45;color:rgba(26,18,3,.8)}
+.first .start{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:18px;padding:0 22px;border:0;border-radius:99px;background:#1a1203;color:#f8e2a8;font-size:.95rem;font-weight:800;box-shadow:0 6px 16px rgba(70,40,5,.35)}
+.first .start svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ytabs.off::before{opacity:0}
+.ytabs.off .seg{opacity:.4;cursor:default}
 @media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go,.cta .bg{transition:none}}
 /* ---------- Pages and the glass tab bar ---------- */
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -591,7 +604,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.65";
+const APP_VERSION = "1.70";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1409,9 +1422,10 @@ const loadItems = key => (() => {
 let bookmarks = loadItems(BM_KEY), likes = loadItems(LIKE_KEY); // likes: same item shape; a Like feeds the Get inspired picks more than a bookmark does
 const bmKey = m => (m.kind || "movie") + ":" + m.id;
 const toastEl = $("toast");
+let youFresh = false; // the For you page is showing its first state (nothing saved yet)
 let libTab = "bm"; // which tab of the For you page is showing: "bm", "likes" or "int"
 const youOpen = () => !$("pgYou").hidden;
-const refreshLists = () => { if(youOpen() && libTab !== "int") renderLib(); }; // the Interests tab is not redrawn by list changes
+const refreshLists = () => { if(youOpen() && (libTab !== "int" || youFresh !== isFirstState())) renderLib(); }; // the Interests tab is not redrawn by list changes
 let ghost = null;                 // the item just removed: stays dimmed in the open list until the toast ends
 let toastTimer = 0, toastUndo = null;
 
@@ -1534,14 +1548,28 @@ function toggleLike(m, quiet){
 // The For you page: three tabs. Bookmarks and Likes are poster grids (3 across on phones, like Browse): tap a poster for the
 // movie drawer, tap its icon to remove it (it stays dimmed in place until the toast with Undo ends). Interests: see below.
 let libKind = "all"; // All / Movies / TV filter for the two grids
+// First state: nothing on the watchlist, no likes, no interests added by hand (and no removal still waiting for its Undo).
+const isFirstState = () => !bookmarks.length && !likes.length && !ghost && !interests.add.g.length && !interests.add.c.length;
+function buildFirst(){
+  const box = el("section", "first"), cards = el("span", "cards"), go = el("button", "start", "Start swiping");
+  cards.append(el("i"), el("i")); cards.setAttribute("aria-hidden", "true");
+  go.type = "button"; go.append(svgIcon(["M9 5l7 7-7 7"])); go.onclick = openInspire;
+  box.append(el("span", "bg"), cards, el("b", null, "Get your own picks"),
+    el("p", null, "To get the best suggestions and personal recommendations, use Get inspired to tell us which movies you like and which you don't."), go);
+  if(ctaUrls) box.querySelectorAll(".cards i").forEach((c, i) => { c.style.backgroundImage = ctaUrls[i]; });
+  return box;
+}
 function renderLib(){
-  const body = $("ybody"), isBm = libTab === "bm";
+  const body = $("ybody"), isBm = libTab === "bm", fresh = youFresh = isFirstState();
+  document.querySelector(".ytabs").classList.toggle("off", fresh);
   for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
-    const t = $(id), on = libTab === tab;
+    const t = $(id), on = !fresh && libTab === tab;
+    t.disabled = fresh;
     t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
   }
   document.querySelector(".ytabs").style.setProperty("--seg", ["bm", "likes", "int"].indexOf(libTab));
+  if(fresh){ body.replaceChildren(buildFirst()); return; }
   if(libTab === "int"){ renderInterests(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
@@ -1839,12 +1867,13 @@ function buildCta(){
   return b;
 }
 // The two little cards on the button show real posters, from the first row that loads.
-let ctaFilled = false;
+let ctaFilled = false, ctaUrls = null;
 function ctaPosters(list){
-  const cards = document.querySelectorAll(".cta .cards i"), withPoster = list.filter(({x}) => x.poster_path);
+  const cards = document.querySelectorAll(".cta .cards i, .first .cards i"), withPoster = list.filter(({x}) => x.poster_path);
   if(ctaFilled || withPoster.length < 2 || cards.length < 2) return;
   ctaFilled = true;
-  cards.forEach((c, i) => { c.style.backgroundImage = 'url("' + POSTER + withPoster[i].x.poster_path + '")'; });
+  ctaUrls = withPoster.slice(0, 2).map(({x}) => 'url("' + POSTER + x.poster_path + '")');
+  cards.forEach((c, i) => { c.style.backgroundImage = ctaUrls[i % 2]; });
 }
 
 const inspireDlg = $("inspire"), deckEl = $("deck"), ambs = [...inspireDlg.querySelectorAll(".amb")];
