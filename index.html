@@ -483,9 +483,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act.small{color:var(--mut)}
 #inspire .act.seen.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
 #inspire .act:disabled{opacity:.35}
-#inspire .act .cnt{position:absolute;top:-4px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(246,220,155,.95);color:#1a1203;font-size:.75rem;font-weight:600;text-transform:none;letter-spacing:0}
-#inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
-@keyframes bump{from{scale:1.6}}
 @media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
 /* For you, first state: nothing saved yet. Same gold panel as the Get inspired button, with two posters peeking over the top edge. */
 .first{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;margin:calc(var(--lead) + 40px) 0 0;padding:0 22px 22px;border-radius:22px;text-align:center;color:#1a1203}
@@ -650,7 +647,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Liked it</button>
+    <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg></i>Liked it</button>
   </div>
 </dialog>
 
@@ -659,7 +656,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.18";
+const APP_VERSION = "2.1.19";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2509,10 +2506,6 @@ function paintStatus(){
 
 function updateInspireUI(){
   $("actUndo").disabled = !inspire.trail.length;
-  const c = $("inspireCnt"), was = c.textContent;
-  c.hidden = !likes.length;
-  c.textContent = likes.length > 99 ? "99+" : String(likes.length);
-  if(was !== c.textContent && !c.hidden){ c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
 }
 // p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up), d from 0 to 1 (swiped down = Watchlist): the tags, the buttons and the cards behind react to the drag.
 function dragProgress(p, u = 0, d = 0){ // d: 0 to 1, swiped down (Watchlist)
