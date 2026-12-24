@@ -309,19 +309,27 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 /* ---------- Bookmarks: icon on posters, header button, list drawer, toast ---------- */
 .card .open{display:block;width:100%;min-height:0;padding:0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:8px}
 .rate{pointer-events:none}
-.bm svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bm.on svg{fill:currentColor}
+.bm svg,.lk svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bm.on svg,.lk.on svg{fill:currentColor}
 .bmk{position:absolute;top:6px;right:6px;z-index:2;display:grid;place-items:center;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:rgba(12,11,10,.45);border:1px solid rgba(255,255,255,.22);color:#fff;-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .bmk::before{content:"";position:absolute;inset:-6px} /* bigger tap area than the circle */
 .bmk svg{width:15px;height:15px}
 .bmk.on{color:#f6dc9b;border-color:rgba(246,220,155,.5)}
-.pill.bm.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
+.pill.bm.on,.pill.lk.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
 .titlebar{position:relative}
 .bmtop{position:absolute;top:-4px;right:0;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--fg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .bmtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bmtop .cnt{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.75rem;font-weight:600}
 #bmbody{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-.bmh{margin:4px 0 14px}
+/* The list is a full screen with two tabs (Bookmarks, Likes). */
+#bookmarks.screen{width:100%;max-width:none;height:100dvh;max-height:none;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
+.screen .top{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);cursor:default}
+.screen .x{top:calc(env(safe-area-inset-top) + 6px)}
+.screen .tabs{display:flex;gap:8px}
+.screen .tabs .chipb{display:inline-flex;align-items:center}
+#bmbody>*{max-width:640px;margin-left:auto;margin-right:auto}
+@media(prefers-reduced-motion:no-preference){#bookmarks.screen[open]{animation:screenin .3s cubic-bezier(.2,.8,.2,1)}}
+@keyframes screenin{from{translate:48px 0;opacity:0}}
 .bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
 .bmrow+.bmrow{border-top:1px solid var(--line)}
 .bmrow.gone{opacity:.4}
@@ -330,9 +338,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmtxt{display:block;min-width:0}
 .bmtxt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 .bmtxt small{display:block;margin-top:2px;color:var(--mut);font-size:.85rem}
-.bmrow .bm{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
-.bmrow .bm.on{color:#f6dc9b}
-.bmrow .bm svg{width:20px;height:20px}
+.bmrow .bm,.bmrow .lk{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
+.bmrow .bm.on,.bmrow .lk.on{color:#f6dc9b}
+.bmrow .bm svg,.bmrow .lk svg{width:20px;height:20px}
 #toast{position:fixed;left:50%;width:max-content;white-space:nowrap;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;pointer-events:auto;transition-delay:0s}
 #toast span{flex:none}
@@ -380,7 +388,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .tag{position:absolute;top:22px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scard .tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .scard .tag.no{left:18px;color:#e9e6df;border:2px solid rgba(233,230,223,.8);background:rgba(20,18,16,.45);rotate:-10deg}
-.scard .tag.seen{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
+.scard .tag.mark{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
 .scard .tag.yes{right:18px;color:#1a1203;border:2px solid #f6dc9b;background:rgba(246,220,155,.88);rotate:10deg}
 .scard.sk{display:grid;place-items:center}
 .scard.sk::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
@@ -399,13 +407,13 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--fg);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 #inspire .act i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(12,11,10,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s;transform:scale(var(--s,1))}
 #inspire .act svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#inspire .act.save i{color:#f6dc9b;border-color:rgba(246,220,155,.4)}
-#inspire .act.save.hot i{background:linear-gradient(180deg,rgba(246,220,155,.5),rgba(224,180,90,.3));color:#fff3d6;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 30px rgba(224,180,90,.5)}
+#inspire .act.like i{color:#f6dc9b;border-color:rgba(246,220,155,.4)}
+#inspire .act.like.hot i{background:linear-gradient(180deg,rgba(246,220,155,.5),rgba(224,180,90,.3));color:#fff3d6;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 30px rgba(224,180,90,.5)}
 #inspire .act.skip.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
 #inspire .act.small i{width:44px;height:44px;margin-top:10px}
 #inspire .act.small svg{width:20px;height:20px}
 #inspire .act.small{color:var(--mut)}
-#inspire .act.seen.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
+#inspire .act.mark.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
 #inspire .act:disabled{opacity:.35}
 #inspire .act .cnt{position:absolute;top:-4px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(246,220,155,.95);color:#1a1203;font-size:.75rem;font-weight:600;text-transform:none;letter-spacing:0}
 #inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
@@ -472,10 +480,13 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   <div class="dbody" id="pbody"></div>
 </dialog>
 
-<dialog id="bookmarks" aria-label="Bookmarks">
+<dialog id="bookmarks" class="screen" aria-label="Your bookmarks and likes">
   <div class="top">
-    <span class="handle"></span>
-    <button type="button" class="x" id="closeBm" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <button type="button" class="x back" id="closeBm" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tabs" role="tablist">
+      <button type="button" class="chipb" role="tab" id="tabBm">Bookmarks</button>
+      <button type="button" class="chipb" role="tab" id="tabLikes">Likes</button>
+    </div>
   </div>
   <div class="dbody" id="bmbody"></div>
 </dialog>
@@ -491,8 +502,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act small seen" id="actSeen" aria-label="Seen it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></i>Seen it</button>
-    <button type="button" class="act save" id="actSave" aria-label="Bookmark it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Bookmark</button>
+    <button type="button" class="act small mark" id="actMark" aria-label="Bookmark it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg></i>Bookmark</button>
+    <button type="button" class="act like" id="actLike" aria-label="Like it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Like</button>
   </div>
 </dialog>
 
@@ -764,7 +775,7 @@ function slideClose(dlg){
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){ dlg.close(); return; }
   dlg._closing = true;
   dlg.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
-  dlg.style.transform = "translateY(" + innerHeight + "px)";
+  dlg.style.transform = dlg.classList.contains("screen") ? "translateX(" + innerWidth + "px)" : "translateY(" + innerHeight + "px)"; // a screen slides away sideways
   setTimeout(() => { dlg._closing = false; dlg.style.transition = ""; dlg.style.transform = ""; dlg.close(); }, 250); // reset, then close, before the next paint
 }
 function wireDrawer(dlg, closeButton){
@@ -1202,7 +1213,8 @@ function renderDetails(movie, data, info){
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   if(/^tt\d+$/.test(imdbId)) actions.append(outLink("link", "IMDb", "https://www.imdb.com/title/" + imdbId + "/"));
   actions.append(shareButton(movie));
-  actions.prepend(bmButton({...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating}, "pill", true));
+  const saved = {...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating};
+  actions.prepend(likeButton(saved, "pill", true), bmButton(saved, "pill", true));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   if(info && info.vote_count > 0) { const r = el("p", "rating"); r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB"); text.append(r); }
   text.append(actions);
@@ -1244,16 +1256,19 @@ function renderDetails(movie, data, info){
 /* ================= Bookmarks ================= */
 // Saved on this device only (localStorage), newest first. Each item keeps what the list needs, so it opens without extra requests.
 const BM_KEY = "bookmarks";
-let bookmarks = (() => {
+const LIKE_KEY = "likes";
+const loadItems = key => (() => {
   try{
-    const a = JSON.parse(localStorage.getItem(BM_KEY));
+    const a = JSON.parse(localStorage.getItem(key));
     return Array.isArray(a) ? a.filter(b => b && /^\d{1,9}$/.test(String(b.id)) && (b.kind === "movie" || b.kind === "tv") && typeof b.title === "string")
       .map(b => ({id:Number(b.id), kind:b.kind, title:b.title, year:String(b.year || "").slice(0, 4),
                   poster:/^https:\/\/image\.tmdb\.org\//.test(b.poster || "") ? b.poster : null, rating:typeof b.rating === "number" ? b.rating : null})) : [];
   }catch{ return []; }
 })();
+let bookmarks = loadItems(BM_KEY), likes = loadItems(LIKE_KEY); // likes: same item shape; a Like feeds the Get inspired picks more than a bookmark does
 const bmKey = m => (m.kind || "movie") + ":" + m.id;
 const bmDlg = $("bookmarks"), toastEl = $("toast");
+let libTab = "bm"; // which tab of the list screen is showing: "bm" or "likes"
 let ghost = null;                 // the item just removed: stays dimmed in the open list until the toast ends
 let toastTimer = 0, toastUndo = null;
 
@@ -1288,7 +1303,7 @@ function refreshBM(){
   const c = $("bmCount");
   c.hidden = !bookmarks.length;
   c.textContent = bookmarks.length > 99 ? "99+" : String(bookmarks.length);
-  if(bmDlg.open) renderBM();
+  if(bmDlg.open) renderLib();
 }
 function afterBMChange(){
   try{ localStorage.setItem(BM_KEY, JSON.stringify(bookmarks)); }catch{}
@@ -1332,18 +1347,72 @@ function dismissToast(runUndo){
   toastEl.classList.remove("show");
   const u = toastUndo; toastUndo = null;
   if(runUndo && u) u();
-  else if(ghost){ ghost = null; if(bmDlg.open) renderBM(); } // the removal is final: the dimmed row goes away
+  else if(ghost){ ghost = null; if(bmDlg.open) renderLib(); } // the removal is final: the dimmed row goes away
 }
 $("toastUndo").onclick = () => dismissToast(true);
 // A closing drawer hands the toast back to the page, so it keeps showing for its remaining time.
 document.addEventListener("close", e => { if(toastEl.parentNode === e.target) document.body.append(toastEl); }, true);
 
-// The list drawer: poster, title and info per row; tap a row for the movie drawer, tap the bookmark to remove (Undo in the toast).
-function renderBM(){
-  const body = $("bmbody"), head = el("h2", "bmh", "Bookmarks");
-  const items = bookmarks.map(b => ({b, gone:false}));
-  if(ghost) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
-  if(!items.length){ body.replaceChildren(head, el("p", "note", "Nothing saved yet. Tap the bookmark on a poster to save it here.")); return; }
+/* ---- Likes ---- */
+function heartIcon(size){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+  for(const [k, v] of [["viewBox","0 0 24 24"],["width",size],["height",size],["aria-hidden","true"]]) svg.setAttribute(k, v);
+  path.setAttribute("d", "M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z");
+  svg.append(path);
+  return svg;
+}
+function paintLike(b){
+  const on = likes.some(x => bmKey(x) === b.dataset.k);
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  const l = b.querySelector(".lbl");
+  if(l) l.textContent = on ? "Liked" : "Like";
+  else b.setAttribute("aria-label", (on ? "Remove like: " : "Like: ") + b.dataset.t);
+}
+// A like button for title m (cls "pill" in the movie drawer, "" in the list).
+function likeButton(m, cls, label){
+  const b = el("button", "lk " + cls);
+  b.type = "button";
+  b.dataset.k = bmKey(m); b.dataset.t = m.title;
+  b.append(heartIcon(cls === "pill" ? 16 : 20));
+  if(label) b.append(el("span", "lbl"));
+  b.onclick = e => { e.stopPropagation(); toggleLike(m); };
+  paintLike(b);
+  return b;
+}
+function afterLikeChange(){
+  try{ localStorage.setItem(LIKE_KEY, JSON.stringify(likes)); }catch{}
+  document.querySelectorAll(".lk[data-k]").forEach(paintLike);
+  if(bmDlg.open) renderLib();
+}
+function toggleLike(m, quiet){
+  const key = bmKey(m), i = likes.findIndex(b => bmKey(b) === key);
+  ghost = null;
+  if(i >= 0){
+    const [item] = likes.splice(i, 1);
+    afterLikeChange();
+    if(!quiet) showToast("Removed from likes", () => { likes.splice(Math.min(i, likes.length), 0, item); afterLikeChange(); });
+  }else{
+    likes.unshift({id:Number(m.id), kind:m.kind || "movie", title:m.title, year:m.year || "", poster:/^https:\/\/image\.tmdb\.org\//.test(m.poster || "") ? m.poster : null, rating:typeof m.rating === "number" ? m.rating : null});
+    afterLikeChange();
+    if(!quiet) showToast("Added to likes", () => { const j = likes.findIndex(b => bmKey(b) === key); if(j >= 0) likes.splice(j, 1); afterLikeChange(); });
+  }
+}
+
+// The list screen: two tabs. Each row has a poster, title and info; tap a row for the movie drawer, tap the icon to remove (Undo in the toast).
+function renderLib(){
+  const body = $("bmbody"), isBm = libTab === "bm";
+  for(const [id, on, label, n] of [["tabBm", isBm, "Bookmarks", bookmarks.length], ["tabLikes", !isBm, "Likes", likes.length]]){
+    const t = $(id);
+    t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
+    t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
+  }
+  const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
+  if(isBm && ghost) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
+  if(!items.length){
+    body.replaceChildren(el("p", "note", isBm ? "Nothing saved yet. Tap the bookmark on a poster to save it here." : "No likes yet. Tap Like in a movie's details, or swipe right in Get inspired."));
+    return;
+  }
   const panel = el("section", "svc");
   items.forEach(({b, gone}) => {
     const row = el("div", "bmrow" + (gone ? " gone" : ""));
@@ -1355,14 +1424,15 @@ function renderBM(){
     txt.append(el("b", null, b.title), sub);
     open.append(thumb, txt);
     open.onclick = () => openSheet({id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating});
-    row.append(open, bmButton(b, ""));
+    row.append(open, isBm ? bmButton(b, "") : likeButton(b, ""));
     panel.append(row);
   });
-  body.replaceChildren(head, panel);
+  body.replaceChildren(panel);
 }
+for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; renderLib(); $("bmbody").scrollTop = 0; } };
 $("bmOpen").onclick = () => {
   if(bmDlg.open) return;
-  renderBM();
+  renderLib();
   bmDlg.showModal();
   bmDlg.focus();
   $("bmbody").scrollTop = 0;
@@ -1373,7 +1443,7 @@ bmDlg.addEventListener("close", () => {
   if(history.state && history.state.bm) history.back();
 });
 wireDrawer(bmDlg, $("closeBm"));
-enableDragClose(bmDlg, $("bmbody"));
+afterLikeChange(); // paints the like buttons and tabs
 refreshBM();
 
 /* ================= Home carousels ================= */
@@ -1544,8 +1614,8 @@ function applyRows(){
   });
 }
 /* ================= Inspire: swipe through picks ================= */
-// A button below the 4th row opens an overlay of poster cards. Swipe left = not for me, up = seen it (both hidden for good; "not for me" also
-// nudges the taste profile away from that title's genres), right = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
+// A button below the 4th row opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
+// profile away from that title's genres), right = like, up = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 function svgIcon(paths, cls){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
@@ -1558,7 +1628,7 @@ function buildCta(){
   const b = el("button", "cta"), ci = el("span", "ci"), ct = el("span", "ct");
   b.type = "button";
   ci.append(svgIcon(["M8 4h8a3 3 0 013 3v10a3 3 0 01-3 3H8a3 3 0 01-3-3V7a3 3 0 013-3z", "M2 8v8M22 8v8", "M12 9.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"]));
-  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks. Left if not for you, right to bookmark."));
+  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks. Left if not for you, right to like."));
   b.append(ci, ct, svgIcon(["M9 5l7 7-7 7"], "go"));
   b.onclick = openInspire;
   return b;
@@ -1576,13 +1646,13 @@ function inspireItem(x, kind){
           g:[...new Set((x.genre_ids || []).map(id => genreName(kind, id)).filter(Boolean))]};
 }
 const knownKey = m => m.kind + ":" + m.id;
-const isKnown = m => seen.includes(knownKey(m)) || bookmarks.some(b => bmKey(b) === knownKey(m)) || inspire.deck.some(d => knownKey(d.m) === knownKey(m)) || inspire.queue.some(q => knownKey(q) === knownKey(m));
+const isKnown = m => seen.includes(knownKey(m)) || likes.some(b => bmKey(b) === knownKey(m)) || bookmarks.some(b => bmKey(b) === knownKey(m)) || inspire.deck.some(d => knownKey(d.m) === knownKey(m)) || inspire.queue.some(q => knownKey(q) === knownKey(m));
 
 // ---- What you like, worked out from your bookmarks ----
 // Per bookmarked title we keep genres, country of origin and the people behind it (directors / creators and top cast).
 // Looked up once from TMDB and kept on this device, so it costs nothing next time.
 let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }catch{ return {}; } })();
-// Titles swiped "Not for me" (genres kept), a gentle signal against those genres. "Seen it" is only hidden, never counted against.
+// Titles swiped "Not for me" (genres kept), a gentle signal against those genres.
 let skips = (() => { try{ const a = JSON.parse(localStorage.getItem("skips")); return Array.isArray(a) ? a.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : []; }catch{ return []; } })();
 const saveSkips = () => { skips = skips.slice(-80); try{ localStorage.setItem("skips", JSON.stringify(skips)); }catch{} };
 let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
@@ -1607,12 +1677,15 @@ async function tasteOf(b){
     p:people};
   return tasteStore[key];
 }
-// Newer bookmarks count more (1.0 down to 0.5). Returns weighted maps of genres, countries and people.
+// What counts: your likes (full weight) and your bookmarks (half weight). Newer ones count more (1.0 down to 0.5 within each group).
+// Returns weighted maps of genres, countries and people.
 async function tasteProfile(){
-  const list = bookmarks.slice(0, 30), before = Object.keys(tasteStore).length;
-  const got = await Promise.all(list.map(b => tasteOf(b).catch(() => null)));
+  const group = (arr, f) => arr.map((b, i) => ({b, w:f * (1 - i / (arr.length * 2))}));
+  const liked = new Set(likes.map(bmKey));
+  const list = [...group(likes.slice(0, 30), 1), ...group(bookmarks.filter(b => !liked.has(bmKey(b))).slice(0, 20), .5)], before = Object.keys(tasteStore).length;
+  const got = await Promise.all(list.map(x => tasteOf(x.b).catch(() => null)));
   if(Object.keys(tasteStore).length !== before){
-    const keep = new Set(bookmarks.map(bmKey));
+    const keep = new Set([...likes, ...bookmarks].map(bmKey));
     for(const k of Object.keys(tasteStore)) if(!keep.has(k)) delete tasteStore[k];
     try{ localStorage.setItem("taste", JSON.stringify(tasteStore)); }catch{}
   }
@@ -1620,8 +1693,8 @@ async function tasteProfile(){
   let mv = 0, all = 0;
   got.forEach((t, i) => {
     if(!t) return;
-    const w = 1 - i / (list.length * 2);
-    prof.n++; all += w; if(list[i].kind === "movie") mv += w;
+    const w = list[i].w;
+    prof.n++; all += w; if(list[i].b.kind === "movie") mv += w;
     t.g.forEach(n => prof.g.set(n, (prof.g.get(n) || 0) + w));
     t.c.forEach(n => prof.c.set(n, (prof.c.get(n) || 0) + w));
     t.p.forEach(([id, name]) => prof.p.set(id, {name, w:(prof.p.get(id) ? prof.p.get(id).w : 0) + w}));
@@ -1749,11 +1822,11 @@ function buildSwipeCard(m){
   if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
   info.append(el("h3", null, m.title), meta);
   if(m.overview) info.append(el("p", "ov", m.overview));
-  const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
+  const no = el("span", "tag no"), yes = el("span", "tag yes"), mk = el("span", "tag mark");
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
-  sn.append(svgIcon(["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"]), "Seen it");
-  yes.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Save");
-  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
+  mk.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Bookmark");
+  yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Like");
+  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, mk);
   c.setAttribute("aria-label", m.title);
   return c;
 }
@@ -1803,8 +1876,8 @@ function paintStatus(){
 function updateInspireUI(){
   $("actUndo").disabled = !inspire.trail.length;
   const c = $("inspireCnt"), was = c.textContent;
-  c.hidden = !bookmarks.length;
-  c.textContent = bookmarks.length > 99 ? "99+" : String(bookmarks.length);
+  c.hidden = !likes.length;
+  c.textContent = likes.length > 99 ? "99+" : String(likes.length);
   if(was !== c.textContent && !c.hidden){ c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
 }
 // p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up): the tags, the buttons and the cards behind react to the drag.
@@ -1812,34 +1885,36 @@ function dragProgress(p, u = 0){
   const [a, b, c] = inspire.deck.map(d => d.node), m = Math.max(Math.abs(p), u);
   if(a){
     a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p);
-    a.querySelector(".tag.seen").style.opacity = u;
+    a.querySelector(".tag.mark").style.opacity = u;
   }
   if(b) b.style.setProperty("--i", 1 - m * .8);
   if(c) c.style.setProperty("--i", 2 - m * .6);
-  for(const [id, on, amount] of [["actSave", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actSeen", u > .6, u]]){
+  for(const [id, on, amount] of [["actLike", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actMark", u > .6, u]]){
     const btn = $(id);
     btn.classList.toggle("hot", on);
     btn.firstElementChild.style.setProperty("--s", 1 + amount * .14);
   }
 }
-// Where a card goes when it leaves: kind "pass" = left, "save" = right, "seen" = up. dx/dy: where the finger left it.
+// Where a card goes when it leaves: kind "pass" = left, "like" = right, "mark" (bookmark) = up. dx/dy: where the finger left it.
 function exitTransform(kind, dx = 0, dy = 0){
-  if(kind === "seen") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
-  const dir = kind === "save" ? 1 : -1;
+  if(kind === "mark") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
+  const dir = kind === "like" ? 1 : -1;
   return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
 }
 
-// Sends the top card away. kind: "pass" (Not for me), "save" (bookmark) or "seen" (Seen it). All three hide the title for good.
+// Sends the top card away. kind: "pass" (Not for me), "like" or "mark" (bookmark). All three hide the title from the stack for good.
 function commit(kind, dx = 0, dy = 0){
   const st = inspire, top = st.deck.shift();
   if(!top) return;
   const node = top.node, key = knownKey(top.m);
   node.classList.remove("drag", "back"); node.classList.add("out");
-  node.querySelector(".tag." + {pass:"no", save:"yes", seen:"seen"}[kind]).style.opacity = 1;
+  node.querySelector(".tag." + {pass:"no", like:"yes", mark:"mark"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
   const entry = {m:top.m, kind, saved:false};
-  if(kind === "save"){
+  if(kind === "like"){
+    if(!likes.some(b => bmKey(b) === key)){ toggleLike(top.m, true); entry.saved = true; }
+  }else if(kind === "mark"){
     if(!bookmarks.some(b => bmKey(b) === key)){ toggleBM(top.m, true); entry.saved = true; }
   }else{
     if(!seen.includes(key)) seen.push(key);
@@ -1856,7 +1931,8 @@ function undoSwipe(){
   const st = inspire, last = st.trail.pop();
   if(!last) return;
   const key = knownKey(last.m);
-  if(last.kind === "save"){ if(last.saved) toggleBM(last.m, true); }
+  if(last.kind === "like"){ if(last.saved) toggleLike(last.m, true); }
+  else if(last.kind === "mark"){ if(last.saved) toggleBM(last.m, true); }
   else{
     seen = seen.filter(k => k !== key); saveSeen();
     if(last.kind === "pass"){ const i = skips.map(x => x.k).lastIndexOf(key); if(i >= 0){ skips.splice(i, 1); saveSkips(); } }
@@ -1906,7 +1982,7 @@ function releaseGrab(e, cancelled){
   const h = g.node.offsetHeight, mostlyUp = g.dy < 0 && -g.dy > Math.abs(g.dx) * 1.2;
   const goUp = !cancelled && mostlyUp && (-g.dy > h * .25 || (g.vy < -.6 && -g.dy > 30));
   const goSide = !cancelled && !mostlyUp && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : g.dx > 0 ? "save" : "pass", g.dx, g.dy); return; }
+  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "mark" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -1915,14 +1991,14 @@ deckEl.addEventListener("pointerup", e => releaseGrab(e, false));
 deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("pass");
-$("actSeen").onclick = () => commit("seen");
-$("actSave").onclick = () => commit("save");
+$("actMark").onclick = () => commit("mark");
+$("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
   if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
   if(e.key === "ArrowLeft"){ e.preventDefault(); commit("pass"); }
-  else if(e.key === "ArrowRight"){ e.preventDefault(); commit("save"); }
-  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("seen"); }
+  else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("mark"); }
 });
 
 // The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
