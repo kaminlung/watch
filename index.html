@@ -639,7 +639,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.99.6";
+const APP_VERSION = "1.99.7";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -922,7 +922,7 @@ const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), tru
 // so repeat searches are instant. If the lookups take longer than 2 seconds the results simply stay in their normal order.
 async function onYourServices(movies){
   if(!movies.length) return null;
-  const check = Promise.all(movies.map(m => availFor(m).then(onMyServices)));
+  const check = Promise.all(movies.map(m => availFor(m).then(d => onMyServices(d) ? availLine(d) : "")));
   return Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]);
 }
 function renderMatches({movies, people, first, onMine}){
@@ -932,7 +932,7 @@ function renderMatches({movies, people, first, onMine}){
   };
   if(onMine){ // titles on your services first, the others below, each part with a small label
     const yes = [], no = [];
-    movies.forEach((m, i) => (onMine[i] ? yes : no).push(moviePick(m)));
+    movies.forEach((m, i) => { const r = moviePick(m); if(onMine[i]) r.querySelector(".bmtxt").append(el("small", "svcline", onMine[i])); (onMine[i] ? yes : no).push(r); });
     groups.movies[1] = [yes, no];
   }
   const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
