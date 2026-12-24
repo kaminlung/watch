@@ -349,7 +349,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .card .svcl.ov{display:block;height:0;margin:0;overflow:visible}
 .svcl .pill{position:absolute;left:5px;bottom:5px;display:flex;flex-direction:row;align-items:center;min-height:0;padding:0;border:0;background:none;font-weight:400}
 .svcl img,.card .svcl img{display:block;width:18px;height:18px;aspect-ratio:auto;object-fit:cover;border-radius:5px;border:0;background:none}
-.svcl .pill img+img,.svcl .pill img+small{margin-left:-6px} /* the next logo sits beside and behind the one before, about 2/3 showing */
+.card .svcl .pill img{width:24px;height:24px;border-radius:6px} /* as high as the rating and bookmark badges */
+.svcl .pill img+img,.svcl .pill img+small{margin-left:-8px} /* the next logo sits beside and behind the one before, about 2/3 showing */
 .svcl .pill img{box-shadow:0 1px 4px rgba(0,0,0,.6),0 0 0 1px rgba(12,11,10,.5)} /* clean logos, no pill: a soft shadow lifts them off the poster and separates overlapping logos */
 .svcl .cf{font-size:.8rem;line-height:1;margin-right:2px;font-weight:400;font-style:normal}
 .bmopen .svcl img{flex:none;width:18px;height:18px;aspect-ratio:auto;border:0;border-radius:5px;background:none}
@@ -656,7 +657,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.20";
+const APP_VERSION = "2.1.21";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
