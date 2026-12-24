@@ -368,8 +368,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
 #inspire .amb.on{opacity:.55}
 #inspire .top .chipb{position:absolute;left:10px;top:4px;background:rgba(255,255,255,.12)}
-#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:grid;place-items:start center;margin:4px 16px 0}
-#inspire .deck{position:relative;width:min(84cqw,calc((100cqh - 74px) * 2 / 3));aspect-ratio:2/3;margin-top:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:4px 16px 0}
+#inspire .deck{position:relative;flex:none;width:min(84cqw,calc((100cqh - 120px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
   transform:translateY(calc(var(--i) * 32px)) scale(calc(1 - var(--i) * .055));filter:brightness(calc(1 - var(--i) * .2));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 .scard.drag{transition:none;cursor:grabbing}
@@ -381,8 +381,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .info{position:absolute;left:0;right:0;bottom:0;padding:18px 18px 18px;pointer-events:none}
 .scard .info h3{margin:0;font-size:1.45rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 .scard .info .why{margin:0 0 4px;font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f6dc9b;text-shadow:0 1px 10px rgba(0,0,0,.8)}
-.scard .bmk{top:12px;right:12px;width:36px;height:36px;z-index:3;touch-action:manipulation}
-.scard .bmk svg{width:18px;height:18px}
 .scard .info .meta{margin:4px 0 0;color:rgba(244,241,234,.85);font-size:.92rem}
 .scard .info .meta .score{color:#f6dc9b;font-weight:600}
 .scard .info .ov{margin:8px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -404,6 +402,12 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .deck.dragging .scard:not(.drag){transition:transform .12s linear,filter .12s linear}
 .scard .tag{transition:none}
 .scard.back .tag,.scard.out .tag{transition:opacity .2s}
+/* Bookmark: a wide secondary button right under the cards (the stack peeks out about 40px below the top card, hence the gap). */
+#inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px;min-height:44px;margin-top:50px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
+#inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
+#inspire .markbtn.on svg{fill:currentColor}
+#inspire .markbtn:disabled{opacity:.35}
 /* A line under the cards that says what your last swipe did to your picks. It keeps its space, so nothing shifts. */
 #inspire .inote{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:center;gap:6px;height:30px;margin:2px 16px 0;font-size:.85rem;font-weight:600;color:#f6dc9b;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
 #inspire .inote.show{opacity:1;transform:none}
@@ -546,7 +550,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
-  <div class="stage"><div class="deck" id="deck"></div></div>
+  <div class="stage"><div class="deck" id="deck"></div><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button></div>
   <p class="inote" id="inspireNote" aria-live="polite"></p>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
@@ -561,7 +565,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.12";
+const APP_VERSION = "1.13";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1687,7 +1691,7 @@ function applyRows(){
 }
 /* ================= Inspire: swipe through picks ================= */
 // The gold button under the search bar opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
-// profile away from that title's genres), right = like, up = seen it. The bookmark icon sits on the poster. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
+// profile away from that title's genres), right = like, up = seen it. A wide Bookmark button sits under the cards. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 function svgIcon(paths, cls){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
@@ -1953,14 +1957,20 @@ function buildSwipeCard(m){
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
   sn.append(svgIcon(["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"]), "Seen it");
   yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Like");
-  const bm = bmButton(m, "bmk"); // bookmark without leaving the cards: no toast (it would cover the buttons), the icon fills in gold
-  bm.onclick = e => { e.stopPropagation(); toggleBM(m, true); };
-  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn, bm);
+  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
   c.setAttribute("aria-label", m.title);
   return c;
 }
 // z-index is explicit: a fractional --i while dragging must never put a back card above the front one
-function layoutDeck(){ inspire.deck.forEach((d, i) => { d.node.style.setProperty("--i", i); d.node.style.zIndex = 10 - i; }); }
+function layoutDeck(){ inspire.deck.forEach((d, i) => { d.node.style.setProperty("--i", i); d.node.style.zIndex = 10 - i; }); paintMark(); }
+// The Bookmark button is for the card on top: it shows whether that one is saved (quiet: no toast, the button itself changes).
+function paintMark(){
+  const b = $("actMark"), top = inspire.deck[0], on = !!top && bookmarks.some(x => bmKey(x) === knownKey(top.m));
+  b.disabled = !top;
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", String(on));
+  b.lastElementChild.textContent = on ? "Bookmarked" : "Bookmark for later";
+}
 function setAmbient(){
   const top = inspire.deck[0], key = top ? knownKey(top.m) : "";
   if(key === inspire.ambKey) return;
@@ -2119,7 +2129,7 @@ function undoSwipe(){
 let grab = null;
 deckEl.addEventListener("pointerdown", e => {
   const top = inspire.deck[0];
-  if(!top || e.button > 0 || !top.node.contains(e.target) || e.target.closest(".bm")) return;
+  if(!top || e.button > 0 || !top.node.contains(e.target)) return;
   top.node.classList.remove("back");
   top.node.classList.add("drag"); deckEl.classList.add("dragging");
   grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:e.timeStamp, v:0, vy:0, dx:0, dy:0, moved:false, w:top.node.offsetWidth, node:top.node};
@@ -2159,6 +2169,7 @@ deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("pass");
 $("actSeen").onclick = () => commit("seen");
+$("actMark").onclick = () => { const top = inspire.deck[0]; if(top){ toggleBM(top.m, true); paintMark(); } };
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
