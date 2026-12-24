@@ -643,7 +643,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.1";
+const APP_VERSION = "2.1.2";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1843,13 +1843,13 @@ const ROWS = () => {
   const onFive = "&with_watch_providers=" + encodeURIComponent(allIds());
   // [title, icon, query, kind]
   return [
-    // First row: made in this country, in your top genres. No query (row hidden) while you have no interests.
-    ["Picked for you from " + countryName(homeRegion), "heart",
-      interestGenres ? PICK + homeRegion + ":" + interestGenres : null],
     // Films made in this country, released in the last NEW_DAYS days, on the five services here, newest first (a short window leaves small countries empty).
     ["New from " + countryName(homeRegion), "new",
       base + byDate("primary_release_date") + onFive + "&with_origin_country=" + homeRegion +
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
+    // Second row: made in this country, in your top genres. No query (row hidden) while you have no interests.
+    ["Picked for you from " + countryName(homeRegion), "heart",
+      interestGenres ? PICK + homeRegion + ":" + interestGenres : null],
     // What is most popular to stream in this country right now, made anywhere.
     ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, on the five services here.
@@ -1881,12 +1881,8 @@ async function pickedForYou(){
     if(qs.length >= 3) break;
   }
   const person = [...prof.p].sort((a, b) => b[1].w - a[1].w)[0];
-  if(person) qs.push(base + "&with_people=" + person[0] + "&vote_count.gte=10" + without);
+  if(person) qs.push(base + "&with_origin_country=" + homeRegion + "&with_people=" + person[0] + "&vote_count.gte=10" + without); // made in this country too, so the row always fits its title
   const lists = (await Promise.all(qs.map(q => tmdb("/discover/movie", q).then(d => d.results).catch(() => [])))).map(l => l.filter(x => x.poster_path));
-  if(lists.reduce((n, l) => n + l.length, 0) < 12){ // a small country: also look at the same genres anywhere
-    const g = [...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([n]) => genreId(n, "movie")).filter(Boolean).join("|");
-    if(g) lists.push((await tmdb("/discover/movie", base + "&vote_count.gte=100&vote_average.gte=6.3&with_genres=" + encodeURIComponent(g) + without).catch(() => ({results:[]}))).results.filter(x => x.poster_path));
-  }
   const skip = new Set([...seen, ...likes.map(bmKey), ...bookmarks.map(bmKey)]), out = [], got = new Set();
   for(let i = 0; out.length < 20 && lists.some(l => i < l.length); i++){
     for(const l of lists){
