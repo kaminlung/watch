@@ -361,6 +361,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmtxt{display:block;min-width:0}
 .bmtxt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 .bmtxt small{display:block;margin-top:2px;color:var(--mut);font-size:.85rem}
+.bmtxt small.svcline{color:#f6dc9b}
 .bmrow .bm,.bmrow .lk{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
 .bmrow .bm.on,.bmrow .lk.on{color:#f6dc9b}
 .bmrow .bm svg,.bmrow .lk svg{width:20px;height:20px}
@@ -638,7 +639,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.99.5";
+const APP_VERSION = "1.99.6";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -875,7 +876,7 @@ const panel = rows => { const p = el("section", "svc"); p.append(...rows); retur
 function lazyPanel(cands, check, mineOf){
   const BATCH = 10, GROUP = 15;
   const p = el("section", "svc"), btn = el("button", "cc more"); btn.type = "button";
-  const good = [], mineSet = new Set(); let next = 0, shown = 0, busy = false;
+  const good = [], mineSet = new Set(), lineOf = new Map(); let next = 0, shown = 0, busy = false;
   // With `mineOf`, the shown titles are split in two parts: on your services first, the others below (small labels, like search results).
   const labYes = el("p", "sub yes", "On your services"), labNo = el("p", "sub", "Not on your services");
   const exhausted = () => next >= cands.length;
@@ -884,7 +885,7 @@ function lazyPanel(cands, check, mineOf){
       const group = cands.slice(next, next + GROUP); next += group.length;
       const ok = await Promise.all(group.map(check));
       const fresh = group.filter((m, i) => ok[i]);
-      if(mineOf) (await Promise.all(fresh.map(mineOf))).forEach((y, i) => { if(y) mineSet.add(fresh[i]); });
+      if(mineOf) (await Promise.all(fresh.map(mineOf))).forEach((line, i) => { if(line){ mineSet.add(fresh[i]); lineOf.set(fresh[i], line); } });
       good.push(...fresh);
     }
   }
@@ -895,7 +896,7 @@ function lazyPanel(cands, check, mineOf){
     const list = good.slice(0, shown);
     if(mineOf){
       const yes = list.filter(m => mineSet.has(m)), no = list.filter(m => !mineSet.has(m));
-      yes.forEach(m => p.insertBefore(moviePick(m), labNo));
+      yes.forEach(m => { const r = moviePick(m); r.querySelector(".bmtxt").append(el("small", "svcline", lineOf.get(m))); p.insertBefore(r, labNo); }); // which of your services, and where
       no.forEach(m => p.insertBefore(moviePick(m), btn));
       labYes.hidden = !yes.length; labNo.hidden = !no.length;
     } else list.forEach(m => p.insertBefore(moviePick(m), btn));
@@ -1168,7 +1169,7 @@ async function showPerson(p){
       .map(m => ({...m, role:mainFirst.filter(r => m.roles.includes(r)).join(", ")}));
     const out = [head];
     // Only titles that are on a main service somewhere. Checked 15 at a time, as the list is opened.
-    const lazy = lazyPanel(all, isStreamable, m => availFor(m).then(onMyServices).catch(() => false));
+    const lazy = lazyPanel(all, isStreamable, m => availFor(m).then(d => onMyServices(d) ? availLine(d) : "").catch(() => ""));
     await lazy.ready;
     if(mine !== currentPerson) return;
     out.push(lazy.empty ? el("p", "note", "Nothing of theirs is on Netflix, Prime Video, Disney+, Apple TV or HBO Max.") : lazy.panel);
