@@ -654,7 +654,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.7";
+const APP_VERSION = "2.1.8";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1687,7 +1687,6 @@ function logoLine(m){
     box.classList.remove("sk");
     const cc = d && bestCountry(d); if(!cc) return;
     const names = d[cc].filter(n => myServices.includes(n));
-    if(cc !== homeRegion) box.append(el("em", "cf", flag(cc)));
     for(const n of names){
       const lg = logoOf(logos, HOME_SERVICES.find(h => h[0] === n)[1]);
       box.append(lg ? Object.assign(el("img"), {src:"https://image.tmdb.org/t/p/w92" + lg, alt:n, title:n}) : el("small", null, n));
