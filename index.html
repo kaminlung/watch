@@ -262,6 +262,8 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .chips.fbar{margin-top:2px}
 /* The first control on every page sits in a 48px zone (--lead): search bar and For you tabs fill it, the Browse chips (40px, like on Home) are centred in it. */
 .chipb.dd::after{margin-left:6px;opacity:.7}
+.svcchip{display:inline-flex;align-items:center;gap:8px;padding-left:10px}
+.svcchip .slogo{flex:none;display:block;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.08)}
 .chipb svg{vertical-align:-3px;margin-right:6px}
 /* The icon-only chip is always the same size; the count sits on its corner, so nothing next to it moves when the count appears. */
 .chipb.iconly{position:relative;display:inline-grid;place-items:center;width:44px;padding:0}
@@ -660,7 +662,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.25";
+const APP_VERSION = "2.1.26";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2739,8 +2741,11 @@ let interestsReq = 0;
 
 function servicesSection(){
   const s = el("section", "isec"), row = el("div", "fwrap");
-  HOME_SERVICES.forEach(([n]) => {
-    const b = el("button", "chipb", n); b.type = "button";
+  HOME_SERVICES.forEach(([n, ids]) => {
+    const b = el("button", "chipb svcchip"), logo = el("img", "slogo"); b.type = "button";
+    logo.alt = ""; logo.width = logo.height = 22; // the slot is reserved, so the chip does not grow when the logo arrives
+    providerLogos().then(l => { const lg = logoOf(l, ids); if(lg) logo.src = "https://image.tmdb.org/t/p/w92" + lg; else logo.remove(); });
+    b.append(logo, n);
     const paint = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
     paint(myServices.includes(n));
     b.onclick = () => {
