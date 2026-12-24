@@ -204,7 +204,6 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .pwrap{position:relative;flex:none;width:min(33vw,190px)} /* about a third of the screen; capped inside the desktop drawer */
 .pwrap .poster{display:block;width:100%;border-radius:12px}
 .pwrap .bmk{top:8px;right:8px;width:34px;height:34px}
-.actions .bmpill{margin-left:auto}
 .sh{border-radius:10px;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
 .sh.line{height:14px;margin:0 0 10px}
 .sh.pillsk{height:40px;border-radius:99px}
@@ -282,6 +281,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .fsec{margin-top:20px}
 .fh{margin:0 0 10px}
 .fwrap{display:flex;flex-wrap:wrap;gap:8px}
+.isec .fwrap{gap:6px}
 
 
 /* ---------- Credit line ---------- */
@@ -480,12 +480,12 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .isec{margin:0 0 22px}
 .isec h3{margin:0 0 10px}
 .isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
-.ipill{display:inline-flex;align-items:center;gap:7px;font-weight:600!important} /* same weight on and off, so a pill never changes width */
+.ipill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;font-size:.78rem;font-weight:600!important} /* small like the rating badges */ /* same weight on and off, so a pill never changes width */
 .ipill .str{display:inline-flex;gap:2px}
-.ipill .str i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35}
+.ipill .str i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35}
 .ipill .str i.f{opacity:1}
 .ipill.muted{color:var(--mut);text-decoration:line-through;text-decoration-color:rgba(162,157,146,.7);opacity:.75}
-.ipill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ipill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ipill.add{border-style:dashed;color:var(--fg)}
 .ireset[hidden]{display:none}
 .ireset{min-height:40px;padding:0 16px;border-radius:99px;background:none;border:1px solid var(--line);color:var(--mut);font-weight:600}
@@ -585,7 +585,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.31";
+const APP_VERSION = "1.32";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1312,7 +1312,7 @@ function renderDetails(movie, data, info){
   actions.append(shareButton(movie));
   const saved = {...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating};
   pwrap.append(likeButton(saved, "bmk"));
-  actions.append(bmButton(saved, "pill bmpill", true)); // pushed to the right edge by CSS
+  actions.append(bmButton(saved, "pill", true));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   const r = el("p", "rating");
   if(info && info.vote_count > 0) r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB");
