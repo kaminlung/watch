@@ -643,7 +643,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.2";
+const APP_VERSION = "2.1.3";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1850,13 +1850,13 @@ const ROWS = () => {
     // Second row: made in this country, in your top genres. No query (row hidden) while you have no interests.
     ["Picked for you from " + countryName(homeRegion), "heart",
       interestGenres ? PICK + homeRegion + ":" + interestGenres : null],
-    // What is most popular to stream in this country right now, made anywhere.
-    ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
     // Hidden gems: well rated local films that not many people have rated yet (less popular, but good), best rated first.
     ["Hidden gems from " + countryName(homeRegion), "gem",
       base + "&sort_by=vote_average.desc" + onFive + "&with_origin_country=" + homeRegion + "&with_runtime.gte=60&vote_count.gte=40&vote_count.lte=1500&vote_average.gte=6.8"],
+    // What is most popular to stream in this country right now, made anywhere.
+    ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // The same two rows for TV shows (first air date instead of release date).
     ["New TV from " + countryName(homeRegion), "new",
       base + byDate("first_air_date") + onFive + "&with_origin_country=" + homeRegion +
