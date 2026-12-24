@@ -654,7 +654,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.8";
+const APP_VERSION = "2.1.9";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1800,14 +1800,9 @@ function renderLib(){
     const m = {id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating};
     const card = el("div", "card" + (gone ? " gone" : "")), open = el("button", "open");
     open.type = "button";
-    open.append(b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i"), el("span", null, b.title));
+    open.append(b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i"), ...(gone ? [] : [lazyLogoLine(m)]), el("span", null, b.title)); // logos like on Home and Browse
     open.setAttribute("aria-label", b.title + (b.year ? " (" + b.year + ")" : ""));
     open.onclick = () => openSheet(m);
-    if(isBm && !gone){ // a small line under the title: where to watch it (a shimmer holds the space until the answer is in)
-      const av = el("small", "av sk");
-      open.append(av);
-      availFor(m).then(d => { av.classList.remove("sk"); av.textContent = d ? availLine(d) : ""; });
-    }
     card.append(open);
     if(b.rating != null) card.append(el("em", "rate", b.rating.toFixed(1)));
     card.append(isBm ? bmButton(m, "bmk") : likeButton(m, "bmk"));
