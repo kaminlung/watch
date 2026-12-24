@@ -409,7 +409,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .tag{transition:none}
 .scard.back .tag,.scard.out .tag{transition:opacity .2s}
 /* Bookmark: a wide secondary button right under the cards (the stack peeks out about 40px below the top card, hence the gap). */
-#inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px;min-height:44px;margin-top:27px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
+#inspire .mrow{flex:none;display:flex;gap:10px;justify-content:center;margin-top:27px}
+#inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 #inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
 #inspire .markbtn.on svg{fill:currentColor}
@@ -556,11 +557,10 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
-  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button></div>
+  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg><span>Skip</span></button></div></div>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act small seen" id="actSeen" aria-label="Seen it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></i>Seen it</button>
     <button type="button" class="act like" id="actLike" aria-label="Like it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Like</button>
   </div>
 </dialog>
@@ -570,7 +570,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.15";
+const APP_VERSION = "1.16";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1960,7 +1960,7 @@ function buildSwipeCard(m){
   if(m.overview) info.append(el("p", "ov", m.overview));
   const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
-  sn.append(svgIcon(["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"]), "Seen it");
+  sn.append(svgIcon(["M5 5l7 7-7 7M13 5l7 7-7 7"]), "Skip");
   yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Like");
   c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
   c.setAttribute("aria-label", m.title);
