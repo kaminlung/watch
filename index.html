@@ -635,7 +635,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.96";
+const APP_VERSION = "1.98";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2767,9 +2767,12 @@ const PAYS = [["all","All"], ["flatrate","Subscription"], ["rent","Rent"], ["buy
 const RATINGS = [[0,"Any"], [6,"6+"], [7,"7+"], [8,"8+"]];
 const GRID_ROWS = 8;
 
-const browse = {sort:"popular", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:"", page:1};
-const activeFilters = () => (browse.pay !== "flatrate") + (browse.platforms.size > 0) + (browse.type !== "all") + (browse.genres.size > 0) + browse.madeIn +
+const browse = {sort:"popular", pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), made:new Set(), released:"any", rating:0, lang:"", page:1};
+const activeFilters = () => (browse.pay !== "flatrate") + (browse.platforms.size > 0) + (browse.type !== "all") + (browse.genres.size > 0) + (browse.made.size > 0) +
   (browse.released !== "any") + (browse.rating > 0) + (browse.lang !== "");
+// Countries a title can be made in: your usual ones first, then the rest by name. Separate from where it streams (the Country chip).
+const ORIGINS = [...TOP_COUNTRIES, ...["AR","AT","AU","BE","BR","CA","CH","CL","CN","CO","CZ","DE","DK","EG","ES","FI","FR","GB","GR","HU","ID","IE","IL","IN","IR","IT","MX","MY","NG","NO","NZ","PH","PL","PT","RO","RU","SE","SG","TR","TW","UA","VN","ZA"]
+  .filter(c => !TOP_COUNTRIES.includes(c)).sort((a, b) => countryName(a).localeCompare(countryName(b)))];
 const labelOf = (list, v) => (list.find(([x]) => x === v) || [])[1];
 const withMore = (names, empty) => !names.length ? empty : names[0] + (names.length > 1 ? " +" + (names.length - 1) : "");
 
@@ -2784,7 +2787,7 @@ function browseQuery(kind){
     if(!g.length) return null;
     q += "&with_genres=" + [...new Set(g)].join("|"); // "|" means any of these
   }
-  if(b.madeIn) q += "&with_origin_country=" + homeRegion;
+  if(b.made.size) q += "&with_origin_country=" + encodeURIComponent([...b.made].join("|")); // made in any of these countries, wherever it streams
   if(b.lang) q += "&with_original_language=" + b.lang;
   const since = {"1y":365, "2y":730}[b.released] || 0;
   if(since) q += "&" + dateKey + ".gte=" + isoDay(new Date(now - since * 864e5));
@@ -2998,8 +3001,7 @@ function renderBar(){
   set(chipEl.type, labelOf(TYPES, browse.type), browse.type !== "all");
   set(chipEl.genre, withMore(GENRES.map(g => g[0]).filter(g => browse.genres.has(g)), "Genre"), browse.genres.size > 0);
   set(chipEl.country, flag(homeRegion) + " " + countryName(homeRegion), true);
-  set(chipEl.made, "Made in " + countryName(homeRegion), browse.madeIn);
-  chipEl.made.setAttribute("aria-pressed", String(browse.madeIn));
+  set(chipEl.made, withMore([...browse.made].map(cc => flag(cc) + " " + countryName(cc)), "Made in"), browse.made.size > 0);
 }
 
 // Any change: back to page 1, update the chips and the open filter drawer, and refresh the grid shortly after.
@@ -3012,14 +3014,14 @@ function changed(){
   gridTimer = setTimeout(loadGrid, 250);
 }
 function resetFilters(){
-  Object.assign(browse, {pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
+  Object.assign(browse, {pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), made:new Set(), released:"any", rating:0, lang:""});
   changed();
 }
 const toggleIn = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
 
 // The filter drawer works on a copy ("draft") and applies it when the drawer closes.
-const FILTER_KEYS = ["pay", "platforms", "type", "genres", "madeIn", "released", "rating", "lang"];
-const DEFAULT_FILTERS = () => ({pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), madeIn:false, released:"any", rating:0, lang:""});
+const FILTER_KEYS = ["pay", "platforms", "type", "genres", "made", "released", "rating", "lang"];
+const DEFAULT_FILTERS = () => ({pay:"flatrate", platforms:new Set(), type:"all", genres:new Set(), made:new Set(), released:"any", rating:0, lang:""});
 const copyFilters = src => Object.fromEntries(FILTER_KEYS.map(k => [k, src[k] instanceof Set ? new Set(src[k]) : src[k]]));
 const filterKey = src => JSON.stringify(FILTER_KEYS.map(k => src[k] instanceof Set ? [...src[k]].sort() : src[k]));
 let draft = DEFAULT_FILTERS();
@@ -3048,7 +3050,7 @@ function buildFilterBody(){
     section("Availability", chipRow(PAYS, v => draft.pay === v, v => { draft.pay = v; })),
     section("Type", chipRow(TYPES, v => draft.type === v, v => { draft.type = v; })),
     section("Genre", chipRow(GENRES.map(g => [g[0], g[0]]), v => draft.genres.has(v), v => toggleIn(draft.genres, v))),
-    section("Made in", chipRow([["yes", "Only titles made in " + countryName(homeRegion)]], () => draft.madeIn, () => { draft.madeIn = !draft.madeIn; })),
+    section("Made in", chipRow(TOP_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), v => draft.made.has(v), v => toggleIn(draft.made, v))),
     section("Released", chipRow(RELEASED, v => draft.released === v, v => { draft.released = v; })),
     section("Minimum rating", chipRow(RATINGS, v => draft.rating === v, v => { draft.rating = v; })),
     section("Original language", lang.node),
@@ -3082,7 +3084,7 @@ function buildBrowse(){
   chip("filters", "", openFilters);
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("country", " dd", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
-  chip("made", "", () => { browse.madeIn = !browse.madeIn; changed(); });
+  chip("made", " dd", e => openMenu(e.currentTarget, {items:ORIGINS.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:true, isOn:v => browse.made.has(v), pick:v => { toggleIn(browse.made, v); changed(); }}));
   chip("platform", " dd", e => openMenu(e.currentTarget, {items:mineServices().map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
