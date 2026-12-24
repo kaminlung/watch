@@ -170,8 +170,7 @@ html.scrolled::before{opacity:1}
 .rate{position:absolute;top:7px;left:7px;padding:2px 8px 2px 7px;border-radius:99px;background:rgba(12,11,10,.66);border:1px solid rgba(246,220,155,.35);color:#f6dc9b;font-style:normal;font-size:.75rem;font-weight:600;line-height:1.3;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .card span{display:block;margin-top:4px;font-size:.85rem;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .card.sk{pointer-events:none}
-.card.sk i{animation:pulse 1.2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.5}}
+.card.sk i{background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite} /* the same moving shimmer as the drawers */
 @media(prefers-reduced-motion:reduce){.card.sk i{animation:none}.car,.chipb,button,summary{transition:none}}
 
 /* ---------- Drawer (movie details) ---------- */
@@ -207,6 +206,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .sh{border-radius:10px;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
 .sh.line{height:14px;margin:0 0 10px}
 .sh.pillsk{height:40px;border-radius:99px}
+.sh.ipsk{height:28px;border-radius:99px}
 .sh.poster{border:0;box-shadow:none}
 .bmrow.skrow{display:flex;align-items:center;gap:12px;padding:10px 0}
 .bmrow.skrow>div:last-child{flex:1}
@@ -588,7 +588,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.54";
+const APP_VERSION = "1.60";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -723,6 +723,12 @@ let currentMovie = 0; // ignores slow answers for a movie the person has already
 let searchRun = 0, searchTimer = 0, searchAbort = null;
 async function runSearch(q){
   const mine = ++searchRun;
+  if(!$("results").firstChild || !$("home").hidden){ // first answer: placeholder rows, so the page does not jump when it arrives (older results stay until the new ones are in)
+    const box = el("div", "groups"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Searching");
+    box.append(sh("line", "width:90px;height:12px;margin:6px 0 4px"), skeletonRows(5));
+    $("home").hidden = true;
+    $("results").replaceChildren(box);
+  }
   if(searchAbort) searchAbort.abort();
   searchAbort = new AbortController();
   try{
@@ -979,19 +985,24 @@ function isStreamable(m){
   }
   return streamCache.get(key);
 }
+// A panel of placeholder list rows (picture, name, detail): used by the person drawer and by search results.
+function skeletonRows(n){
+  const list = el("section", "svc");
+  for(let i = 0; i < n; i++){
+    const row = el("div", "bmrow skrow"), cols = el("div");
+    cols.append(sh("line", "width:" + (55 + (i * 13) % 35) + "%"), sh("line", "width:30%;margin:0"));
+    row.append(sh("thumb"), cols);
+    list.append(row);
+  }
+  return list;
+}
 // The person drawer while loading: the name is already known; photo, job and the first rows of the list shimmer.
 function personSkeleton(p){
   const txt = el("div");
   txt.append(el("h2", null, p.name), sh("line", "width:45%;margin-top:8px"), sh("line", "width:75%"));
   const head = el("div", "head");
   head.append(sh("poster"), txt);
-  const list = el("section", "svc");
-  for(let i = 0; i < 6; i++){
-    const row = el("div", "bmrow skrow"), cols = el("div");
-    cols.append(sh("line", "width:" + (55 + (i * 13) % 35) + "%"), sh("line", "width:30%;margin:0"));
-    row.append(sh("thumb"), cols);
-    list.append(row);
-  }
+  const list = skeletonRows(6);
   const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
   box.append(head, list);
   return box;
@@ -2380,7 +2391,16 @@ function setInterest(type, key, on, learned){
 }
 async function drawPills(box){
   const mine = ++interestsReq;
-  if(!box.firstChild) box.append(el("p", "note", "Working out your interests…"));
+  if(!box.firstChild){ // placeholder pills in the three sections
+    const sk = el("div", "skbox"); sk.setAttribute("aria-busy", "true"); sk.setAttribute("aria-label", "Working out your interests");
+    sk.append(sh("line", "width:80%;margin:2px 0 18px"));
+    for(const [n, w] of [[6, 64], [4, 80], [8, 72]]){
+      const row = el("div", "fwrap"); row.style.marginBottom = "22px";
+      for(let i = 0; i < n; i++) row.append(sh("ipsk", "width:" + (w + (i * 29) % 46) + "px"));
+      sk.append(sh("line", "width:70px;height:12px;margin:0 0 10px"), row);
+    }
+    box.append(sk);
+  }
   let prof;
   try{ prof = await tasteProfile(); }catch{ return; }
   if(mine !== interestsReq || !box.isConnected) return;
