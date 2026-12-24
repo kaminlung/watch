@@ -643,7 +643,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1";
+const APP_VERSION = "2.11";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1994,7 +1994,7 @@ function buildHome(){
   const sticky = el("div", "stickybar"), sentinel = el("div", "stick-sentinel");
   sticky.append(chipsBox);
   const cta = buildCta(); offscreen?.observe(cta);
-  home.replaceChildren(cta, el("p", "note chiplabel", "Streaming now in"), sentinel, sticky);
+  home.replaceChildren(cta, el("p", "note chiplabel", "Watch in"), sentinel, sticky);
   watchSticky(sentinel, sticky, () => statusBar());
   markChip();
   centerChip(homeRegion, false);
