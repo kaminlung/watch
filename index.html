@@ -575,7 +575,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act like" id="actLike" aria-label="Like it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Like</button>
+    <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Liked it</button>
   </div>
 </dialog>
 
@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.51";
+const APP_VERSION = "1.52";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2053,7 +2053,7 @@ function buildSwipeCard(m){
   const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
   sn.append(svgIcon(["M5 5l7 7-7 7M13 5l7 7-7 7"]), "Skip");
-  yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Like");
+  yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Liked it");
   c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
   c.setAttribute("aria-label", m.title);
   return c;
@@ -2158,7 +2158,7 @@ async function tasteFeedback(m, kind, before){
     const fresh = gs.filter(g => after.g.has(g) && !(before && before.g.has(g))), more = gs.filter(g => after.g.has(g) && before && before.g.has(g));
     if(fresh.length) inspireNote("New interest: " + fresh.slice(0, 2).join(" & "));
     else if(more.length) inspireNote("More " + more.slice(0, 2).join(" & ") + " coming up");
-    else inspireNote("Liked. Your picks will adapt");
+    else inspireNote("Noted. Your picks will adapt");
   }else if(before){
     const down = gs.filter(g => before.g.has(g) && (after.g.get(g) || 0) < before.g.get(g));
     if(down.length) inspireNote("Less " + down.slice(0, 2).join(" & ") + " from now on");
