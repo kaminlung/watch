@@ -380,6 +380,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .tag{position:absolute;top:22px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scard .tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .scard .tag.no{left:18px;color:#e9e6df;border:2px solid rgba(233,230,223,.8);background:rgba(20,18,16,.45);rotate:-10deg}
+.scard .tag.seen{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
 .scard .tag.yes{right:18px;color:#1a1203;border:2px solid #f6dc9b;background:rgba(246,220,155,.88);rotate:10deg}
 .scard.sk{display:grid;place-items:center}
 .scard.sk::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
@@ -394,21 +395,22 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .deck.dragging .scard:not(.drag){transition:transform .12s linear,filter .12s linear}
 .scard .tag{transition:none}
 .scard.back .tag,.scard.out .tag{transition:opacity .2s}
-#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:22px;padding:14px 16px max(18px,env(safe-area-inset-bottom))}
+#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:14px 16px max(18px,env(safe-area-inset-bottom))}
 #inspire .act{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--fg);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 #inspire .act i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(12,11,10,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s;transform:scale(var(--s,1))}
 #inspire .act svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #inspire .act.save i{color:#f6dc9b;border-color:rgba(246,220,155,.4)}
 #inspire .act.save.hot i{background:linear-gradient(180deg,rgba(246,220,155,.5),rgba(224,180,90,.3));color:#fff3d6;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 30px rgba(224,180,90,.5)}
 #inspire .act.skip.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
-#inspire .act.undo i{width:44px;height:44px;margin-top:10px}
-#inspire .act.undo svg{width:20px;height:20px}
-#inspire .act.undo{color:var(--mut)}
+#inspire .act.small i{width:44px;height:44px;margin-top:10px}
+#inspire .act.small svg{width:20px;height:20px}
+#inspire .act.small{color:var(--mut)}
+#inspire .act.seen.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
 #inspire .act:disabled{opacity:.35}
 #inspire .act .cnt{position:absolute;top:-4px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(246,220,155,.95);color:#1a1203;font-size:.75rem;font-weight:600;text-transform:none;letter-spacing:0}
 #inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{from{scale:1.6}}
-@media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.undo i{width:40px;height:40px}}
+@media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go{transition:none}}
 </style>
 </head>
@@ -487,8 +489,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   </div>
   <div class="stage"><div class="deck" id="deck"></div></div>
   <div class="acts">
-    <button type="button" class="act skip" id="actSkip" aria-label="Seen it or not interested"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Seen it</button>
-    <button type="button" class="act undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i></button>
+    <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
+    <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
+    <button type="button" class="act small seen" id="actSeen" aria-label="Seen it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></i>Seen it</button>
     <button type="button" class="act save" id="actSave" aria-label="Bookmark it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Bookmark</button>
   </div>
 </dialog>
@@ -1541,8 +1544,8 @@ function applyRows(){
   });
 }
 /* ================= Inspire: swipe through picks ================= */
-// A button below the 4th row opens an overlay of poster cards. Swipe left = seen it / not interested (remembered, never shown again),
-// swipe right = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
+// A button below the 4th row opens an overlay of poster cards. Swipe left = not for me, up = seen it (both hidden for good; "not for me" also
+// nudges the taste profile away from that title's genres), right = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 function svgIcon(paths, cls){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
@@ -1555,7 +1558,7 @@ function buildCta(){
   const b = el("button", "cta"), ci = el("span", "ci"), ct = el("span", "ct");
   b.type = "button";
   ci.append(svgIcon(["M8 4h8a3 3 0 013 3v10a3 3 0 01-3 3H8a3 3 0 01-3-3V7a3 3 0 013-3z", "M2 8v8M22 8v8", "M12 9.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"]));
-  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks. Left if you've seen it, right to bookmark."));
+  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks. Left if not for you, right to bookmark."));
   b.append(ci, ct, svgIcon(["M9 5l7 7-7 7"], "go"));
   b.onclick = openInspire;
   return b;
@@ -1569,7 +1572,8 @@ const inspire = {region:null, manual:false, queue:[], pools:{taste:[], local:[],
 
 function inspireItem(x, kind){
   return {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, big:BIG_POSTER + x.poster_path,
-          rating:x.vote_count > 0 ? x.vote_average : null, overview:x.overview || ""};
+          rating:x.vote_count > 0 ? x.vote_average : null, overview:x.overview || "",
+          g:[...new Set((x.genre_ids || []).map(id => genreName(kind, id)).filter(Boolean))]};
 }
 const knownKey = m => m.kind + ":" + m.id;
 const isKnown = m => seen.includes(knownKey(m)) || bookmarks.some(b => bmKey(b) === knownKey(m)) || inspire.deck.some(d => knownKey(d.m) === knownKey(m)) || inspire.queue.some(q => knownKey(q) === knownKey(m));
@@ -1578,6 +1582,9 @@ const isKnown = m => seen.includes(knownKey(m)) || bookmarks.some(b => bmKey(b) 
 // Per bookmarked title we keep genres, country of origin and the people behind it (directors / creators and top cast).
 // Looked up once from TMDB and kept on this device, so it costs nothing next time.
 let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }catch{ return {}; } })();
+// Titles swiped "Not for me" (genres kept), a gentle signal against those genres. "Seen it" is only hidden, never counted against.
+let skips = (() => { try{ const a = JSON.parse(localStorage.getItem("skips")); return Array.isArray(a) ? a.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : []; }catch{ return []; } })();
+const saveSkips = () => { skips = skips.slice(-80); try{ localStorage.setItem("skips", JSON.stringify(skips)); }catch{} };
 let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
 function genreName(kind, id){
   if(!genreNames){
@@ -1620,6 +1627,10 @@ async function tasteProfile(){
     t.p.forEach(([id, name]) => prof.p.set(id, {name, w:(prof.p.get(id) ? prof.p.get(id).w : 0) + w}));
   });
   if(all) prof.movieShare = mv / all;
+  // Each recent "Not for me" takes a little off its genres (newest 40, newest count most); a genre at zero or below is no longer picked.
+  const recent = skips.slice(-40);
+  recent.forEach((x, i) => { const w = .12 * (.5 + .5 * (i + 1) / recent.length); x.g.forEach(n => { if(prof.g.has(n)) prof.g.set(n, prof.g.get(n) - w); }); });
+  for(const [n, v] of prof.g) if(v <= 0) prof.g.delete(n);
   return prof;
 }
 const pickWeighted = entries => { // [[value, weight], ...]
@@ -1738,10 +1749,11 @@ function buildSwipeCard(m){
   if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
   info.append(el("h3", null, m.title), meta);
   if(m.overview) info.append(el("p", "ov", m.overview));
-  const no = el("span", "tag no"), yes = el("span", "tag yes");
-  no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Seen it");
+  const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
+  no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
+  sn.append(svgIcon(["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"]), "Seen it");
   yes.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Save");
-  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes);
+  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
   c.setAttribute("aria-label", m.title);
   return c;
 }
@@ -1777,10 +1789,10 @@ function paintStatus(){
   deckEl.querySelectorAll(".sk, .empty").forEach(n => n.remove());
   if(st.deck.length) return;
   if(st.loading){ const c = el("div", "scard sk"); c.style.setProperty("--i", 0); deckEl.append(c); return; }
-  const box = el("div", "empty"), again = el("button", null, st.error ? "Try again" : "Show seen ones again");
+  const box = el("div", "empty"), again = el("button", null, st.error ? "Try again" : "Show hidden ones again");
   again.type = "button";
   box.append(el("b", null, st.error ? "Couldn't load picks" : "You've been through them all"),
-             el("span", null, st.error ? errorMessage(st.error) : "Pick another country above, or bring back the ones you swiped away."), again);
+             el("span", null, st.error ? errorMessage(st.error) : "Pick another country above, or bring back the ones you hid."), again);
   again.onclick = () => {
     if(!st.error){ seen = []; saveSeen(); st.used = {}; st.total = {}; st.dry = 0; st.exhausted = false; }
     st.error = null; fillDeck();
@@ -1795,31 +1807,44 @@ function updateInspireUI(){
   c.textContent = bookmarks.length > 99 ? "99+" : String(bookmarks.length);
   if(was !== c.textContent && !c.hidden){ c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
 }
-// p goes from -1 (fully left) to 1 (fully right): the tags, the buttons and the cards behind react to the drag.
-function dragProgress(p){
-  const [a, b, c] = inspire.deck.map(d => d.node), ap = Math.abs(p);
-  if(a){ a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p); }
-  if(b) b.style.setProperty("--i", 1 - ap * .8);
-  if(c) c.style.setProperty("--i", 2 - ap * .6);
-  $("actSave").classList.toggle("hot", p > .6); $("actSkip").classList.toggle("hot", p < -.6);
-  $("actSave").firstElementChild.style.setProperty("--s", 1 + Math.max(0, p) * .14); $("actSkip").firstElementChild.style.setProperty("--s", 1 + Math.max(0, -p) * .14);
+// p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up): the tags, the buttons and the cards behind react to the drag.
+function dragProgress(p, u = 0){
+  const [a, b, c] = inspire.deck.map(d => d.node), m = Math.max(Math.abs(p), u);
+  if(a){
+    a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p);
+    a.querySelector(".tag.seen").style.opacity = u;
+  }
+  if(b) b.style.setProperty("--i", 1 - m * .8);
+  if(c) c.style.setProperty("--i", 2 - m * .6);
+  for(const [id, on, amount] of [["actSave", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actSeen", u > .6, u]]){
+    const btn = $(id);
+    btn.classList.toggle("hot", on);
+    btn.firstElementChild.style.setProperty("--s", 1 + amount * .14);
+  }
+}
+// Where a card goes when it leaves: kind "pass" = left, "save" = right, "seen" = up. dx/dy: where the finger left it.
+function exitTransform(kind, dx = 0, dy = 0){
+  if(kind === "seen") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
+  const dir = kind === "save" ? 1 : -1;
+  return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
 }
 
-// Sends the top card away (dir -1 = seen it, 1 = bookmark). dx/dy: where the finger left it.
-function commit(dir, dx = 0, dy = 0){
+// Sends the top card away. kind: "pass" (Not for me), "save" (bookmark) or "seen" (Seen it). All three hide the title for good.
+function commit(kind, dx = 0, dy = 0){
   const st = inspire, top = st.deck.shift();
   if(!top) return;
-  const node = top.node;
+  const node = top.node, key = knownKey(top.m);
   node.classList.remove("drag", "back"); node.classList.add("out");
-  node.querySelector(dir > 0 ? ".tag.yes" : ".tag.no").style.opacity = 1;
-  node.style.transform = "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
+  node.querySelector(".tag." + {pass:"no", save:"yes", seen:"seen"}[kind]).style.opacity = 1;
+  node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
-  const entry = {m:top.m, dir, saved:false};
-  if(dir > 0){
-    if(!bookmarks.some(b => bmKey(b) === knownKey(top.m))){ toggleBM(top.m, true); entry.saved = true; }
+  const entry = {m:top.m, kind, saved:false};
+  if(kind === "save"){
+    if(!bookmarks.some(b => bmKey(b) === key)){ toggleBM(top.m, true); entry.saved = true; }
   }else{
-    if(!seen.includes(knownKey(top.m))) seen.push(knownKey(top.m));
+    if(!seen.includes(key)) seen.push(key);
     saveSeen();
+    if(kind === "pass"){ skips.push({k:key, g:top.m.g || []}); saveSkips(); }
   }
   st.trail.push(entry); if(st.trail.length > 30) st.trail.shift();
   try{ localStorage.setItem("swiped", "1"); }catch{}
@@ -1830,18 +1855,20 @@ function commit(dir, dx = 0, dy = 0){
 function undoSwipe(){
   const st = inspire, last = st.trail.pop();
   if(!last) return;
-  if(last.dir > 0){ if(last.saved) toggleBM(last.m, true); }
-  else{ seen = seen.filter(k => k !== knownKey(last.m)); saveSeen(); }
+  const key = knownKey(last.m);
+  if(last.kind === "save"){ if(last.saved) toggleBM(last.m, true); }
+  else{
+    seen = seen.filter(k => k !== key); saveSeen();
+    if(last.kind === "pass"){ const i = skips.map(x => x.k).lastIndexOf(key); if(i >= 0){ skips.splice(i, 1); saveSkips(); } }
+  }
   if(st.deck.length >= 3){ const x = st.deck.pop(); x.node.remove(); st.queue.unshift(x.m); }
   const node = buildSwipeCard(last.m);
   st.deck.unshift({m:last.m, node});
   deckEl.querySelectorAll(".sk, .empty").forEach(n => n.remove());
   deckEl.append(node);
   layoutDeck(); setAmbient();
-  if(!prefersReducedMotion()){ // it flies back from the side it left, lands on top and pushes the others back
-    const away = "translate(" + last.dir * innerWidth * .9 + "px,-24px) rotate(" + last.dir * 24 + "deg)";
-    node.animate([{transform:away, opacity:0}, {opacity:1, offset:.2}, {}], {duration:520, easing:"cubic-bezier(.2,.8,.2,1)"});
-  }
+  if(!prefersReducedMotion()) // it flies back from where it left, lands on top and pushes the others back
+    node.animate([{transform:exitTransform(last.kind), opacity:0}, {opacity:1, offset:.2}, {}], {duration:520, easing:"cubic-bezier(.2,.8,.2,1)"});
   updateInspireUI();
 }
 
@@ -1852,26 +1879,34 @@ deckEl.addEventListener("pointerdown", e => {
   if(!top || e.button > 0 || !top.node.contains(e.target)) return;
   top.node.classList.remove("back");
   top.node.classList.add("drag"); deckEl.classList.add("dragging");
-  grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, lt:e.timeStamp, v:0, dx:0, dy:0, moved:false, w:top.node.offsetWidth, node:top.node};
+  grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:e.timeStamp, v:0, vy:0, dx:0, dy:0, moved:false, w:top.node.offsetWidth, node:top.node};
   try{ deckEl.setPointerCapture(e.pointerId); }catch{}
 });
 deckEl.addEventListener("pointermove", e => {
   if(!grab || e.pointerId !== grab.id) return;
   const g = grab; g.dx = e.clientX - g.x; g.dy = e.clientY - g.y;
   if(!g.moved && Math.hypot(g.dx, g.dy) > 6) g.moved = true;
-  if(e.timeStamp > g.lt){ g.v = .6 * (e.clientX - g.lx) / (e.timeStamp - g.lt) + .4 * g.v; g.lx = e.clientX; g.lt = e.timeStamp; }
+  if(e.timeStamp > g.lt){
+    const dt = e.timeStamp - g.lt;
+    g.v = .6 * (e.clientX - g.lx) / dt + .4 * g.v; g.vy = .6 * (e.clientY - g.ly) / dt + .4 * g.vy; // px per ms
+    g.lx = e.clientX; g.ly = e.clientY; g.lt = e.timeStamp;
+  }
   if(!g.moved) return;
-  g.node.style.transform = "translate(" + g.dx + "px," + g.dy * .4 + "px) rotate(" + g.dx / g.w * 16 + "deg)";
+  // Up follows the finger fully; sideways also tilts. How "up" it is (u) fades the sideways tags out, so the two never show together.
+  g.node.style.transform = "translate(" + g.dx + "px," + (g.dy < 0 ? g.dy : g.dy * .4) + "px) rotate(" + g.dx / g.w * 16 + "deg)";
   g.node.style.setProperty("--gx", 50 - g.dx / g.w * 70 + "%");
-  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))));
+  const u = Math.max(0, Math.min(1, (-g.dy - Math.abs(g.dx) * .6) / (g.node.offsetHeight * .25)));
+  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))) * (1 - u), u);
 });
 function releaseGrab(e, cancelled){
   if(!grab || e.pointerId !== grab.id) return;
   const g = grab; grab = null;
   g.node.classList.remove("drag"); deckEl.classList.remove("dragging");
   if(!cancelled && !g.moved){ const top = inspire.deck[0]; if(top && top.node === g.node) openSheet(top.m); return; } // a tap opens the details
-  const go = !cancelled && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if(go && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(g.dx > 0 ? 1 : -1, g.dx, g.dy); return; }
+  const h = g.node.offsetHeight, mostlyUp = g.dy < 0 && -g.dy > Math.abs(g.dx) * 1.2;
+  const goUp = !cancelled && mostlyUp && (-g.dy > h * .25 || (g.vy < -.6 && -g.dy > 30));
+  const goSide = !cancelled && !mostlyUp && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
+  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : g.dx > 0 ? "save" : "pass", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -1879,13 +1914,15 @@ function releaseGrab(e, cancelled){
 deckEl.addEventListener("pointerup", e => releaseGrab(e, false));
 deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
-$("actSkip").onclick = () => commit(-1);
-$("actSave").onclick = () => commit(1);
+$("actSkip").onclick = () => commit("pass");
+$("actSeen").onclick = () => commit("seen");
+$("actSave").onclick = () => commit("save");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
   if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
-  if(e.key === "ArrowLeft"){ e.preventDefault(); commit(-1); }
-  else if(e.key === "ArrowRight"){ e.preventDefault(); commit(1); }
+  if(e.key === "ArrowLeft"){ e.preventDefault(); commit("pass"); }
+  else if(e.key === "ArrowRight"){ e.preventDefault(); commit("save"); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("seen"); }
 });
 
 // The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
