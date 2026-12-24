@@ -366,10 +366,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:grid;place-items:center;margin:4px 16px 0}
 #inspire .deck{position:relative;width:min(100cqw,calc(100cqh * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
-  transform:translateY(calc(var(--i) * 12px)) scale(calc(1 - var(--i) * .05));filter:brightness(calc(1 - var(--i) * .22));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s;z-index:calc(5 - var(--i))}
+  transform:translateY(calc(var(--i) * 12px)) scale(calc(1 - var(--i) * .05));filter:brightness(calc(1 - var(--i) * .22));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 .scard.drag{transition:none;cursor:grabbing}
 .scard.back{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
-.scard.out{transition:transform .38s cubic-bezier(.4,0,.8,.6),opacity .38s ease-in;opacity:0;pointer-events:none}
+.scard.out{z-index:20!important;transition:transform .38s cubic-bezier(.4,0,.8,.6),opacity .38s ease-in;opacity:0;pointer-events:none}
 .scard>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
 .scard .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 45%,rgba(9,9,11,.75) 72%,rgba(9,9,11,.96));}
 .scard .shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%) var(--gx,50%) 0/260% 100% no-repeat;opacity:.55}
@@ -1631,7 +1631,8 @@ function buildSwipeCard(m){
   c.setAttribute("aria-label", m.title);
   return c;
 }
-function layoutDeck(){ inspire.deck.forEach((d, i) => { d.node.style.setProperty("--i", i); }); }
+// z-index is explicit: a fractional --i while dragging must never put a back card above the front one
+function layoutDeck(){ inspire.deck.forEach((d, i) => { d.node.style.setProperty("--i", i); d.node.style.zIndex = 10 - i; }); }
 function setAmbient(){
   const top = inspire.deck[0], key = top ? knownKey(top.m) : "";
   if(key === inspire.ambKey) return;
