@@ -638,7 +638,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.99.1";
+const APP_VERSION = "1.99.2";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -3063,8 +3063,8 @@ function buildFilterBody(){
     filterSyncs.push(() => bs.forEach((b, i) => { const on = isOn(items[i][0]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
     return row;
   };
-  const platformRow = chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v));
-  filterSyncs.push(() => [...platformRow.children].forEach(b => { b.hidden = !myServices.includes(b.textContent); })); // only your services
+  const platformRow = chipRow([["", "All"], ...HOME_SERVICES.map(([n]) => [n, n])], v => v === "" ? draft.platforms.size === 0 : draft.platforms.has(v), v => { if(v === "") draft.platforms.clear(); else toggleIn(draft.platforms, v); });
+  filterSyncs.push(() => [...platformRow.children].forEach(b => { b.hidden = b.textContent !== "All" && !myServices.includes(b.textContent); })); // "All", then only your services
   const lang = makeChoice("Original language", "Any language", LANGS);
   lang.onchange = () => { draft.lang = lang.value; };
   filterSyncs.push(() => { lang.value = draft.lang; });
@@ -3110,7 +3110,8 @@ function buildBrowse(){
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("country", " dd", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
   chip("made", " dd", e => openMenu(e.currentTarget, {items:ORIGINS.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:true, isOn:v => browse.made.has(v), pick:v => { toggleIn(browse.made, v); changed(); }}));
-  chip("platform", " dd", e => openMenu(e.currentTarget, {items:mineServices().map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
+  chip("platform", " dd", e => openMenu(e.currentTarget, {items:[["", "All"], ...mineServices().map(([n]) => [n, n])], multi:true, isOn:v => v === "" ? browse.platforms.size === 0 : browse.platforms.has(v),
+    pick:v => { if(v === "") browse.platforms.clear(); else toggleIn(browse.platforms, v); changed(); }})); // "All" = none picked = all of your services
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
   bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
