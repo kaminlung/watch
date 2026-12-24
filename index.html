@@ -137,7 +137,6 @@ details.others[open]>summary{margin-bottom:12px}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
 .home .chiplabel{margin:16px 0 6px}
-.home .rowsub{margin:-2px 0 2px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
 .stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
@@ -1535,14 +1534,12 @@ try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) ho
 
 const NEW_DAYS = 365; // "New" rows: titles made in this country in the last 12 months, newest first
 const isoDay = d => d.toISOString().slice(0, 10);
-// Films and shows are checked against this country for the "Only in" row (the owner lives in the Netherlands).
-const HOME_COUNTRY = "NL";
 const ROWS = () => {
   const now = new Date();
   const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion;
   const byPop = "&sort_by=popularity.desc", byDate = k => "&sort_by=" + k + ".desc";
   const onFive = "&with_watch_providers=" + encodeURIComponent(ALL_IDS);
-  // [title, icon, query, kind, special]
+  // [title, icon, query, kind]
   return [
     // What is most popular to stream in this country right now, made anywhere.
     ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
@@ -1552,8 +1549,9 @@ const ROWS = () => {
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
-    // Popular here, but not on the five services in HOME_COUNTRY: the reason to pick this VPN country. Hidden when this is HOME_COUNTRY.
-    ["Only in " + countryName(homeRegion), "only", base + byPop + onFive + "&vote_count.gte=20", "movie", "only"],
+    // Hidden gems: well rated local films that not many people have rated yet (less popular, but good), best rated first.
+    ["Hidden gems from " + countryName(homeRegion), "gem",
+      base + "&sort_by=vote_average.desc" + onFive + "&with_origin_country=" + homeRegion + "&with_runtime.gte=60&vote_count.gte=40&vote_count.lte=1500&vote_average.gte=6.8"],
     // The same two rows for TV shows (first air date instead of release date).
     ["New TV from " + countryName(homeRegion), "new",
       base + byDate("first_air_date") + onFive + "&with_origin_country=" + homeRegion +
@@ -1562,42 +1560,7 @@ const ROWS = () => {
   ];
 };
 
-// Is this film missing from the five services (subscription) in HOME_COUNTRY? Kept on this device for a day.
-async function notAtHome(id){
-  const key = "home:" + HOME_COUNTRY + ":" + id, hit = cacheGet(key);
-  if(hit) return hit.v;
-  const r = await tmdb("/movie/" + id + "/watch/providers");
-  const v = !(((r.results || {})[HOME_COUNTRY] || {}).flatrate || []).some(x => isMainService(x.provider_name));
-  cacheSet(key, v);
-  return v;
-}
-// The "Only in" row: the most popular films here, checked 10 at a time, until 12 are found that you can't stream at home (at most 100 checked).
-async function fillOnlyRow(car, query){
-  const mine = car._req = (car._req || 0) + 1;
-  car._loaded = true;
-  if(car._filled) car.classList.add("loading");
-  try{
-    const shown = [];
-    for(let n = 1; n <= 5 && shown.length < 12; n++){ // one page of 20 at a time, until 12 are found (at most 100 checked)
-      const cands = (await tmdb("/discover/movie", query + "&page=" + n)).results.filter(x => x.poster_path);
-      if(mine !== car._req) return;
-      for(let i = 0; i < cands.length && shown.length < 20; i += 10){
-        const batch = cands.slice(i, i + 10), ok = await Promise.all(batch.map(x => notAtHome(x.id).catch(() => false)));
-        if(mine !== car._req) return;
-        batch.forEach((x, j) => { if(ok[j] && shown.length < 20) shown.push(x); });
-      }
-      if(n === 1 && shown.length){ car.replaceChildren(...shown.map(x => makeCard({x, kind:"movie"}))); car._filled = true; } // show the first finds straight away
-    }
-    if(!shown.length){ car.replaceChildren(el("p", "note", "Everything popular here is also on these services in your home country.")); return; }
-    car.replaceChildren(...shown.map(x => makeCard({x, kind:"movie"})));
-    car.scrollLeft = 0;
-    car._filled = true;
-  }catch(err){ if(mine === car._req) car.replaceChildren(el("p", "note err", errorMessage(err))); }
-  finally{ if(mine === car._req) car.classList.remove("loading"); }
-}
-
 function fillRow(car, query, kind = "movie"){
-  if(car._special === "only") return fillOnlyRow(car, query);
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
   if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
@@ -1664,10 +1627,10 @@ function updateSticky(){
 function watchSticky(mark, bar, offset){ stickyBars.push([mark, bar, offset]); updateSticky(); }
 addEventListener("scroll", updateSticky, {passive:true}); // scroll events come at most once per frame; two small measurements each
 
-// Line icons for the new rows (trend arrow, map pin), in the same tile as the sparkle.
+// Line icons for the new rows (trend arrow, gem), in the same tile as the sparkle.
 function rowIcon(key){
   if(key === "new") return sparkleIcon();
-  const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z", "M12 7.5a2 2 0 100 4 2 2 0 000-4z"], "ico");
+  const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M6 3h12l4 6-10 12L2 9z", "M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"], "ico");
   svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
   return svg;
 }
@@ -1691,21 +1654,19 @@ function buildHome(){
   centerChip(homeRegion, false);
   updateChipFade();
 
-  ROWS().forEach(([title, iconKey, query, kind, special]) => {
+  ROWS().forEach(([title, iconKey, query, kind]) => {
     const car = el("div", "car");
-    car._query = query; car._kind = kind || "movie"; car._special = special;
+    car._query = query; car._kind = kind || "movie";
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
-    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car, h};
+    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
     if(iconKey === "flag"){ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); }
     else h.append(rowIcon(iconKey));
     h.append(text);
     rowRefs.push(ref);
     home.append(h);
-    if(special === "only"){ ref.sub = el("p", "note rowsub"); home.append(ref.sub); }
     home.append(car);
     if(rowWatcher) rowWatcher.observe(car); else fillRow(car, query, car._kind);
   });
-  paintOnlyRow();
   $("pgBrowse").append(buildBrowse());
   updateSticky();
   requestAnimationFrame(updateSticky);
@@ -1735,15 +1696,6 @@ function applyRows(){
     r.car._query = query;
     if(r.car._loaded) fillRow(r.car, query, r.car._kind);
   });
-  paintOnlyRow();
-}
-// The "Only in" row explains itself, and is hidden when the chosen country is the home country.
-function paintOnlyRow(){
-  const r = rowRefs.find(x => x.car._special === "only");
-  if(!r) return;
-  const same = homeRegion === HOME_COUNTRY;
-  r.h.hidden = r.sub.hidden = r.car.hidden = same;
-  r.sub.textContent = "Not on these services in your home country (" + countryName(HOME_COUNTRY) + ").";
 }
 /* ================= Inspire: swipe through picks ================= */
 // The gold button under the search bar opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
