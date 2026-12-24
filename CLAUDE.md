@@ -116,3 +116,4 @@ The version shows small, in muted gold, top right on Home (`APP_VERSION` in `ind
 - **1.14** (2026-12-24): Get inspired is a full-height screen on phones (no empty band above it), so the cards are bigger; the drag-to-close zone follows the top bar's real height.
 - **1.15** (2026-12-24): Get inspired: Bookmark for later now also moves on to the next movie (Undo removes the bookmark again); equal 16pt gaps between the card stack, the Bookmark button and the button row; the stack behind the card is shorter; the feedback line floats over the poster instead of reserving a row.
 - **1.16** (2026-12-24): Get inspired: the small "Seen it" eye button is replaced by a neutral "Skip" button next to "Bookmark for later" (same hide-for-good behaviour, no taste change).
+- **1.17** (2026-12-24): the frosted background of the sticky bars now stretches up behind the iPhone status bar, so content no longer shows above the bar when scrolled.

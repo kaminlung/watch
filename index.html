@@ -141,7 +141,7 @@ details.others[open]>summary{margin-bottom:12px}
 .stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
 /* The frosted background is its own layer that fades in (blur itself cannot be animated, but its layer's opacity can). */
-.stickybar::before{content:"";position:absolute;inset:0 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
+.stickybar::before{content:"";position:absolute;inset:calc(-1*env(safe-area-inset-top,0px)) 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
 .stickybar.stuck::before{opacity:1}
 /* The Browse page's filter bar sticks to the top on its own. */
 .stickybar.fstick{z-index:19}
@@ -570,7 +570,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.16";
+const APP_VERSION = "1.17";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
