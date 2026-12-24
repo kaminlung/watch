@@ -639,7 +639,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.99.7";
+const APP_VERSION = "2.0";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -720,6 +720,7 @@ async function findByImdb(id, signal){
     title: x.title || x.name,
     year: (x.release_date || x.first_air_date || "").slice(0, 4),
     poster: x.poster_path ? POSTER + x.poster_path : null,
+    rating: x.vote_count > 0 ? x.vote_average : null,
   }));
   return [...pick(data.movie_results, "movie"), ...pick(data.tv_results, "tv")];
 }
@@ -737,7 +738,7 @@ async function searchAll(q, signal){
   for(const x of data.results){
     if((x.media_type === "movie" || x.media_type === "tv") && movies.length < 6){
       first ??= "movies";
-      movies.push({id:x.id, kind:x.media_type, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
+      movies.push({id:x.id, kind:x.media_type, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null, rating:x.vote_count > 0 ? x.vote_average : null});
     }else if(x.media_type === "person" && people.length < 4){
       first ??= "people";
       people.push({id:x.id, name:x.name, job:JOB[x.known_for_department] || x.known_for_department || "",
@@ -915,7 +916,11 @@ function lazyPanel(cands, check, mineOf){
   out.ready = fill(BATCH).then(() => { shown = Math.min(BATCH, good.length); out.empty = !good.length; draw(); });
   return out;
 }
-const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
+const moviePick = m => {
+  const row = pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
+  if(m.rating) row.querySelector("small").append(" · ", el("b", "score", m.rating.toFixed(1)), " TMDB"); // same wording as the movie drawer
+  return row;
+};
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
 // Which of these titles stream on your services (subscription) in any country. Each title is looked up once (availFor keeps it for a day),
@@ -1144,7 +1149,7 @@ async function showPerson(p){
           && (c.release_date || c.first_air_date || "9") <= today && (c.release_date || c.first_air_date)
           && !seen.has(c.media_type + c.id) && seen.add(c.media_type + c.id))
         .sort((a, b) => (b.release_date || b.first_air_date).localeCompare(a.release_date || a.first_air_date))
-        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null}));
+        .map(c => ({id:c.id, kind:c.media_type, title:c.title || c.name, date:c.release_date || c.first_air_date, year:(c.release_date || c.first_air_date).slice(0, 4), poster:c.poster_path ? POSTER + c.poster_path : null, rating:c.vote_count > 0 ? c.vote_average : null}));
     };
     const notShort = m => m.kind === "tv" || movieSet.has(m.id); // no student shorts
     const acted = films(credits.cast, ["movie", "tv"]).filter(notShort);
