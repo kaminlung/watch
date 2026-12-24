@@ -470,6 +470,18 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bk{margin:32px 0 0;text-align:center}
 .bk .note{margin:0 auto;max-width:34ch;font-size:.85rem}
 .bkrow{display:flex;justify-content:center;gap:8px;margin-top:12px}
+/* Recent searches: a panel that floats under the search bar (no layout shift) while the empty bar has focus. */
+.sbox{position:relative}
+.recent{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 8px);padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.recent .rh{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 0 12px;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.recent .rh button{min-height:32px;padding:0 8px;background:none;color:var(--acc);font-size:.85rem;font-weight:600;letter-spacing:0;text-transform:none}
+.recent .rr{display:flex;align-items:center}
+.recent .rr button{background:none;color:var(--fg);font-weight:400;border-radius:12px}
+.recent .rr .rgo{flex:1;display:flex;align-items:center;gap:12px;min-width:0;padding:0 12px;text-align:left}
+.recent .rr .rgo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent .rr .rgo svg{flex:none;opacity:.6}
+.recent .rr .rrm{flex:none;display:grid;place-items:center;width:44px;padding:0;color:var(--mut)}
+.recent .rr button:hover{background:rgba(255,255,255,.07)}
 .ytabs.off::before{opacity:0}
 .ytabs.off .seg{opacity:.4;cursor:default}
 @media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go,.cta .bg{transition:none}}
@@ -523,6 +535,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <h1>Where to <span>watch</span></h1>
   </div>
   <section class="page" id="pgHome">
+  <div class="sbox">
   <form id="f" role="search" autocomplete="off">
     <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search movies, shows or people" aria-label="Search movies, shows, people or an IMDb link"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
@@ -534,6 +547,8 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </button>
   </form>
+  <div class="recent" id="recent" hidden></div>
+  </div>
   <div id="results"></div>
   <div id="home" class="home"></div>
   </section>
@@ -611,7 +626,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.80";
+const APP_VERSION = "1.81";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -786,9 +801,46 @@ $("f").addEventListener("submit", e => {
   const q = $("q").value.trim();
   if(!q) return;
   clearTimeout(searchTimer);
+  addRecent(q);
   $("q").blur(); // closes the phone keyboard so the results are visible
   runSearch(q);
 });
+
+/* ---- Recent searches: the last 5 searches you ran or opened a result from, shown under the empty search bar. ---- */
+const RECENT_KEY = "recent";
+let recent = (() => { try{ const a = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(a) ? a.filter(x => typeof x === "string" && x.length >= 2 && x.length <= 80).slice(0, 5) : []; }catch{ return []; } })();
+const saveRecent = () => { try{ localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); }catch{} };
+function addRecent(q){
+  q = q.trim();
+  if(q.length < 2 || q.length > 80) return;
+  recent = [q, ...recent.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 5);
+  saveRecent();
+}
+const recentEl = $("recent");
+function paintRecent(){
+  const input = $("q");
+  if(!recent.length || input.value.trim() || document.activeElement !== input){ recentEl.hidden = true; return; }
+  const head = el("div", "rh", "Recent"), clear = el("button", null, "Clear");
+  clear.type = "button"; clear.onclick = () => { recent = []; saveRecent(); paintRecent(); };
+  head.append(clear);
+  const rows = recent.map(q => {
+    const row = el("div", "rr"), go = el("button", "rgo"), rm = el("button", "rrm");
+    go.type = rm.type = "button";
+    go.append(lineIcon(["M12 3a9 9 0 100 18 9 9 0 000-18z", "M12 7v5l3 2"], 18, 2), el("span", null, q));
+    go.onclick = () => { input.value = q; clearTimeout(searchTimer); recentEl.hidden = true; input.blur(); addRecent(q); runSearch(q); };
+    rm.setAttribute("aria-label", "Remove " + q); rm.append(lineIcon(["M6 6l12 12M18 6L6 18"], 16, 2));
+    rm.onclick = () => { recent = recent.filter(x => x !== q); saveRecent(); paintRecent(); };
+    row.append(go, rm);
+    return row;
+  });
+  recentEl.replaceChildren(head, ...rows);
+  recentEl.hidden = false;
+}
+$("q").addEventListener("focus", paintRecent);
+$("q").addEventListener("input", paintRecent);
+$("q").addEventListener("blur", () => setTimeout(paintRecent, 150)); // a short wait, so a tap on a row still lands
+recentEl.addEventListener("mousedown", e => e.preventDefault()); // keeps focus in the field while you use the panel
+$("results").addEventListener("click", e => { if(e.target.closest(".bmrow")) addRecent($("q").value); });
 
 // One row layout for everything: picture, bold name, muted detail (year for a movie, job for a person).
 // Same layout as the bookmarks list: picture, bold name, small muted line underneath.
