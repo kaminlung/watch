@@ -127,3 +127,4 @@ The version shows small, in muted gold, top right on every page (`APP_VERSION` i
 - **1.42** (2026-12-24): the heart icon of the "Picked for you" row was black; it is a gold line icon now, like the other rows.
 - **1.43** (2026-12-24): the "Picked for you" row is now really personal (same taste profile as Get inspired) instead of a copy of Popular: genre pairs of your liked titles made in the country, plus films with your favourite person; known titles left out.
 - **1.50** (2026-12-24): Bookmarks renamed to Watchlist everywhere the user sees it (tab, drawer pill, Get inspired button, toasts, empty text). Code names and saved data are unchanged. Case study: the rename was Ka-Min's idea (clearer that it means "to watch", and it separates it from Like).
+- **1.51** (2026-12-24): Get inspired button: shorter description ("Swipe left to skip, right to like") that fits on one row on normal phones; on very narrow phones it wraps to two rows instead of being cut off.
