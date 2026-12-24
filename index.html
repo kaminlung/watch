@@ -467,6 +467,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .first p{margin:8px 0 0;max-width:32ch;font-size:.92rem;line-height:1.45;color:rgba(26,18,3,.8)}
 .first .start{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:18px;padding:0 22px;border:0;border-radius:99px;background:#1a1203;color:#f8e2a8;font-size:.95rem;font-weight:800;box-shadow:0 6px 16px rgba(70,40,5,.35)}
 .first .start svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bk{margin:32px 0 0;text-align:center}
+.bk .note{margin:0 auto;max-width:34ch;font-size:.85rem}
+.bkrow{display:flex;justify-content:center;gap:8px;margin-top:12px}
 .ytabs.off::before{opacity:0}
 .ytabs.off .seg{opacity:.4;cursor:default}
 @media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go,.cta .bg{transition:none}}
@@ -545,6 +548,10 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
       </div>
     </div>
     <div id="ybody"></div>
+    <div class="bk">
+      <p class="note">Your lists are saved on this device only. Copy a backup to keep them safe, or to move them to another device or app.</p>
+      <div class="bkrow"><button type="button" class="chipb" id="bkCopy">Copy backup</button><button type="button" class="chipb" id="bkRestore">Restore backup</button></div>
+    </div>
   </section>
   <footer class="credit">Movie data from TMDB. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </main>
@@ -604,7 +611,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.72";
+const APP_VERSION = "1.80";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1411,14 +1418,14 @@ function renderDetails(movie, data, info){
 // Saved on this device only (localStorage), newest first. Each item keeps what the list needs, so it opens without extra requests.
 const BM_KEY = "bookmarks";
 const LIKE_KEY = "likes";
-const loadItems = key => (() => {
+const cleanItems = a => {
   try{
-    const a = JSON.parse(localStorage.getItem(key));
     return Array.isArray(a) ? a.filter(b => b && /^\d{1,9}$/.test(String(b.id)) && (b.kind === "movie" || b.kind === "tv") && typeof b.title === "string")
       .map(b => ({id:Number(b.id), kind:b.kind, title:b.title, year:String(b.year || "").slice(0, 4),
                   poster:/^https:\/\/image\.tmdb\.org\//.test(b.poster || "") ? b.poster : null, rating:typeof b.rating === "number" ? b.rating : null})) : [];
   }catch{ return []; }
-})();
+};
+const loadItems = key => { try{ return cleanItems(JSON.parse(localStorage.getItem(key))); }catch{ return []; } };
 let bookmarks = loadItems(BM_KEY), likes = loadItems(LIKE_KEY); // likes: same item shape; a Like feeds the Get inspired picks more than a bookmark does
 const bmKey = m => (m.kind || "movie") + ":" + m.id;
 const toastEl = $("toast");
@@ -1484,6 +1491,7 @@ function showToast(text, undo){
   clearTimeout(toastTimer);
   toastUndo = undo;
   $("toastText").textContent = text;
+  $("toastUndo").hidden = !undo;
   const host = [sheet, $("inspire"), $("filters")].find(d => d.open) || document.body;
   if(toastEl.parentNode !== host) host.append(toastEl);
   toastEl.classList.remove("show");
@@ -1562,6 +1570,7 @@ function buildFirst(){
 function renderLib(){
   const body = $("ybody"), isBm = libTab === "bm", fresh = youFresh = isFirstState();
   document.querySelector(".ytabs").classList.toggle("off", fresh);
+  $("bkCopy").hidden = fresh; // nothing to copy yet; Restore stays
   for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
     const t = $(id), on = !fresh && libTab === tab;
     t.disabled = fresh;
@@ -1893,17 +1902,17 @@ const isKnown = m => seen.includes(knownKey(m)) || likes.some(b => bmKey(b) === 
 // ---- What you like, worked out from your likes and bookmarks, adjusted on the Interests tab ----
 // interests.add: genres / countries you added yourself (count like a strong like). interests.mute: genres, countries and people
 // you turned off ("Less of this"): they are never used for picks, and muted genres are left out of every pick.
-let interests = (() => {
+const cleanInterests = o => {
   const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}};
   try{
-    const o = JSON.parse(localStorage.getItem("interests"));
     if(!o || typeof o !== "object") return empty;
     const strs = a => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 60) : [];
     return {add:{g:strs(o.add && o.add.g), c:strs(o.add && o.add.c)},
             mute:{g:strs(o.mute && o.mute.g), c:strs(o.mute && o.mute.c),
                   p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []}};
   }catch{ return empty; }
-})();
+};
+let interests = (() => { try{ return cleanInterests(JSON.parse(localStorage.getItem("interests"))); }catch{ return cleanInterests(null); } })();
 const saveInterests = () => { interestsDirty = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
 function applyInterests(prof){
   const {add, mute} = interests;
@@ -1921,6 +1930,44 @@ let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste"
 // Titles swiped "Not for me" (genres kept), a gentle signal against those genres.
 let skips = (() => { try{ const a = JSON.parse(localStorage.getItem("skips")); return Array.isArray(a) ? a.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : []; }catch{ return []; } })();
 const saveSkips = () => { interestsDirty = true; skips = skips.slice(-80); try{ localStorage.setItem("skips", JSON.stringify(skips)); }catch{} };
+/* ---- Backup: copy everything saved on this device as text, and put it back (merged with what is already here). ---- */
+function applyState(st){
+  bookmarks = st.bookmarks; likes = st.likes; interests = st.interests; seen = st.seen; skips = st.skips; ghost = null;
+  saveSeen(); saveSkips(); saveInterests(); afterBMChange(); afterLikeChange();
+  if(youOpen()) renderLib();
+}
+function backupText(){ return JSON.stringify({app:"where-to-watch", v:1, bookmarks, likes, interests, seen, skips}); }
+function mergeBackup(text){
+  let o; try{ o = JSON.parse(text); }catch{ return null; }
+  if(!o || typeof o !== "object" || o.app !== "where-to-watch") return null;
+  const before = {bookmarks, likes, interests:cleanInterests(interests), seen:[...seen], skips:[...skips]};
+  const items = (a, b) => { const have = new Set(a.map(bmKey)); return [...a, ...cleanItems(b).filter(x => !have.has(bmKey(x)))]; };
+  const strs = (a, b) => [...new Set([...a, ...b])].slice(0, 60);
+  const inc = cleanInterests(o.interests), cur = before.interests;
+  const people = [...cur.mute.p, ...inc.mute.p.filter(([id]) => !cur.mute.p.some(([x]) => x === id))];
+  const seenIn = Array.isArray(o.seen) ? o.seen.filter(k => /^(movie|tv):\d{1,9}$/.test(k)) : [];
+  const skipIn = Array.isArray(o.skips) ? o.skips.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : [];
+  const after = {
+    bookmarks:items(bookmarks, o.bookmarks), likes:items(likes, o.likes),
+    interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}},
+    seen:[...new Set([...seen, ...seenIn])], skips:[...skips, ...skipIn.filter(x => !skips.some(y => y.k === x.k))]};
+  const titles = after.bookmarks.length - before.bookmarks.length + after.likes.length - before.likes.length;
+  const changed = JSON.stringify(after) !== JSON.stringify(before);
+  return {before, after, titles, changed};
+}
+$("bkCopy").onclick = async () => {
+  try{ await navigator.clipboard.writeText(backupText()); showToast("Backup copied. Paste it somewhere safe, or into the other app."); }
+  catch{ showToast("Couldn't copy the backup. Try again."); }
+};
+$("bkRestore").onclick = async () => {
+  let text = "";
+  try{ text = await navigator.clipboard.readText(); }catch{ showToast("Couldn't read the clipboard. Allow pasting and try again."); return; }
+  const m = mergeBackup(text);
+  if(!m){ showToast("No backup found. Copy a backup first, then tap Restore."); return; }
+  if(!m.changed){ showToast("Nothing new in that backup."); return; }
+  applyState(m.after);
+  showToast(m.titles > 0 ? "Restored " + m.titles + (m.titles === 1 ? " title" : " titles") : "Backup restored", () => applyState(m.before));
+};
 let genreNames; // TMDB genre id -> our genre name (movies and TV use different ids)
 function genreName(kind, id){
   if(!genreNames){
