@@ -321,6 +321,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmk.on{color:#f6dc9b;border-color:rgba(246,220,155,.5)}
 .pill.bm.on,.pill.lk.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
 .titlebar{position:relative}
+.ver{position:absolute;top:1px;right:0;font-size:.72rem;font-weight:600;letter-spacing:.06em;color:rgba(246,220,155,.5)}
 .bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
 .bmrow+.bmrow{border-top:1px solid var(--line)}
 .bmrow.gone{opacity:.4}
@@ -367,10 +368,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
 #inspire .amb.on{opacity:.55}
 #inspire .top .chipb{position:absolute;left:10px;top:4px;background:rgba(255,255,255,.12)}
-#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:grid;place-items:center;margin:4px 16px 0}
-#inspire .deck{position:relative;width:min(100cqw,calc(100cqh * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
+#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:grid;place-items:start center;margin:4px 16px 0}
+#inspire .deck{position:relative;width:min(84cqw,calc((100cqh - 74px) * 2 / 3));aspect-ratio:2/3;margin-top:4px;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
-  transform:translateY(calc(var(--i) * 12px)) scale(calc(1 - var(--i) * .05));filter:brightness(calc(1 - var(--i) * .22));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+  transform:translateY(calc(var(--i) * 32px)) scale(calc(1 - var(--i) * .055));filter:brightness(calc(1 - var(--i) * .2));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 .scard.drag{transition:none;cursor:grabbing}
 .scard.back{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 .scard.out{z-index:20!important;transition:transform .38s cubic-bezier(.4,0,.8,.6),opacity .38s ease-in;opacity:0;pointer-events:none}
@@ -379,13 +380,16 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%) var(--gx,50%) 0/260% 100% no-repeat;opacity:.55}
 .scard .info{position:absolute;left:0;right:0;bottom:0;padding:18px 18px 18px;pointer-events:none}
 .scard .info h3{margin:0;font-size:1.45rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+.scard .info .why{margin:0 0 4px;font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f6dc9b;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.scard .bmk{top:12px;right:12px;width:36px;height:36px;z-index:3;touch-action:manipulation}
+.scard .bmk svg{width:18px;height:18px}
 .scard .info .meta{margin:4px 0 0;color:rgba(244,241,234,.85);font-size:.92rem}
 .scard .info .meta .score{color:#f6dc9b;font-weight:600}
 .scard .info .ov{margin:8px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.scard .tag{position:absolute;top:22px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.scard .tag{position:absolute;top:62px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scard .tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .scard .tag.no{left:18px;color:#e9e6df;border:2px solid rgba(233,230,223,.8);background:rgba(20,18,16,.45);rotate:-10deg}
-.scard .tag.mark{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
+.scard .tag.seen{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
 .scard .tag.yes{right:18px;color:#1a1203;border:2px solid #f6dc9b;background:rgba(246,220,155,.88);rotate:10deg}
 .scard.sk{display:grid;place-items:center}
 .scard.sk::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
@@ -400,6 +404,11 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .deck.dragging .scard:not(.drag){transition:transform .12s linear,filter .12s linear}
 .scard .tag{transition:none}
 .scard.back .tag,.scard.out .tag{transition:opacity .2s}
+/* A line under the cards that says what your last swipe did to your picks. It keeps its space, so nothing shifts. */
+#inspire .inote{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:center;gap:6px;height:30px;margin:2px 16px 0;font-size:.85rem;font-weight:600;color:#f6dc9b;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
+#inspire .inote.show{opacity:1;transform:none}
+#inspire .inote svg{flex:none;width:14px;height:14px}
+@media(prefers-reduced-motion:reduce){#inspire .inote{transition:none}}
 #inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:14px 16px max(18px,env(safe-area-inset-bottom))}
 #inspire .act{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--fg);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 #inspire .act i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(12,11,10,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s;transform:scale(var(--s,1))}
@@ -410,7 +419,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act.small i{width:44px;height:44px;margin-top:10px}
 #inspire .act.small svg{width:20px;height:20px}
 #inspire .act.small{color:var(--mut)}
-#inspire .act.mark.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
+#inspire .act.seen.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
 #inspire .act:disabled{opacity:.35}
 #inspire .act .cnt{position:absolute;top:-4px;right:-4px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(246,220,155,.95);color:#1a1203;font-size:.75rem;font-weight:600;text-transform:none;letter-spacing:0}
 #inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
@@ -445,31 +454,6 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .ygrid .card.gone{opacity:.35}
 .ygrid .note{grid-column:1/-1}
 .ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
-.reco{position:relative;display:grid;grid-template-columns:104px 1fr;align-items:start;gap:14px;height:184px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
-.reco::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--rbd,none) center/cover;filter:blur(30px) saturate(150%);opacity:.35;transform:scale(1.3)}
-.reco img,.reco .rph{width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--line);box-shadow:0 10px 24px rgba(0,0,0,.45)}
-.reco .rtxt{min-width:0;max-height:156px;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding-right:30px}
-.reco .bmk{top:10px;right:10px}
-.reco h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.reco .why{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f6dc9b}
-.reco h3{margin:0;font-size:1.2rem;font-weight:800;line-height:1.2}
-.reco .meta{margin:0;color:var(--mut);font-size:.88rem}
-.reco .meta .score{color:#f6dc9b;font-weight:600}
-.reco .ov{margin:2px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.82);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.reco.sk{cursor:default}
-.reco.sk .rph{display:block}
-.reco.sk .bar{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.09)}
-.reco.sk .bar:nth-child(2){height:20px;margin:2px 0}
-.reco.sk .bar:nth-child(4){margin-top:8px}
-.reco.empty{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:default;text-align:center;color:var(--mut);font-size:.9rem}
-.reco.empty b{color:var(--fg);font-size:1rem;font-weight:600}
-.reco.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
-@media(prefers-reduced-motion:no-preference){.reco:not(.sk){animation:up .45s cubic-bezier(.2,.7,.2,1) both}}
-.racts{display:flex;gap:8px;margin:10px 0 26px}
-.racts button{display:inline-flex;align-items:center;gap:8px;min-height:44px;border-radius:99px}
-.racts button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.racts .gold{background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);color:#1a1203;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 20px rgba(224,180,90,.25)}
-.racts .chipb{font-weight:600}
 .isec{margin:0 0 22px}
 .isec h3{margin:0 0 10px}
 .isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
@@ -490,6 +474,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <main class="idle">
   <div class="titlebar">
     <p class="eyebrow" id="eyebrow">Find a movie</p>
+    <span class="ver" id="ver"></span>
     <h1>Where to <span>watch</span></h1>
   </div>
   <section class="page" id="pgHome">
@@ -562,10 +547,11 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
   <div class="stage"><div class="deck" id="deck"></div></div>
+  <p class="inote" id="inspireNote" aria-live="polite"></p>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act small mark" id="actMark" aria-label="Bookmark it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg></i>Bookmark</button>
+    <button type="button" class="act small seen" id="actSeen" aria-label="Seen it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></i>Seen it</button>
     <button type="button" class="act like" id="actLike" aria-label="Like it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg><span class="cnt" id="inspireCnt" hidden></span></i>Like</button>
   </div>
 </dialog>
@@ -574,6 +560,8 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 
 <script>
 /* ================= Settings ================= */
+// Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
+const APP_VERSION = "1.10";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1699,7 +1687,7 @@ function applyRows(){
 }
 /* ================= Inspire: swipe through picks ================= */
 // The gold button under the search bar opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
-// profile away from that title's genres), right = like, up = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
+// profile away from that title's genres), right = like, up = seen it. The bookmark icon sits on the poster. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 function svgIcon(paths, cls){
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
@@ -1731,7 +1719,7 @@ const inspireDlg = $("inspire"), deckEl = $("deck"), ambs = [...inspireDlg.query
 const SEEN_KEY = "seen", BIG_POSTER = "https://image.tmdb.org/t/p/w500";
 let seen = (() => { try{ const a = JSON.parse(localStorage.getItem(SEEN_KEY)); return Array.isArray(a) ? a.filter(k => /^(movie|tv):\d{1,9}$/.test(k)) : []; }catch{ return []; } })();
 const saveSeen = () => { seen = seen.slice(-3000); try{ localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }catch{} };
-const inspire = {region:null, manual:false, queue:[], pools:{taste:[], local:[], related:[], random:[]}, mix:{}, deck:[], trail:[], used:{}, total:{}, dry:0, loading:false, exhausted:false, error:null, req:0, amb:0, ambKey:""};
+const inspire = {fresh:new Set(), region:null, manual:false, queue:[], pools:{taste:[], local:[], related:[], random:[]}, mix:{}, deck:[], trail:[], used:{}, total:{}, dry:0, loading:false, exhausted:false, error:null, req:0, amb:0, ambKey:""};
 
 function inspireItem(x, kind){
   return {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, big:BIG_POSTER + x.poster_path,
@@ -1806,13 +1794,14 @@ async function tasteProfile(){
     for(const k of Object.keys(tasteStore)) if(!keep.has(k)) delete tasteStore[k];
     try{ localStorage.setItem("taste", JSON.stringify(tasteStore)); }catch{}
   }
-  const prof = {g:new Map(), c:new Map(), p:new Map(), movieShare:.5, n:0};
+  const prof = {g:new Map(), c:new Map(), p:new Map(), combos:[], movieShare:.5, n:0};
   let mv = 0, all = 0;
   got.forEach((t, i) => {
     if(!t) return;
     const w = list[i].w;
     prof.n++; all += w; if(list[i].b.kind === "movie") mv += w;
     t.g.forEach(n => prof.g.set(n, (prof.g.get(n) || 0) + w));
+    if(t.g.length) prof.combos.push({title:list[i].b.title, g:t.g, w}); // e.g. The Matrix: Action + Sci-Fi
     t.c.forEach(n => prof.c.set(n, (prof.c.get(n) || 0) + w));
     t.p.forEach(([id, name]) => prof.p.set(id, {name, w:(prof.p.get(id) ? prof.p.get(id).w : 0) + w}));
   });
@@ -1831,8 +1820,8 @@ const pickWeighted = entries => { // [[value, weight], ...]
   for(const [v, w] of entries){ if((r -= w) < 0) return v; }
   return entries[entries.length - 1][0];
 };
-// How the cards are mixed. With bookmarks: about half match your taste, a fifth are made in the chosen country, a fifth are by people from
-// your bookmarks, a tenth is random. Without bookmarks yet: mostly the chosen country, some random.
+// How the cards are mixed. With likes or bookmarks: about half match your taste (the genres of titles you liked), a fifth are made in the
+// chosen country, a fifth are by people from your likes, a tenth is random. Without bookmarks yet: mostly the chosen country, some random.
 function activeMix(prof){
   if(!prof.n) return {local:.65, random:.35};
   const m = {taste:.5, local:.2, related:.2, random:.1};
@@ -1841,33 +1830,38 @@ function activeMix(prof){
 }
 const INSPIRE_TV = false; // movies only for now; set to true to mix TV shows back in
 // The TMDB query for one source. `related` only exists for movies (TV discover cannot filter by person).
-// region: the country to stream in (the overlay's own by default). force: "movie" or "tv" for that kind only.
 // Returns the query and a short reason ("why") for showing a pick from it.
-function sourceQuery(src, prof, region = inspire.region, force = null){
-  if(force === "tv" && src === "related") src = "taste";
-  let kind = force || (INSPIRE_TV && Math.random() < .5 ? "tv" : "movie"), extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3", why = "Something different";
+function sourceQuery(src, prof){
+  const region = inspire.region;
+  let kind = INSPIRE_TV && Math.random() < .5 ? "tv" : "movie", extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3", why = "Something different";
   if(src === "local"){
     extra = "&with_origin_country=" + region; votes = "&vote_count.gte=30&vote_average.gte=6"; why = "Made in " + countryName(region);
   }else if(src === "related"){
     const [who, o] = pickWeighted([...prof.p].map(([id, o]) => [[id, o], o.w]));
     kind = "movie"; extra = "&with_people=" + who; votes = "&vote_count.gte=10"; why = "With " + o.name;
   }else if(src === "taste"){
-    kind = force || (!INSPIRE_TV || Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv");
-    const names = [];
-    if(prof.g.size){
+    kind = !INSPIRE_TV || Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv";
+    let names = [], liked = "";
+    // Mostly: take one title you liked and use two of its own genres together, so a Sci-Fi action film leads to Sci-Fi action
+    // films, not to everything that is Sci-Fi or Action. Otherwise: genres picked on their own, by how much you like them.
+    const combos = prof.combos.map(c => ({...c, g:c.g.filter(n => prof.g.has(n))})).filter(c => c.g.length);
+    if(combos.length && Math.random() < .7){
+      const c = pickWeighted(combos.map(c => [c, c.w]));
+      names = [...c.g].sort(() => Math.random() - .5).slice(0, 2); liked = c.title;
+    }else if(prof.g.size){
       const pool = [...prof.g];
       names.push(pickWeighted(pool));
       if(Math.random() < .35){ const rest = pool.filter(([n]) => n !== names[0]); if(rest.length) names.push(pickWeighted(rest)); }
     }
     let ids = names.map(n => genreId(n, kind));
-    if(INSPIRE_TV && !force && ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
+    if(INSPIRE_TV && ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
     ids = ids.filter(Boolean);
     if(ids.length) extra += "&with_genres=" + ids.join(",");
     const r = Math.random();
     const cc = r < .45 ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
     if(cc){ extra += "&with_origin_country=" + cc; votes = "&vote_count.gte=40&vote_average.gte=6"; }
     else votes = "&vote_count.gte=100&vote_average.gte=6";
-    why = names.length ? "Because you like " + names.join(" & ") : cc ? "Made in " + countryName(cc) : "Matches your taste";
+    why = liked ? "Because you liked " + liked : names.length ? "Because you like " + names.join(" & ") : cc ? "Made in " + countryName(cc) : "Matches your taste";
   }
   const off = interests.mute.g.map(n => genreId(n, kind)).filter(Boolean);
   if(off.length) extra += "&without_genres=" + off.join(",");
@@ -1875,9 +1869,9 @@ function sourceQuery(src, prof, region = inspire.region, force = null){
     "&sort_by=popularity.desc" + votes + extra + (kind === "movie" ? "&with_runtime.gte=60" : "")};
 }
 // One request per source whose pool is running low, each on a random page of its own query that we haven't used yet.
-async function fetchRound(prof, mix){
+async function fetchRound(prof, mix, only){ // only: fetch just these sources (after a like)
   const st = inspire, mine = st.req;
-  const srcs = Object.keys(mix).filter(s => st.pools[s].length < 6);
+  const srcs = only || Object.keys(mix).filter(s => st.pools[s].length < 6);
   let failed = 0, lastErr = null, total = 0;
   await Promise.all(srcs.map(async src => {
     // A person (or genre mix) can have nothing on these services in this country, so a source tries a few different queries.
@@ -1894,7 +1888,7 @@ async function fetchRound(prof, mix){
         st.total[q.sig] = data.total_pages || 1;
         const items = data.results.filter(x => x.poster_path).map(x => inspireItem(x, q.kind));
         for(let i = items.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
-        for(const m of items) if(!isKnown(m) && !Object.values(st.pools).some(pl => pl.some(x => knownKey(x) === knownKey(m)))){ m.why = src; st.pools[src].push(m); total++; got++; }
+        for(const m of items) if(!isKnown(m) && !Object.values(st.pools).some(pl => pl.some(x => knownKey(x) === knownKey(m)))){ m.why = q.why; m.src = src; st.pools[src].push(m); total++; got++; }
       }catch(err){ failed++; lastErr = err; break; }
     }
   }));
@@ -1918,10 +1912,17 @@ async function topUp(){
   const mine = st.req;
   st.loading = true; st.error = null;
   try{
-    for(let tries = 0; tries < 4 && st.queue.length < 8 && !st.exhausted && !st.error && mine === st.req; tries++){
+    for(let tries = 0; tries < 4 && (st.queue.length < 8 || st.fresh.size) && !st.exhausted && !st.error && mine === st.req; tries++){
       const prof = await tasteProfile();
       if(mine !== st.req) return;
+      lastProf = prof;
       st.mix = activeMix(prof);
+      if(st.fresh.size){ // after a like: new taste and people picks first
+        const only = [...st.fresh].filter(x => st.mix[x]);
+        st.fresh.clear();
+        await fetchRound(prof, st.mix, only);
+        if(mine !== st.req) return;
+      }
       pump();
       if(st.queue.length < 8){
         const added = await fetchRound(prof, st.mix);
@@ -1935,7 +1936,7 @@ async function topUp(){
   }catch(err){
     if(mine === st.req) st.error = err;
   }finally{
-    if(mine === st.req){ st.loading = false; fillDeck(true); }
+    if(mine === st.req){ st.loading = false; fillDeck(true); if(st.fresh.size) setTimeout(topUp, 0); } // a like came in while loading
   }
 }
 
@@ -1945,13 +1946,16 @@ function buildSwipeCard(m){
   const info = el("div", "info"), meta = el("p", "meta");
   meta.append([m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "));
   if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
+  if(m.why) info.append(el("p", "why", m.why));
   info.append(el("h3", null, m.title), meta);
   if(m.overview) info.append(el("p", "ov", m.overview));
-  const no = el("span", "tag no"), yes = el("span", "tag yes"), mk = el("span", "tag mark");
+  const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
-  mk.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Bookmark");
+  sn.append(svgIcon(["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z", "M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"]), "Seen it");
   yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Like");
-  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, mk);
+  const bm = bmButton(m, "bmk"); // bookmark without leaving the cards: no toast (it would cover the buttons), the icon fills in gold
+  bm.onclick = e => { e.stopPropagation(); toggleBM(m, true); };
+  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn, bm);
   c.setAttribute("aria-label", m.title);
   return c;
 }
@@ -2010,37 +2014,72 @@ function dragProgress(p, u = 0){
   const [a, b, c] = inspire.deck.map(d => d.node), m = Math.max(Math.abs(p), u);
   if(a){
     a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p);
-    a.querySelector(".tag.mark").style.opacity = u;
+    a.querySelector(".tag.seen").style.opacity = u;
   }
   if(b) b.style.setProperty("--i", 1 - m * .8);
   if(c) c.style.setProperty("--i", 2 - m * .6);
-  for(const [id, on, amount] of [["actLike", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actMark", u > .6, u]]){
+  for(const [id, on, amount] of [["actLike", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actSeen", u > .6, u]]){
     const btn = $(id);
     btn.classList.toggle("hot", on);
     btn.firstElementChild.style.setProperty("--s", 1 + amount * .14);
   }
 }
-// Where a card goes when it leaves: kind "pass" = left, "like" = right, "mark" (bookmark) = up. dx/dy: where the finger left it.
+// Where a card goes when it leaves: kind "pass" = left, "like" = right, "seen" = up. dx/dy: where the finger left it.
 function exitTransform(kind, dx = 0, dy = 0){
-  if(kind === "mark") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
+  if(kind === "seen") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
   const dir = kind === "like" ? 1 : -1;
   return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
 }
 
-// Sends the top card away. kind: "pass" (Not for me), "like" or "mark" (bookmark). All three hide the title from the stack for good.
+// ---- What a swipe did to your picks ----
+let lastProf = null; // your taste as of the last time it was worked out
+let noteTimer = 0;
+function inspireNote(text){
+  const n = $("inspireNote");
+  clearTimeout(noteTimer);
+  if(!text){ n.classList.remove("show"); return; }
+  n.replaceChildren(sparkleIcon(), text);
+  n.classList.add("show");
+  noteTimer = setTimeout(() => n.classList.remove("show"), 3200);
+}
+async function tasteFeedback(m, kind, before){
+  let after;
+  try{ after = await tasteProfile(); }catch{ return; }
+  lastProf = after;
+  const gs = m.g || [];
+  if(kind === "like"){
+    const fresh = gs.filter(g => after.g.has(g) && !(before && before.g.has(g))), more = gs.filter(g => after.g.has(g) && before && before.g.has(g));
+    if(fresh.length) inspireNote("New interest: " + fresh.slice(0, 2).join(" & "));
+    else if(more.length) inspireNote("More " + more.slice(0, 2).join(" & ") + " coming up");
+    else inspireNote("Liked. Your picks will adapt");
+  }else if(before){
+    const down = gs.filter(g => before.g.has(g) && (after.g.get(g) || 0) < before.g.get(g));
+    if(down.length) inspireNote("Less " + down.slice(0, 2).join(" & ") + " from now on");
+  }
+}
+// After a like the queued taste and people picks are out of date: drop them (keep the next few cards) and fetch new ones.
+function refreshTaste(){
+  const st = inspire, keep = st.queue.filter(m => m.src !== "taste" && m.src !== "related");
+  st.queue = keep.slice(0, 3);
+  keep.slice(3).reverse().forEach(m => { if(st.pools[m.src]) st.pools[m.src].unshift(m); }); // the rest go back to their pools
+  st.pools.taste = []; st.pools.related = [];
+  st.fresh = new Set(["taste", "related"]);
+}
+
+// Sends the top card away. kind: "pass" (Not for me), "like" or "seen" (Seen it). All three hide the title from the stack for good;
+// only Like and Not for me teach your interests, and the line under the cards says what changed.
 function commit(kind, dx = 0, dy = 0){
   const st = inspire, top = st.deck.shift();
   if(!top) return;
   const node = top.node, key = knownKey(top.m);
   node.classList.remove("drag", "back"); node.classList.add("out");
-  node.querySelector(".tag." + {pass:"no", like:"yes", mark:"mark"}[kind]).style.opacity = 1;
+  node.querySelector(".tag." + {pass:"no", like:"yes", seen:"seen"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
   const entry = {m:top.m, kind, saved:false};
+  const before = lastProf; // the picture of your taste before this swipe, to tell what it changed
   if(kind === "like"){
     if(!likes.some(b => bmKey(b) === key)){ toggleLike(top.m, true); entry.saved = true; }
-  }else if(kind === "mark"){
-    if(!bookmarks.some(b => bmKey(b) === key)){ toggleBM(top.m, true); entry.saved = true; }
   }else{
     if(!seen.includes(key)) seen.push(key);
     saveSeen();
@@ -2049,15 +2088,18 @@ function commit(kind, dx = 0, dy = 0){
   st.trail.push(entry); if(st.trail.length > 30) st.trail.shift();
   try{ localStorage.setItem("swiped", "1"); }catch{}
   dragProgress(0);
+  if(kind === "like") refreshTaste(); // the next picks should already reflect this like
   fillDeck();
+  if(kind === "like" || kind === "pass") tasteFeedback(top.m, kind, before);
+  if(kind === "like") topUp();
   updateInspireUI();
 }
 function undoSwipe(){
   const st = inspire, last = st.trail.pop();
   if(!last) return;
   const key = knownKey(last.m);
+  inspireNote("");
   if(last.kind === "like"){ if(last.saved) toggleLike(last.m, true); }
-  else if(last.kind === "mark"){ if(last.saved) toggleBM(last.m, true); }
   else{
     seen = seen.filter(k => k !== key); saveSeen();
     if(last.kind === "pass"){ const i = skips.map(x => x.k).lastIndexOf(key); if(i >= 0){ skips.splice(i, 1); saveSkips(); } }
@@ -2077,7 +2119,7 @@ function undoSwipe(){
 let grab = null;
 deckEl.addEventListener("pointerdown", e => {
   const top = inspire.deck[0];
-  if(!top || e.button > 0 || !top.node.contains(e.target)) return;
+  if(!top || e.button > 0 || !top.node.contains(e.target) || e.target.closest(".bm")) return;
   top.node.classList.remove("back");
   top.node.classList.add("drag"); deckEl.classList.add("dragging");
   grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:e.timeStamp, v:0, vy:0, dx:0, dy:0, moved:false, w:top.node.offsetWidth, node:top.node};
@@ -2107,7 +2149,7 @@ function releaseGrab(e, cancelled){
   const h = g.node.offsetHeight, mostlyUp = g.dy < 0 && -g.dy > Math.abs(g.dx) * 1.2;
   const goUp = !cancelled && mostlyUp && (-g.dy > h * .25 || (g.vy < -.6 && -g.dy > 30));
   const goSide = !cancelled && !mostlyUp && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "mark" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
+  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -2116,14 +2158,14 @@ deckEl.addEventListener("pointerup", e => releaseGrab(e, false));
 deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("pass");
-$("actMark").onclick = () => commit("mark");
+$("actSeen").onclick = () => commit("seen");
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
   if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
   if(e.key === "ArrowLeft"){ e.preventDefault(); commit("pass"); }
   else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
-  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("mark"); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("seen"); }
 });
 
 // The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
@@ -2132,7 +2174,7 @@ function paintInspireCountry(){ inspireCountryBtn.textContent = flag(inspire.reg
 function resetInspire(cc){
   const st = inspire;
   st.region = cc; st.req++; st.loading = false; st.exhausted = false; st.error = null;
-  st.queue = []; st.trail = []; st.pools = {taste:[], local:[], related:[], random:[]}; st.used = {}; st.total = {}; st.dry = 0;
+  st.queue = []; st.trail = []; st.pools = {taste:[], local:[], related:[], random:[]}; st.used = {}; st.total = {}; st.dry = 0; st.fresh = new Set(); lastProf = null;
   st.deck.forEach(d => d.node.remove()); st.deck = []; st.ambKey = "";
   paintInspireCountry();
   fillDeck();
@@ -2177,79 +2219,11 @@ inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e
 // Tap a pill to see less of it (it moves to "Less of this", tap there to bring it back); "Add" adds genres or countries yourself.
 // The pattern follows Spotify ("exclude from your taste profile"), YouTube ("Don't recommend") and Netflix ("Because you watched"):
 // say why something is shown, and make every correction one tap and easy to undo.
-const reco = {m:null, why:"", req:0, shown:new Set()};
 let interestsReq = 0;
 
-// One title for you, in the Home page's country: same mix as Get inspired, a random page, never one you already know.
-async function recoPick(kind){
-  const prof = await tasteProfile(), mix = activeMix(prof);
-  for(let tries = 0; tries < 6; tries++){
-    const src = tries >= 4 ? "local" : pickWeighted(Object.entries(mix));
-    const q = sourceQuery(src, prof, homeRegion, kind);
-    let data;
-    try{ data = await tmdb("/discover/" + q.kind, q.query + "&page=" + (1 + Math.floor(Math.random() * 3))); }
-    catch(err){ if(tries === 5) throw err; continue; }
-    const fresh = (data.results || []).filter(x => x.poster_path).map(x => inspireItem(x, q.kind)).filter(m => !isKnown(m) && !reco.shown.has(knownKey(m)));
-    if(fresh.length){
-      const m = fresh[Math.floor(Math.random() * Math.min(8, fresh.length))];
-      reco.shown.add(knownKey(m));
-      return {m, why:q.why};
-    }
-  }
-  return null;
-}
-// A placeholder with exactly the card's layout and height, so nothing jumps while the next pick loads.
-function recoSkeleton(){
-  const sk = el("div", "reco sk"), txt = el("div", "rtxt");
-  for(const w of ["38%", "72%", "30%", "100%", "92%", "64%"]){ const b = el("i", "bar"); b.style.width = w; txt.append(b); }
-  sk.append(el("i", "rph"), txt);
-  sk.setAttribute("aria-label", "Loading a pick");
-  return sk;
-}
-// The same card, empty: a message in the middle, so the page keeps its shape.
-function recoEmpty(title, text){
-  const c = el("div", "reco empty");
-  c.append(el("b", null, title), el("span", null, text));
-  return c;
-}
-function drawReco(box){
-  const m = reco.m;
-  if(!m){ box.replaceChildren(recoEmpty("No pick found right now", "Try again, or choose another country on Home.")); return; }
-  const card = el("article", "reco"), txt = el("div", "rtxt"), meta = el("p", "meta");
-  card.style.setProperty("--rbd", 'url("' + m.poster + '")');
-  meta.append([m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "));
-  if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
-  txt.append(el("span", "why", reco.why), el("h3", null, m.title), meta);
-  if(m.overview) txt.append(el("p", "ov", m.overview));
-  card.append(Object.assign(el("img"), {src:m.poster, alt:""}), txt, bmButton(m, "bmk"));
-  card.tabIndex = 0;
-  card.setAttribute("aria-label", m.title + ", open details");
-  card.onclick = e => { if(!e.target.closest(".bm")) openSheet(m); };
-  card.onkeydown = e => { if(e.key === "Enter" && e.target === card) openSheet(m); };
-  box.replaceChildren(card);
-}
-async function newReco(box, kind){
-  const mine = ++reco.req;
-  box.replaceChildren(recoSkeleton());
-  try{
-    const got = await recoPick(kind);
-    if(mine !== reco.req) return;
-    reco.m = got && got.m; reco.why = got ? got.why : "";
-    drawReco(box);
-  }catch(err){ if(mine === reco.req) box.replaceChildren(recoEmpty("Couldn't load a pick", errorMessage(err))); }
-}
-
 function renderInterests(){
-  const body = $("ybody"), box = el("div"), acts = el("div", "racts"), pills = el("div");
-  const another = el("button", "gold"), tv = el("button", "chipb");
-  another.type = tv.type = "button";
-  another.append(svgIcon(["M16 3h5v5", "M4 20L21 3", "M21 16v5h-5", "M15 15l6 6", "M4 4l5 5"]), "New movie");
-  tv.append(svgIcon(["M4 7h16a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z", "M8 3l4 4 4-4"]), "New TV show");
-  another.onclick = () => newReco(box, "movie");
-  tv.onclick = () => newReco(box, "tv");
-  acts.append(another, tv);
-  body.replaceChildren(box, acts, pills);
-  if(reco.m) drawReco(box); else newReco(box, "movie");
+  const pills = el("div");
+  $("ybody").replaceChildren(pills);
   drawPills(pills);
 }
 
@@ -2320,7 +2294,7 @@ async function drawPills(box){
   const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
   const n = prof.likesN + prof.bmN;
   const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". Tap a pill to see less of it, tap again to undo."
+    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to see less of it, tap again to undo."
     : "Like or bookmark a few titles and what you enjoy shows up here. You can also add genres and countries yourself.");
   const out = [lead,
     section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
@@ -2741,6 +2715,7 @@ function showPage(p){
   for(const [k, id] of Object.entries(PAGES)) $(id).hidden = k !== p;
   page = p;
   $("eyebrow").textContent = EYEBROW[p];
+  $("ver").hidden = p !== "home";
   document.querySelectorAll("#tabbar .tab").forEach(t => { if(t.dataset.p === p) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
   ghost = null;
   if(p === "you") renderLib();
@@ -2752,6 +2727,7 @@ function showPage(p){
 }
 document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => showPage(t.dataset.p); });
 const startPage = location.hash.slice(1);
+$("ver").textContent = "v" + APP_VERSION;
 
 
 
