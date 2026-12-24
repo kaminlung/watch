@@ -567,7 +567,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
       </div>
     </div>
     <div id="ybody"></div>
-    <div class="bk">
+    <div class="bk" id="ybk">
       <p class="note">Your lists are saved on this device only. Copy a backup to keep them safe, or to move them to another device or app.</p>
       <div class="bkrow"><button type="button" class="chipb" id="bkCopy">Copy backup</button><button type="button" class="chipb" id="bkRestore">Restore backup</button></div>
     </div>
@@ -630,7 +630,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.93";
+const APP_VERSION = "1.94";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1498,6 +1498,7 @@ let bookmarks = loadItems(BM_KEY), likes = loadItems(LIKE_KEY); // likes: same i
 const bmKey = m => (m.kind || "movie") + ":" + m.id;
 const toastEl = $("toast");
 let youFresh = false; // the For you page is showing its first state (nothing saved yet)
+let libPage = 1; // page of the Watchlist / Likes grid (same size as a Browse page)
 let libTab = "bm"; // which tab of the For you page is showing: "bm", "likes" or "int"
 const youOpen = () => !$("pgYou").hidden;
 const refreshLists = () => { if(youOpen() && (libTab !== "int" || youFresh !== isFirstState())) renderLib(); }; // the Interests tab is not redrawn by list changes
@@ -1670,6 +1671,7 @@ function buildFirst(){
 function renderLib(){
   const body = $("ybody"), isBm = libTab === "bm", fresh = youFresh = isFirstState();
   document.querySelector(".ytabs").classList.toggle("off", fresh);
+  $("ybk").hidden = !(fresh || libTab === "int"); // the backup chips live under Interests; in the first state (tabs off) they stay so Restore is reachable
   $("bkCopy").hidden = fresh; // nothing to copy yet; Restore stays
   for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
     const t = $(id), on = !fresh && libTab === tab;
@@ -1690,13 +1692,15 @@ function renderLib(){
   for(const [v, label] of [["all", "All"], ["movie", "Movies"], ["tv", "TV shows"]]){
     const b = el("button", "chipb" + (libKind === v ? " on" : ""), label);
     b.type = "button"; b.setAttribute("aria-pressed", String(libKind === v));
-    b.onclick = () => { if(libKind !== v){ libKind = v; renderLib(); } };
+    b.onclick = () => { if(libKind !== v){ libKind = v; libPage = 1; renderLib(); } };
     kinds.append(b);
   }
   const shown = items.filter(({b}) => libKind === "all" || b.kind === libKind);
   const grid = el("div", "grid ygrid");
   if(!shown.length) grid.append(el("p", "note", libKind === "tv" ? "No TV shows here yet." : "No movies here yet."));
-  shown.forEach(({b, gone}) => {
+  const size = (matchMedia("(min-width:600px)").matches ? 4 : 3) * GRID_ROWS, pages = Math.max(1, Math.ceil(shown.length / size));
+  libPage = Math.min(Math.max(1, libPage), pages);
+  shown.slice((libPage - 1) * size, libPage * size).forEach(({b, gone}) => {
     const m = {id:b.id, kind:b.kind, title:b.title, year:b.year, poster:b.poster, rating:b.rating};
     const card = el("div", "card" + (gone ? " gone" : "")), open = el("button", "open");
     open.type = "button";
@@ -1713,9 +1717,17 @@ function renderLib(){
     card.append(isBm ? bmButton(m, "bmk") : likeButton(m, "bmk"));
     grid.append(card);
   });
-  body.replaceChildren(kinds, grid);
+  const pager = el("div", "pager");
+  pager.setAttribute("role", "navigation"); pager.setAttribute("aria-label", "Pages");
+  renderPager(libPage, pages, pager, p => {
+    libPage = p; renderLib();
+    const top = $("ybody").firstChild, bar = $("ybar").getBoundingClientRect().bottom;
+    top.style.scrollMarginTop = (bar + 8) + "px"; // keeps the chips below the sticky tabs
+    if(top.getBoundingClientRect().top < bar) top.scrollIntoView({block:"start"});
+  });
+  body.replaceChildren(kinds, grid, pager);
 }
-for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; renderLib(); } };
+for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; libPage = 1; renderLib(); } };
 afterLikeChange(); // paints the like buttons
 afterLikeChange(); // paints the like buttons and tabs
 refreshBM();
@@ -2838,10 +2850,10 @@ function chevron(dir){ return lineIcon([dir === "prev" ? "M15 5l-7 7 7 7" : "M9 
 // Two layouts, one visible at a time (see the CSS):
 //  - Phones and tablets: [Previous]  [ 4 / 36 ]  [Next]. The page box takes a typed page number; leaving the box (or Enter) jumps there.
 //  - Desktop: [‹] 1 2 3 … 98 99 100 [›] (always 7 slots, the same number of pages at both ends), round icon buttons for previous and next.
-function renderPager(page, pages){
-  pagerBox.replaceChildren();
+// The same pager is used on Browse and under the Watchlist and Likes grids: `into` is where it goes, `go(p)` what happens on a page change.
+function renderPager(page, pages, into = pagerBox, go = p => { browse.page = p; loadGrid(); if(browseHead.getBoundingClientRect().top < 0) browseHead.scrollIntoView({block:"start"}); }){
+  into.replaceChildren();
   if(pages <= 1) return;
-  const go = p => { browse.page = p; loadGrid(); if(browseHead.getBoundingClientRect().top < 0) browseHead.scrollIntoView({block:"start"}); };
   const nav = (cls, label, aria, target, content) => {
     const b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", aria);
     b.append(...[].concat(content));
@@ -2878,7 +2890,7 @@ function renderPager(page, pages){
     wide.append(b);
   });
   wide.append(nav("chipb pg", "", "Next page", page + 1, chevron("next")));
-  pagerBox.append(small, wide);
+  into.append(small, wide);
 }
 
 // A small menu under a chip: one choice (menu closes) or several (stays open).
