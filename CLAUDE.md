@@ -97,6 +97,6 @@ After that, the routine is: you edit `index.html`, he reviews, you commit and pu
 
 Kept here so the story is accurate when Ka-Min writes the case study.
 
-- **Origin of the swipe overlay ("Get inspired"):** it came from a real user's request. A Gen Z user said they wanted a quick, Tinder-like way to look for movies. Everything else about the idea was designed by Ka-Min.
+- **Origin of the swipe overlay ("Get inspired"):** it came from a real user's request. A young user said he doesn't have the patience to search for a movie, and wanted a quick, Tinder-like way to find one instead. Everything else about the idea was designed by Ka-Min.
 - **Ka-Min's own design decisions on top of that:** the gold call-to-action below the 4th row; left/right swipe meaning; the country dropdown in the overlay; learning from bookmarks (genres, country of origin, related actors and directors) with a share of the chosen country and a little randomness; movies only for now; splitting "not interested" from "seen it" after noticing most movies are unseen but not wanted; Likes as a separate signal from Bookmarks (right swipe = Like, up swipe or small button = Bookmark); the list becoming a full screen with Bookmarks and Likes tabs; Like toggle in the movie drawer; the taste profile also using the movie information of liked movies.
 - **Built with Claude Code:** Ka-Min directed and reviewed; Claude wrote the code, and tested it in headless Chrome (not on a real phone yet).
