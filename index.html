@@ -520,6 +520,8 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 @media(prefers-reduced-motion:reduce){.ytabs::before{transition:none}}
 .kinds{display:flex;gap:6px}
 .kinds .chipb{min-height:36px;padding:0 12px;font-size:.88rem}
+.kinds .sortc{margin-left:auto}
+@media(max-width:359px){.kinds{gap:4px}.kinds .chipb{padding:0 9px}.kinds .chipb.dd::after{margin-left:4px}}
 .ygrid{margin-top:12px}
 .ygrid .card{transition:opacity .2s}
 .ygrid .card.gone{opacity:.35}
@@ -639,7 +641,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.0";
+const APP_VERSION = "2.01";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1705,6 +1707,10 @@ function toggleLike(m, quiet){
 // The For you page: three tabs. Bookmarks and Likes are poster grids (3 across on phones, like Browse): tap a poster for the
 // movie drawer, tap its icon to remove it (it stays dimmed in place until the toast with Undo ends). Interests: see below.
 let libKind = "all"; // All / Movies / TV filter for the two grids
+let libSort = "added"; // sort of the Watchlist and Likes grids (shared by both); "added" = newest saved first, the order they are stored in
+const LIB_SORTS = [["added", "Recently added"], ["title", "Title A–Z"], ["rating", "Rating"], ["year", "Release year"]], LIB_SORT_SHORT = {added:"Recent", title:"A–Z", rating:"Rating", year:"Year"};
+const sortLib = (items, how) => how === "added" ? items : items.slice().sort(({b:x}, {b:y}) => how === "title" ? (x.title || "").localeCompare(y.title || "")
+  : how === "rating" ? (y.rating || 0) - (x.rating || 0) : (y.year || "").localeCompare(x.year || "")); // stable: ties keep the saved order
 // First state: nothing on the watchlist, no likes, no interests added by hand (and no removal still waiting for its Undo).
 const isFirstState = () => !bookmarks.length && !likes.length && !ghost && !interests.add.g.length && !interests.add.c.length;
 function buildFirst(){
@@ -1743,7 +1749,11 @@ function renderLib(){
     b.onclick = () => { if(libKind !== v){ libKind = v; libPage = 1; renderLib(); } };
     kinds.append(b);
   }
-  const shown = items.filter(({b}) => libKind === "all" || b.kind === libKind);
+  const sortChip = el("button", "chipb dd sortc" + (libSort !== "added" ? " on" : ""), LIB_SORT_SHORT[libSort]); // gold only when it is not the default, like Sort in Browse
+  sortChip.type = "button"; sortChip.setAttribute("aria-haspopup", "menu"); sortChip.setAttribute("aria-label", "Sort: " + LIB_SORTS.find(x => x[0] === libSort)[1]);
+  sortChip.onclick = e => openMenu(e.currentTarget, {items:LIB_SORTS, multi:false, isOn:v => libSort === v, pick:v => { if(libSort !== v){ libSort = v; libPage = 1; renderLib(); } }});
+  kinds.append(sortChip);
+  const shown = sortLib(items.filter(({b}) => libKind === "all" || b.kind === libKind), libSort);
   const grid = el("div", "grid ygrid");
   if(!shown.length) grid.append(el("p", "note", libKind === "tv" ? "No TV shows here yet." : "No movies here yet."));
   const size = (matchMedia("(min-width:600px)").matches ? 4 : 3) * GRID_ROWS, pages = Math.max(1, Math.ceil(shown.length / size));
