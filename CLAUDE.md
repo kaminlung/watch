@@ -65,6 +65,10 @@ After that, the routine is: you edit `index.html`, he reviews, you commit and pu
 
 ## Ideas for later
 
+- **TO DO, needs more thought (Ka-Min is thinking about it):** recommendations that cross countries. Two linked problems, both found on 2026-12-24.
+  1. The "Picked for you from <country>" row only uses films made in the chosen country (plus films with the favourite person). His country interest (for example Hong Kong) is not used there; only Get inspired uses it (about a third of its taste picks). Wanted: with Korea selected, Hong Kong films that fit the interest should appear too, if they stream in Korea on his services. The row title ("from Korea") would then need a new name.
+  2. Titles he would love that are only available in one country (often Japanese or Hong Kong films). A rule based on origin country does not work because US films are everywhere. Idea discussed: use the availability gap (streams on his services in a VPN country but NOT in the Home country) together with taste scoring and a soft cap on US titles; reuse the cached per-title availability (`availFor`). Not decided: where to show it (new Home row or inside the Picked row), how strict the US cap is, which countries to scan.
+
 - A hidden-key proxy so the Streaming Availability key and subtitle filter can work.
 - (Done in v1.63: Content-Security-Policy meta tag and self-hosted font.)
 - Show other matches or remember the last search.
