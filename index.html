@@ -207,6 +207,10 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .sh{border-radius:10px;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
 .sh.line{height:14px;margin:0 0 10px}
 .sh.pillsk{height:40px;border-radius:99px}
+.sh.poster{border:0;box-shadow:none}
+.bmrow.skrow{display:flex;align-items:center;gap:12px;padding:10px 0}
+.bmrow.skrow>div:last-child{flex:1}
+.sh.thumb{flex:none;width:46px;aspect-ratio:2/3;border-radius:8px}
 .sh.tilesk{height:96px;margin-bottom:14px;border-radius:16px}
 .sh.svcsk{height:180px;margin-bottom:12px;border-radius:18px}
 .skbox .actions .sh{max-width:100%}
@@ -584,7 +588,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.53";
+const APP_VERSION = "1.54";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -975,9 +979,26 @@ function isStreamable(m){
   }
   return streamCache.get(key);
 }
+// The person drawer while loading: the name is already known; photo, job and the first rows of the list shimmer.
+function personSkeleton(p){
+  const txt = el("div");
+  txt.append(el("h2", null, p.name), sh("line", "width:45%;margin-top:8px"), sh("line", "width:75%"));
+  const head = el("div", "head");
+  head.append(sh("poster"), txt);
+  const list = el("section", "svc");
+  for(let i = 0; i < 6; i++){
+    const row = el("div", "bmrow skrow"), cols = el("div");
+    cols.append(sh("line", "width:" + (55 + (i * 13) % 35) + "%"), sh("line", "width:30%;margin:0"));
+    row.append(sh("thumb"), cols);
+    list.append(row);
+  }
+  const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
+  box.append(head, list);
+  return box;
+}
 async function showPerson(p){
   const mine = ++currentPerson, body = $("pbody");
-  body.replaceChildren(el("p", "note", "Loading…"));
+  body.replaceChildren(personSkeleton(p));
   try{
     const [d, movieSet] = await Promise.all([tmdb("/person/" + p.id, "&append_to_response=combined_credits"), featureFilmIds(p.id)]);
     if(mine !== currentPerson) return;
@@ -1055,8 +1076,8 @@ enableDragClose(personDlg, $("pbody"));
 
 /* ================= Movie details ================= */
 // What the drawer shows while loading: the poster, title and year are already known; the rest is shimmering placeholders of the same size.
+const sh = (cls, style) => { const n = el("div", "sh " + cls); if(style) n.style.cssText = style; return n; }; // one shimmering placeholder block
 function detailSkeleton(m){
-  const sh = (cls, style) => { const n = el("div", "sh " + cls); if(style) n.style.cssText = style; return n; };
   const pwrap = el("div", "pwrap");
   pwrap.append(m.poster ? Object.assign(el("img", "poster"), {src:m.poster, alt:""}) : el("div", "poster"));
   const text = el("div"), actions = el("div", "actions");
