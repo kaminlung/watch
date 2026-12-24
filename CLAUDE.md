@@ -123,3 +123,4 @@ The version shows small, in muted gold, top right on every page (`APP_VERSION` i
 - **1.32** (2026-12-24): movie drawer: the Bookmark pill follows Share on the left instead of being pushed to the right edge. Interest pills are small, like the rating badges (28px high).
 - **1.33** (2026-12-24): Interests: tapping a pill removes it (no more dimmed, struck-through pills) and shows an Undo message.
 - **1.40** (2026-12-24): new second Home row "Picked for you from <country>": films made in the chosen country in your top genres, hidden while you have no interests. Removed people in Interests can be brought back from a "Removed (n)" chip.
+- **1.41** (2026-12-24): dropdown menus (for example Add genre) can be scrolled: they used to close on their own scrolling, now only the page or drawer scrolling closes them.

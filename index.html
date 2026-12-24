@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.40";
+const APP_VERSION = "1.41";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2614,15 +2614,16 @@ function openMenu(anchor, {items, isOn, multi, pick}){
   anchor.setAttribute("aria-expanded", "true");
   const outside = e => { if(!m.contains(e.target) && !anchor.contains(e.target)) close(); };
   const esc = e => { if(e.key === "Escape") close(); };
+  const onScroll = e => { if(!m.contains(e.target)) close(); }; // the page or drawer moving closes it; the menu's own scrolling must not
   const close = () => {
     m.remove(); anchor.removeAttribute("aria-expanded");
     document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc);
-    removeEventListener("scroll", close, true); removeEventListener("resize", close);
+    removeEventListener("scroll", onScroll, true); removeEventListener("resize", close);
     closeMenu = () => {};
   };
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("keydown", esc);
-  addEventListener("scroll", close, {passive:true, capture:true}); // also when a drawer scrolls
+  addEventListener("scroll", onScroll, {passive:true, capture:true}); // also when a drawer scrolls
   addEventListener("resize", close);
   closeMenu = close;
 }
