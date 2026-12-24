@@ -90,6 +90,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .groups .svc,#pbody .svc{margin-bottom:0;padding:4px 16px}
 .groups{display:grid;gap:6px}
 .gh{margin:10px 2px 0}
+.sub{margin:12px 2px 6px;font-size:.85rem;color:var(--mut)}
+.sub.yes{color:#f6dc9b}
 .groups>.gh:first-child{margin-top:0}
 #pbody .head+.svc{margin-top:18px}
 /* no photo: a quiet silhouette in the same box */
@@ -635,7 +637,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.98";
+const APP_VERSION = "1.99";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -784,7 +786,9 @@ async function runSearch(q){
     if(mine !== searchRun) return;
     $("home").hidden = true;
     if(!found.movies.length && !found.people.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "Nothing found. Try another title or name.")); return; }
-    renderMatches(found);
+    const onMine = await onYourServices(found.movies); // which results stream on your services (null if that takes too long)
+    if(mine !== searchRun) return;
+    renderMatches({...found, onMine});
     if(imdbIdIn(q)) openSheet(found.movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
@@ -901,17 +905,34 @@ function lazyPanel(cands, check){
 const moviePick = m => pickRow(m.poster, m.title, [m.role, m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "), () => openSheet(m));
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
-function renderMatches({movies, people, first}){
+// Which of these titles stream on your services (subscription) in the Home country. Each title is looked up once (availFor keeps it for a day),
+// so repeat searches are instant. If the lookups take longer than 2 seconds the results simply stay in their normal order.
+async function onYourServices(movies){
+  if(!movies.length) return null;
+  const check = Promise.all(movies.map(m => availFor(m).then(d => !!d && (d[homeRegion] || []).some(n => myServices.includes(n)))));
+  return Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]);
+}
+function renderMatches({movies, people, first, onMine}){
   const groups = {
-    people: ["People", people.map(personPick)],
-    movies: ["Movies & TV", movies.map(moviePick)],
+    people: ["People", [people.map(personPick)]],
+    movies: ["Movies & TV", [movies.map(moviePick)]],
   };
+  if(onMine){ // titles on your services first, the others below, each part with a small label
+    const yes = [], no = [];
+    movies.forEach((m, i) => (onMine[i] ? yes : no).push(moviePick(m)));
+    groups.movies[1] = [yes, no];
+  }
   const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
   const box = el("div", "groups");
   for(const key of order){
-    const [title, rows] = groups[key];
-    if(!rows.length) continue;
-    box.append(el("h3", "gh", title), panel(rows));
+    const [title, parts] = groups[key];
+    if(!parts.some(rows => rows.length)) continue;
+    box.append(el("h3", "gh", title));
+    parts.forEach((rows, i) => {
+      if(!rows.length) return;
+      if(onMine && key === "movies") box.append(el("p", "sub" + (i === 0 ? " yes" : ""), flag(homeRegion) + (i === 0 ? " On your services" : " Not on your services")));
+      box.append(panel(rows));
+    });
   }
   $("results").replaceChildren(box);
 }
