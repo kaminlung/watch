@@ -303,6 +303,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 button.cc.more{border:0;color:var(--acc);background:none;padding:0 6px;min-height:34px}
 button.cc.more[hidden]{display:none}
 button.cc.more:focus:not(:focus-visible){outline:none}
+.where{margin:0 0 12px;padding:10px 14px;border:1px solid rgba(246,220,155,.35);border-radius:14px;background:rgba(224,180,90,.08);font-size:.92rem;line-height:1.45}
 .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
 .tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0;padding:10px 4px 8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;transition:background-color .2s,border-color .2s,box-shadow .2s,transform .1s;font-weight:400;font-size:.75rem}
 .tile .ico{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--line)}
@@ -626,7 +627,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.82";
+const APP_VERSION = "1.90";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1387,7 +1388,18 @@ function renderDetails(movie, data, info){
       return wrap;
     };
 
-    const out = [tilesAndPanel()];
+    // One line above the tiles with the answer people come for: is it here, and if not, which of the usual VPN countries have it?
+    const whereNote = () => {
+      const at = cc => mainNames.filter(n => have(n).some(o => o.cc.toUpperCase() === cc));
+      const name = cc => flag(cc) + " " + countryName(cc), here = at(homeRegion), p = el("p", "where");
+      if(here.length){ p.textContent = "In " + name(homeRegion) + ": " + here.join(", ") + "."; return p; }
+      const alt = TOP_COUNTRIES.filter(c => c !== homeRegion).map(c => [c, at(c)]).filter(([, n]) => n.length)
+        .sort((a, b) => b[1].length - a[1].length).slice(0, 3);
+      p.textContent = "Not on these services in " + name(homeRegion) + "." +
+        (alt.length ? " Try " + alt.map(([c, n]) => name(c) + " (" + n.join(", ") + ")").join(" · ") + "." : " Not in your usual VPN countries either.");
+      return p;
+    };
+    const out = [...(main.length ? [whereNote()] : []), tilesAndPanel()];
     if(!main.length) out.push(el("p", "note", "None of Netflix, Prime Video, Disney+, Apple TV or HBO Max match these filters."));
     if(other.length){
       const details = el("details", "others");
