@@ -584,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.41";
+const APP_VERSION = "1.42";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1680,7 +1680,7 @@ offscreen?.observe($("f"));
 // Line icons for the new rows (trend arrow, gem), in the same tile as the sparkle.
 function rowIcon(key){
   if(key === "new") return sparkleIcon();
-  if(key === "heart"){ const h = heartIcon(24); h.setAttribute("class", "ico"); return h; }
+  if(key === "heart"){ const h = lineIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"], 24, 2); h.setAttribute("class", "ico"); return h; }
   const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M6 3h12l4 6-10 12L2 9z", "M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"], "ico");
   svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
   return svg;

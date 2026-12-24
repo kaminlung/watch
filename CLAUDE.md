@@ -124,3 +124,4 @@ The version shows small, in muted gold, top right on every page (`APP_VERSION` i
 - **1.33** (2026-12-24): Interests: tapping a pill removes it (no more dimmed, struck-through pills) and shows an Undo message.
 - **1.40** (2026-12-24): new second Home row "Picked for you from <country>": films made in the chosen country in your top genres, hidden while you have no interests. Removed people in Interests can be brought back from a "Removed (n)" chip.
 - **1.41** (2026-12-24): dropdown menus (for example Add genre) can be scrolled: they used to close on their own scrolling, now only the page or drawer scrolling closes them.
+- **1.42** (2026-12-24): the heart icon of the "Picked for you" row was black; it is a gold line icon now, like the other rows.
