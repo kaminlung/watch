@@ -506,12 +506,12 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
 /* For you page */
-.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ytabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 /* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS). */
-.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
-.ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:calc(var(--lead) - 8px);padding:0 8px;border-radius:99px;background:none;color:var(--mut);font-size:.92rem;font-weight:600;transition:color .2s}
+.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:4px;min-height:calc(var(--lead) - 8px);padding:0 4px;border-radius:99px;background:none;color:var(--mut);font-size:.85rem;font-weight:600;transition:color .2s}
 .ytabs .seg.on{color:#fff3d6}
-.ytabs .seg .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--fg);font-size:.72rem;font-weight:600}
+.ytabs .seg .cnt{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--fg);font-size:.66rem;font-weight:600}
 .ytabs .seg.on .cnt{background:rgba(246,220,155,.9);color:#1a1203}
 @media(prefers-reduced-motion:reduce){.ytabs::before{transition:none}}
 .kinds{display:flex;gap:6px}
@@ -569,6 +569,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
         <button type="button" class="seg" role="tab" id="tabBm">Watchlist</button>
         <button type="button" class="seg" role="tab" id="tabLikes">Likes</button>
         <button type="button" class="seg" role="tab" id="tabInt">Interests</button>
+        <button type="button" class="seg" role="tab" id="tabPicks">Picks</button>
       </div>
     </div>
     <div id="ybody"></div>
@@ -635,7 +636,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.96";
+const APP_VERSION = "1.97";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1505,7 +1506,7 @@ let youFresh = false; // the For you page is showing its first state (nothing sa
 let libPage = 1; // page of the Watchlist / Likes grid (same size as a Browse page)
 let libTab = "bm"; // which tab of the For you page is showing: "bm", "likes" or "int"
 const youOpen = () => !$("pgYou").hidden;
-const refreshLists = () => { if(youOpen() && (libTab !== "int" || youFresh !== isFirstState())) renderLib(); }; // the Interests tab is not redrawn by list changes
+const refreshLists = () => { if(youOpen() && ((libTab !== "int" && libTab !== "picks") || youFresh !== isFirstState())) renderLib(); }; // the Interests tab is not redrawn by list changes
 let ghost = null;                 // the item just removed: stays dimmed in the open list until the toast ends
 let toastTimer = 0, toastUndo = null;
 
@@ -1677,15 +1678,16 @@ function renderLib(){
   document.querySelector(".ytabs").classList.toggle("off", fresh);
   $("ybk").hidden = !(fresh || libTab === "int"); // the backup chips live under Interests; in the first state (tabs off) they stay so Restore is reachable
   $("bkCopy").hidden = fresh; // nothing to copy yet; Restore stays
-  for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
+  for(const [id, tab, label, n] of [["tabBm", "bm", "Watchlist", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0], ["tabPicks", "picks", "Picks", 0]]){
     const t = $(id), on = !fresh && libTab === tab;
     t.disabled = fresh;
     t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
   }
-  document.querySelector(".ytabs").style.setProperty("--seg", ["bm", "likes", "int"].indexOf(libTab));
+  document.querySelector(".ytabs").style.setProperty("--seg", ["bm", "likes", "int", "picks"].indexOf(libTab));
   if(fresh){ const sv = servicesSection(); sv.style.marginTop = "28px"; body.replaceChildren(buildFirst(), sv); return; }
   if(libTab === "int"){ renderInterests(); return; }
+  if(libTab === "picks"){ renderPicks(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
   if(!items.length){
@@ -1731,7 +1733,7 @@ function renderLib(){
   });
   body.replaceChildren(kinds, grid, pager);
 }
-for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; libPage = 1; renderLib(); } };
+for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"], ["tabPicks", "picks"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; libPage = 1; renderLib(); } };
 afterLikeChange(); // paints the like buttons
 afterLikeChange(); // paints the like buttons and tabs
 refreshBM();
@@ -2749,6 +2751,71 @@ async function drawPills(box){
   syncReset();
   out.push(resetBtn);
   box.replaceChildren(...out);
+}
+
+/* ================= Picks tab (a test): titles that fit your taste but are not on your services in the Home country ================= */
+// For every country you scan (your VPN list without the Home country) it asks TMDB for titles on your services there: made in the countries you like most
+// (one section each), and in your top genre pairs (a smaller section, so popular American titles cannot take over). Then each title is checked once
+// (availFor, kept for a day) and only the ones that are NOT on your services in the Home country stay.
+let picksReq = 0;
+const mineAt = (data, cc) => (data[cc] || []).filter(n => myServices.includes(n));
+async function findPicks(report){
+  const prof = await tasteProfile();
+  const scan = TOP_COUNTRIES.filter(c => c !== homeRegion);
+  const off = interests.mute.g.map(n => genreId(n, "movie")).filter(Boolean), without = off.length ? "&without_genres=" + off.join(",") : "";
+  const base = r => "&with_watch_monetization_types=flatrate&watch_region=" + r + "&with_watch_providers=" + encodeURIComponent(allIds()) + "&sort_by=popularity.desc&with_runtime.gte=60" + without;
+  const skip = new Set([...seen, ...likes.map(bmKey), ...bookmarks.map(bmKey)]);
+  const specs = [];
+  [...prof.c].sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([c]) =>
+    specs.push({title:flag(c) + " " + countryName(c) + " films you like", max:9, q:"&with_origin_country=" + c + "&vote_count.gte=30&vote_average.gte=6.3"}));
+  const pairs = new Set();
+  for(const c of [...prof.combos].sort((a, b) => b.w - a.w)){
+    const names = c.g.filter(n => prof.g.has(n)).slice(0, 2), ids = names.map(n => genreId(n, "movie")).filter(Boolean).join(",");
+    if(!ids || pairs.has(ids)) continue;
+    pairs.add(ids); specs.push({title:names.join(" + "), max:6, q:"&with_genres=" + ids + "&vote_count.gte=300&vote_average.gte=6.8"});
+    if(pairs.size >= 2) break;
+  }
+  if(!specs.length) return null;
+  const lists = await Promise.all(specs.map(async sp => { // the same question in each scanned country, mixed one by one
+    const per = await Promise.all(scan.map(r => pooled(() => tmdb("/discover/movie", base(r) + sp.q)).then(d => d.results.filter(x => x.poster_path)).catch(() => [])));
+    const out = [], got = new Set();
+    for(let i = 0; out.length < 30 && per.some(l => i < l.length); i++)
+      for(const l of per){ const x = l[i]; if(x && !got.has(x.id) && !skip.has("movie:" + x.id)){ got.add(x.id); out.push(x); } }
+    return out;
+  }));
+  const all = new Set(lists.flatMap(l => l.map(x => x.id))), avail = new Map(); let done = 0;
+  await Promise.all([...all].map(id => availFor({id, kind:"movie"}).then(d => { avail.set(id, d); if(report) report(++done, all.size); })));
+  const gap = d => !!d && !mineAt(d, homeRegion).length && scan.some(c => mineAt(d, c).length);
+  const used = new Set(), sections = [];
+  specs.forEach((sp, i) => {
+    const items = [];
+    for(const x of lists[i]){ if(items.length >= sp.max) break; if(!used.has(x.id) && gap(avail.get(x.id))){ used.add(x.id); items.push({x, d:avail.get(x.id)}); } }
+    if(items.length) sections.push({title:sp.title, items});
+  });
+  return {sections, scan, checked:all.size, gapCount:[...all].filter(id => gap(avail.get(id))).length};
+}
+async function renderPicks(){
+  const run = ++picksReq, body = $("ybody"), home = flag(homeRegion) + " " + countryName(homeRegion);
+  const note = el("p", "note", "Looking for titles that fit your taste and are only available elsewhere…"), sk = el("div", "grid ygrid");
+  for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); sk.append(c); }
+  body.replaceChildren(note, sk);
+  let res;
+  try{ res = await findPicks((d, t) => { if(run === picksReq) note.textContent = "Checking where " + t + " titles are available… " + d + " done"; }); }
+  catch(err){ if(run === picksReq) body.replaceChildren(el("p", "note err", errorMessage(err))); return; }
+  if(run !== picksReq || libTab !== "picks") return;
+  if(!res){ body.replaceChildren(el("p", "note", "Like a few titles, or add countries and genres in Interests, and picks show up here.")); return; }
+  if(!res.sections.length){ body.replaceChildren(el("p", "note", "Nothing fits your taste and is only available elsewhere. Checked " + res.checked + " titles.")); return; }
+  const count = new Map(), best = d => res.scan.filter(c => mineAt(d, c).length).sort((a, b) => mineAt(d, b).length - mineAt(d, a).length)[0];
+  res.sections.forEach(s => s.items.forEach(({d}) => count.set(best(d), (count.get(best(d)) || 0) + 1)));
+  const out = [el("p", "ylead", "Not on your services in " + home + ", but streaming in " + [...count].sort((a, b) => b[1] - a[1]).map(([c, n]) => flag(c) + " " + countryName(c) + " " + n).join(" · ") + ".")];
+  for(const sec of res.sections){
+    const s = el("section", "isec"), grid = el("div", "grid ygrid");
+    s.append(el("h3", "fh", sec.title));
+    sec.items.forEach(({x, d}) => { const card = makeCard({x, kind:"movie"}); card.querySelector(".open").append(el("small", "av", availLine(d))); grid.append(card); });
+    s.append(grid); out.push(s);
+  }
+  out.push(el("p", "note", "Checked " + res.checked + " titles; " + res.gapCount + " are not available in " + countryName(homeRegion) + " on your services."));
+  body.replaceChildren(...out);
 }
 
 /* ================= Browse: filters, grid and pages ================= */
