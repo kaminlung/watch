@@ -356,7 +356,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @keyframes shine{0%{transform:skewX(-20deg) translateX(-150%)}40%,100%{transform:skewX(-20deg) translateX(560%)}}
 @keyframes wiggle{0%,45%,100%{rotate:0deg}52%{rotate:-12deg}60%{rotate:10deg}68%{rotate:-6deg}76%{rotate:0deg}}
 
-#inspire{height:92dvh;max-width:560px}
+#inspire{height:92dvh;max-width:560px;touch-action:none;overscroll-behavior:none}
 @media(min-width:700px){#inspire{height:min(780px,86dvh)}}
 #inspire::before{display:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
@@ -1814,6 +1814,8 @@ inspireDlg.addEventListener("close", () => {
   if(history.state && history.state.insp) history.back();
 });
 wireDrawer(inspireDlg, $("closeInspire"));
+// Nothing in this overlay scrolls, so a touch never scrolls the page behind it (the country menu may scroll itself).
+inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
 
 /* ================= Browse: filters, grid and pages ================= */
 // TMDB uses different genre ids for movies and TV shows, so each genre lists both. An empty list means "not a thing on that side".
