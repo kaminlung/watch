@@ -431,8 +431,14 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:6px}
 /* For you page */
-.ytabs{display:flex;gap:8px;margin:4px 0 16px}
-.ytabs .chipb{display:inline-flex;align-items:center}
+.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:4px 0 16px;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS). */
+.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:38px;padding:0 8px;border-radius:99px;background:none;color:var(--mut);font-size:.92rem;font-weight:600;transition:color .2s}
+.ytabs .seg.on{color:#fff3d6}
+.ytabs .seg .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--fg);font-size:.72rem;font-weight:600}
+.ytabs .seg.on .cnt{background:rgba(246,220,155,.9);color:#1a1203}
+@media(prefers-reduced-motion:reduce){.ytabs::before{transition:none}}
 .kinds{display:flex;gap:6px}
 .kinds .chipb{min-height:36px;padding:0 12px;font-size:.88rem}
 .ygrid{margin-top:12px}
@@ -505,9 +511,9 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <section class="page" id="pgBrowse" hidden></section>
   <section class="page" id="pgYou" hidden>
     <div class="ytabs" role="tablist" aria-label="Your lists">
-      <button type="button" class="chipb" role="tab" id="tabBm">Bookmarks</button>
-      <button type="button" class="chipb" role="tab" id="tabLikes">Likes</button>
-      <button type="button" class="chipb" role="tab" id="tabInt">Interests</button>
+      <button type="button" class="seg" role="tab" id="tabBm">Bookmarks</button>
+      <button type="button" class="seg" role="tab" id="tabLikes">Likes</button>
+      <button type="button" class="seg" role="tab" id="tabInt">Interests</button>
     </div>
     <div id="ybody"></div>
   </section>
@@ -1479,6 +1485,7 @@ function renderLib(){
     t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
   }
+  document.querySelector(".ytabs").style.setProperty("--seg", ["bm", "likes", "int"].indexOf(libTab));
   if(libTab === "int"){ renderInterests(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
