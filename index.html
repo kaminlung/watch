@@ -149,7 +149,11 @@ details.others[open]>summary{margin-bottom:12px}
 .sec .ico{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);object-fit:cover;background:var(--line)}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
-.home .chiplabel{margin:16px 0 6px}
+.home .chiplabel{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px;color:var(--mut);font-size:.95rem}
+.svcbtn{display:inline-flex;align-items:center;gap:4px;min-height:28px;height:28px;padding:0 8px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut)}
+.svcbtn img{display:block;width:16px;height:16px;border-radius:4px}
+.svcbtn small{font-size:.75rem}
+.svcbtn .caret{width:10px;height:7px;margin-left:2px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
 .stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 6px calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 2px;border-bottom:1px solid transparent} /* chips keep 8px above and below inside the bar; the bottom margin keeps the spacing below it */
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
@@ -649,7 +653,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.4";
+const APP_VERSION = "2.1.5";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1836,6 +1840,7 @@ let myServices = (() => {
 const mineServices = () => HOME_SERVICES.filter(([n]) => myServices.includes(n));
 const allIds = () => mineServices().map(s => s[1]).join("|"); // TMDB provider ids of your services, for "with_watch_providers"
 let inspireStale = false; // Get inspired still holds picks for the old set of services
+let paintSvcBtn = () => {}; // set when the Home page is built: redraws the logos next to "Watch in"
 function setServices(next){
   const ok = HOME_SERVICES.map(([n]) => n).filter(n => next.includes(n));
   if(!ok.length) return; // at least one service stays on
@@ -1843,6 +1848,7 @@ function setServices(next){
   try{ localStorage.setItem(SERVICES_KEY, JSON.stringify(myServices)); }catch{}
   browse.platforms = new Set([...browse.platforms].filter(n => myServices.includes(n))); // a platform you turned off can't stay selected
   interestsDirty = true; inspireStale = true;
+  paintSvcBtn();
   applyRows();     // Home rows ask TMDB again with the new set
   browseRefresh(); // Browse too
 }
@@ -2022,7 +2028,18 @@ function buildHome(){
   const sticky = el("div", "stickybar"), sentinel = el("div", "stick-sentinel");
   sticky.append(chipsBox);
   const cta = buildCta(); offscreen?.observe(cta);
-  home.replaceChildren(cta, el("p", "note chiplabel", "Watch in"), sentinel, sticky);
+  const labelRow = el("div", "chiplabel"), svcBtn = el("button", "svcbtn"); // "Watch in" on the left, your services (small) on the right
+  svcBtn.type = "button"; svcBtn.setAttribute("aria-haspopup", "menu");
+  svcBtn.onclick = e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:n => myServices.includes(n),
+    pick:n => setServices(myServices.includes(n) ? myServices.filter(x => x !== n) : [...myServices, n])}); // the last service can't be turned off (setServices)
+  labelRow.append(el("span", null, "Watch in"), svcBtn);
+  paintSvcBtn = async () => {
+    svcBtn.setAttribute("aria-label", "My streaming services: " + myServices.join(", "));
+    const logos = await providerLogos(), mine = mineServices();
+    svcBtn.replaceChildren(...mine.map(([n, ids]) => { const lg = logoOf(logos, ids); return lg ? Object.assign(el("img"), {src:"https://image.tmdb.org/t/p/w92" + lg, alt:"", title:n}) : el("small", null, n); }), el("i", "caret"));
+  };
+  paintSvcBtn();
+  home.replaceChildren(cta, labelRow, sentinel, sticky);
   watchSticky(sentinel, sticky, () => statusBar());
   markChip();
   centerChip(homeRegion, false);
