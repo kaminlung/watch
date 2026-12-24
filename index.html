@@ -191,7 +191,7 @@ html.scrolled::before{opacity:1}
 /* ---------- Drawer (movie details) ---------- */
 html,body{overscroll-behavior-y:contain}
 body:has(dialog[open]){overflow:hidden}
-dialog{padding:0;border:1px solid rgba(255,255,255,.3);border-bottom:0;isolation:isolate;color:var(--fg);
+dialog{padding:0;border:1px solid rgba(255,255,255,.18);border-bottom:0;isolation:isolate;color:var(--fg);
   background:radial-gradient(90% 60% at 20% 0,rgba(150,88,40,.35),transparent),radial-gradient(80% 60% at 90% 10%,rgba(224,180,90,.3),transparent),#0b0a0a;
   box-shadow:0 -20px 80px rgba(0,0,0,.6);width:100%;max-width:640px;max-height:92dvh;min-height:55dvh;margin:auto auto 0;border-radius:18px 18px 0 0;overflow:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
 dialog[open]{display:flex;flex-direction:column}
@@ -249,7 +249,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 #detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
 #detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
-@media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid var(--line)}}
+@media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid rgba(255,255,255,.18)}} /* the same soft line on all four sides */
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
   dialog[open]::backdrop{animation:fade .22s ease-out}
@@ -658,7 +658,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.14";
+const APP_VERSION = "2.1.15";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
