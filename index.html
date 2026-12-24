@@ -374,10 +374,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
 #inspire .amb.on{opacity:.55}
 #inspire .top .chipb{position:absolute;left:10px;top:4px;background:rgba(255,255,255,.12)}
-#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:4px 16px 0}
-#inspire .deck{position:relative;flex:none;width:min(90cqw,calc((100cqh - 112px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
+#inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;margin:8px 16px 0;padding-bottom:16px}
+#inspire .deck{position:relative;flex:none;width:min(100cqw,calc((100cqh - 71px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
-  transform:translateY(calc(var(--i) * 32px)) scale(calc(1 - var(--i) * .055));filter:brightness(calc(1 - var(--i) * .2));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+  transform:translateY(calc(var(--i) * 20px)) scale(calc(1 - var(--i) * .045));filter:brightness(calc(1 - var(--i) * .2));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 .scard.drag{transition:none;cursor:grabbing}
 .scard.back{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 .scard.out{z-index:20!important;transition:transform .38s cubic-bezier(.4,0,.8,.6),opacity .38s ease-in;opacity:0;pointer-events:none}
@@ -409,17 +409,17 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .tag{transition:none}
 .scard.back .tag,.scard.out .tag{transition:opacity .2s}
 /* Bookmark: a wide secondary button right under the cards (the stack peeks out about 40px below the top card, hence the gap). */
-#inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px;min-height:44px;margin-top:50px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
+#inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:220px;min-height:44px;margin-top:27px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 #inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
 #inspire .markbtn.on svg{fill:currentColor}
 #inspire .markbtn:disabled{opacity:.35}
 /* A line under the cards that says what your last swipe did to your picks. It keeps its space, so nothing shifts. */
-#inspire .inote{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:center;gap:6px;height:30px;margin:2px 16px 0;font-size:.85rem;font-weight:600;color:#f6dc9b;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
-#inspire .inote.show{opacity:1;transform:none}
+#inspire .inote{position:absolute;z-index:6;top:12px;left:50%;display:flex;align-items:center;gap:6px;max-width:calc(100% - 24px);padding:7px 14px;border:1px solid rgba(246,220,155,.4);border-radius:99px;background:rgba(12,11,10,.72);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);font-size:.85rem;font-weight:600;color:#f6dc9b;text-align:center;opacity:0;translate:-50% -8px;transition:opacity .3s,translate .3s;pointer-events:none}
+#inspire .inote.show{opacity:1;translate:-50% 0}
 #inspire .inote svg{flex:none;width:14px;height:14px}
 @media(prefers-reduced-motion:reduce){#inspire .inote{transition:none}}
-#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:14px 16px max(18px,env(safe-area-inset-bottom))}
+#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:0 16px max(16px,env(safe-area-inset-bottom))}
 #inspire .act{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--fg);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 #inspire .act i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(12,11,10,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s;transform:scale(var(--s,1))}
 #inspire .act svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -556,8 +556,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
-  <div class="stage"><div class="deck" id="deck"></div><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button></div>
-  <p class="inote" id="inspireNote" aria-live="polite"></p>
+  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Bookmark for later</span></button></div>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
@@ -571,7 +570,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.14";
+const APP_VERSION = "1.15";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2092,7 +2091,8 @@ function commit(kind, dx = 0, dy = 0){
   node.querySelector(".tag." + {pass:"no", like:"yes", seen:"seen"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
-  const entry = {m:top.m, kind, saved:false};
+  const entry = {m:top.m, kind, saved:false, bm:!!(kind === "seen" && st.markAdded)};
+  st.markAdded = false;
   const before = lastProf; // the picture of your taste before this swipe, to tell what it changed
   if(kind === "like"){
     if(!likes.some(b => bmKey(b) === key)){ toggleLike(top.m, true); entry.saved = true; }
@@ -2117,6 +2117,7 @@ function undoSwipe(){
   inspireNote("");
   if(last.kind === "like"){ if(last.saved) toggleLike(last.m, true); }
   else{
+    if(last.bm && bookmarks.some(x => bmKey(x) === key)) toggleBM(last.m, true);
     seen = seen.filter(k => k !== key); saveSeen();
     if(last.kind === "pass"){ const i = skips.map(x => x.k).lastIndexOf(key); if(i >= 0){ skips.splice(i, 1); saveSkips(); } }
   }
@@ -2175,7 +2176,14 @@ deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("pass");
 $("actSeen").onclick = () => commit("seen");
-$("actMark").onclick = () => { const top = inspire.deck[0]; if(top){ toggleBM(top.m, true); paintMark(); } };
+$("actMark").onclick = () => { // bookmark it, then move on to the next movie
+  const top = inspire.deck[0]; if(!top) return;
+  const added = !bookmarks.some(x => bmKey(x) === knownKey(top.m));
+  if(added) toggleBM(top.m, true);
+  top.node.querySelector(".tag.seen").textContent = "Bookmarked";
+  inspire.markAdded = added;
+  commit("seen");
+};
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
