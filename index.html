@@ -347,6 +347,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .svcl{display:flex;align-items:center;gap:4px;height:20px;margin-top:4px;position:relative}
 .card .svcl,.bmtxt .svcl{display:flex;overflow:visible;-webkit-line-clamp:unset;font-size:1rem;font-weight:400}
 .card .svcl.ov{display:block;height:0;margin:0;overflow:visible}
+.svcl.ov.sk::after{position:absolute;left:5px;bottom:5px;width:24px;height:24px;border-radius:6px} /* a shimmer tile where the logo will be */
+.svcl.in .pill{animation:logoIn .25s ease-out}
+@keyframes logoIn{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.svcl.in .pill{animation:none}}
 .svcl .pill{position:absolute;left:5px;bottom:5px;display:flex;flex-direction:row;align-items:center;min-height:0;padding:0;border:0;background:none;font-weight:400}
 .svcl img,.card .svcl img{display:block;width:18px;height:18px;aspect-ratio:auto;object-fit:cover;border-radius:5px;border:0;background:none}
 .card .svcl .pill img{width:24px;height:24px;border-radius:6px} /* as high as the rating and bookmark badges */
@@ -657,7 +661,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.21";
+const APP_VERSION = "2.1.22";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1685,25 +1689,28 @@ function bestCountry(data){
   return [...TOP_COUNTRIES, ...HOME_COUNTRIES.filter(c => !TOP_COUNTRIES.includes(c)), ...Object.keys(data)].filter(c => c !== homeRegion && at(c).length).sort((a, b) => at(b).length - at(a).length)[0] || null;
 }
 function logoLine(m, overlay){ // overlay: a dark glass pill on the poster, bottom left, logos stacked (cards); otherwise a plain row (list rows)
-  const box = el("span", "svcl" + (overlay ? " ov" : " sk"));
-  box.fill = () => Promise.all([availFor(m), providerLogos()]).then(([d, logos]) => {
-    box.classList.remove("sk");
-    const cc = d && bestCountry(d); if(!cc) return;
-    const names = d[cc].filter(n => myServices.includes(n));
-    let into = box;
-    if(overlay){ into = el("b", "pill"); box.append(into); }
+  const box = el("span", "svcl sk" + (overlay ? " ov" : ""));
+  box.fill = () => Promise.all([availFor(m), providerLogos()]).then(async ([d, logos]) => {
+    const cc = d && bestCountry(d);
+    if(!cc){ box.classList.remove("sk"); return; }
+    const names = d[cc].filter(n => myServices.includes(n)), els = [];
     for(const n of names){
       const lg = logoOf(logos, HOME_SERVICES.find(h => h[0] === n)[1]);
       const lo = lg ? Object.assign(el("img"), {src:"https://image.tmdb.org/t/p/w92" + lg, alt:n, title:n}) : el("small", null, n);
       if(overlay){ lo.style.position = "relative"; lo.style.zIndex = names.length - names.indexOf(n); } // the first logo is on top
-      into.append(lo);
+      els.push(lo);
     }
+    await Promise.all(els.filter(x => x.decode).map(x => x.decode().catch(() => {}))); // the pictures are ready before they show, so they do not pop in half drawn
+    let into = box;
+    if(overlay){ into = el("b", "pill"); box.append(into); }
+    into.append(...els);
+    box.classList.remove("sk"); box.classList.add("in");
     box.setAttribute("role", "img"); box.setAttribute("aria-label", "On " + names.join(", ") + " in " + countryName(cc));
   }).catch(() => box.classList.remove("sk"));
   return box;
 }
 // Cards in the rows and the Browse grid ask only when they come near the screen (a row has 20 posters, a page 24).
-const logoObs = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ logoObs.unobserve(e.target); e.target.fill(); } }), {rootMargin:"300px"}) : null;
+const logoObs = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ logoObs.unobserve(e.target); e.target.fill(); } }), {rootMargin:"900px"}) : null; // start early (about six posters ahead), so the logos are usually there before you scroll to them
 const lazyLogoLine = m => { const b = logoLine(m, true); if(logoObs) logoObs.observe(b); else b.fill(); return b; };
 
 /* ---- Likes ---- */
