@@ -427,6 +427,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .scard .tag.no{left:18px;color:#e9e6df;border:2px solid rgba(233,230,223,.8);background:rgba(20,18,16,.45);rotate:-10deg}
 .scard .tag.seen{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
+.scard .tag.mark{top:auto;bottom:62px;left:50%;translate:-50% 0;color:#f6dc9b;border:2px solid rgba(246,220,155,.85);background:rgba(20,16,8,.6)}
 .scard .tag.yes{right:18px;color:#1a1203;border:2px solid #f6dc9b;background:rgba(246,220,155,.88);rotate:10deg}
 .scard.sk{display:grid;place-items:center}
 .scard.sk::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.08) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
@@ -445,6 +446,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .mrow{flex:none;display:flex;gap:10px;justify-content:center;margin-top:27px}
 #inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 #inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#inspire .markbtn.hot{color:#f6dc9b;border-color:rgba(246,220,155,.7);background:rgba(246,220,155,.2)}
 #inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
 #inspire .markbtn.on svg{fill:currentColor}
 #inspire .markbtn:disabled{opacity:.35}
@@ -641,7 +643,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.01";
+const APP_VERSION = "2.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2396,11 +2398,12 @@ function buildSwipeCard(m){
   if(m.why) info.append(el("p", "why", m.why));
   info.append(el("h3", null, m.title), meta);
   if(m.overview) info.append(el("p", "ov", m.overview));
-  const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen");
+  const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen"), wl = el("span", "tag mark");
   no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
   sn.append(svgIcon(["M5 5l7 7-7 7M13 5l7 7-7 7"]), "Skip");
+  wl.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Watchlist");
   yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Liked it");
-  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn);
+  c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn, wl);
   c.setAttribute("aria-label", m.title);
   return c;
 }
@@ -2462,23 +2465,25 @@ function updateInspireUI(){
   c.textContent = likes.length > 99 ? "99+" : String(likes.length);
   if(was !== c.textContent && !c.hidden){ c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump"); }
 }
-// p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up): the tags, the buttons and the cards behind react to the drag.
-function dragProgress(p, u = 0){
-  const [a, b, c] = inspire.deck.map(d => d.node), m = Math.max(Math.abs(p), u);
+// p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up), d from 0 to 1 (swiped down = Watchlist): the tags, the buttons and the cards behind react to the drag.
+function dragProgress(p, u = 0, d = 0){ // d: 0 to 1, swiped down (Watchlist)
+  const [a, b, c] = inspire.deck.map(x => x.node), m = Math.max(Math.abs(p), u, d);
   if(a){
     a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p);
-    a.querySelector(".tag.seen").style.opacity = u;
+    a.querySelector(".tag.seen").style.opacity = u; a.querySelector(".tag.mark").style.opacity = d;
   }
   if(b) b.style.setProperty("--i", 1 - m * .8);
   if(c) c.style.setProperty("--i", 2 - m * .6);
+  $("actMark").classList.toggle("hot", d > .6);
   for(const [id, on, amount] of [["actLike", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actSeen", u > .6, u]]){
     const btn = $(id);
     btn.classList.toggle("hot", on);
     btn.firstElementChild.style.setProperty("--s", 1 + amount * .14);
   }
 }
-// Where a card goes when it leaves: kind "pass" = left, "like" = right, "seen" = up. dx/dy: where the finger left it.
+// Where a card goes when it leaves: kind "pass" = left, "like" = right, "seen" = up, "mark" = down (Watchlist). dx/dy: where the finger left it.
 function exitTransform(kind, dx = 0, dy = 0){
+  if(kind === "mark") return "translate(" + dx * .5 + "px," + innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)"; // Watchlist leaves downward, so it never looks like Skip (up)
   if(kind === "seen") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
   const dir = kind === "like" ? 1 : -1;
   return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
@@ -2526,11 +2531,11 @@ function commit(kind, dx = 0, dy = 0){
   if(!top) return;
   const node = top.node, key = knownKey(top.m);
   node.classList.remove("drag", "back"); node.classList.add("out");
-  node.querySelector(".tag." + {pass:"no", like:"yes", seen:"seen"}[kind]).style.opacity = 1;
+  node.querySelector(".tag." + {pass:"no", like:"yes", seen:"seen", mark:"mark"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
-  const entry = {m:top.m, kind, saved:false, bm:!!(kind === "seen" && st.markAdded)};
-  st.markAdded = false;
+  const entry = {m:top.m, kind, saved:false, bm:false};
+  if(kind === "mark" && !bookmarks.some(x => bmKey(x) === key)){ toggleBM(top.m, true); entry.bm = true; } // quiet: the card leaving is the answer
   const before = lastProf; // the picture of your taste before this swipe, to tell what it changed
   if(kind === "like"){
     if(!likes.some(b => bmKey(b) === key)){ toggleLike(top.m, true); entry.saved = true; }
@@ -2590,11 +2595,12 @@ deckEl.addEventListener("pointermove", e => {
     g.lx = e.clientX; g.ly = e.clientY; g.lt = e.timeStamp;
   }
   if(!g.moved) return;
-  // Up follows the finger fully; sideways also tilts. How "up" it is (u) fades the sideways tags out, so the two never show together.
-  g.node.style.transform = "translate(" + g.dx + "px," + (g.dy < 0 ? g.dy : g.dy * .4) + "px) rotate(" + g.dx / g.w * 16 + "deg)";
+  // Up and down follow the finger fully; sideways also tilts. How "up" (u) or "down" (dn) it is fades the sideways tags out, so they never show together.
+  g.node.style.transform = "translate(" + g.dx + "px," + g.dy + "px) rotate(" + g.dx / g.w * 16 + "deg)";
   g.node.style.setProperty("--gx", 50 - g.dx / g.w * 70 + "%");
   const u = Math.max(0, Math.min(1, (-g.dy - Math.abs(g.dx) * .6) / (g.node.offsetHeight * .25)));
-  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))) * (1 - u), u);
+  const dn = Math.max(0, Math.min(1, (g.dy - Math.abs(g.dx) * .6) / (g.node.offsetHeight * .25)));
+  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))) * (1 - u - dn), u, dn);
 });
 function releaseGrab(e, cancelled){
   if(!grab || e.pointerId !== grab.id) return;
@@ -2603,8 +2609,10 @@ function releaseGrab(e, cancelled){
   if(!cancelled && !g.moved){ const top = inspire.deck[0]; if(top && top.node === g.node) openSheet(top.m); return; } // a tap opens the details
   const h = g.node.offsetHeight, mostlyUp = g.dy < 0 && -g.dy > Math.abs(g.dx) * 1.2;
   const goUp = !cancelled && mostlyUp && (-g.dy > h * .25 || (g.vy < -.6 && -g.dy > 30));
-  const goSide = !cancelled && !mostlyUp && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if((goUp || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
+  const mostlyDown = g.dy > 0 && g.dy > Math.abs(g.dx) * 1.2;
+  const goDown = !cancelled && mostlyDown && (g.dy > h * .25 || (g.vy > .6 && g.dy > 30));
+  const goSide = !cancelled && !mostlyUp && !mostlyDown && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
+  if((goUp || goDown || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : goDown ? "mark" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -2614,14 +2622,7 @@ deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("pass");
 $("actSeen").onclick = () => commit("seen");
-$("actMark").onclick = () => { // bookmark it, then move on to the next movie
-  const top = inspire.deck[0]; if(!top) return;
-  const added = !bookmarks.some(x => bmKey(x) === knownKey(top.m));
-  if(added) toggleBM(top.m, true);
-  top.node.querySelector(".tag.seen").lastChild.nodeValue = "Watchlist"; // keeps the icon
-  inspire.markAdded = added;
-  commit("seen");
-};
+$("actMark").onclick = () => commit("mark"); // saves it to the watchlist and moves on (the card leaves downward)
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
@@ -2629,6 +2630,7 @@ document.addEventListener("keydown", e => {
   if(e.key === "ArrowLeft"){ e.preventDefault(); commit("pass"); }
   else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
   else if(e.key === "ArrowUp"){ e.preventDefault(); commit("seen"); }
+  else if(e.key === "ArrowDown"){ e.preventDefault(); commit("mark"); }
 });
 
 // The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
