@@ -331,6 +331,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
 /* ---------- Bookmarks and likes: icon on posters, list rows (For you page), toast ---------- */
+.card .av{display:block;position:relative;height:18px;margin-top:2px;font-size:.78rem;font-weight:400;line-height:18px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .av.sk::after{content:"";position:absolute;left:0;top:4px;width:55%;height:10px;border-radius:5px;background:linear-gradient(110deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.06) 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.card .av.sk::after{animation:none}}
 .card .open{display:block;width:100%;min-height:0;padding:0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:8px}
 .rate{pointer-events:none}
 .bm svg,.lk svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -627,7 +630,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.90";
+const APP_VERSION = "1.91";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1578,6 +1581,35 @@ window.addEventListener("online", () => { if(!toastUndo) showToast("Back online"
 // A closing drawer hands the toast back to the page, so it keeps showing for its remaining time.
 document.addEventListener("close", e => { if(toastEl.parentNode === e.target) document.body.append(toastEl); }, true);
 
+/* ---- Where a watchlist title can be watched ---- */
+// One request per title, kept on the device for a day: {NL:["Netflix"], JP:["Netflix","Prime Video"]} for the countries in the Home list, subscription only.
+const availMemo = new Map(), poolQ = []; let poolN = 0;
+function poolRun(){ while(poolN < 5 && poolQ.length){ poolN++; poolQ.shift()(); } } // at most 5 requests at once
+const pooled = fn => new Promise((resolve, reject) => { poolQ.push(() => fn().then(resolve, reject).finally(() => { poolN--; poolRun(); })); poolRun(); });
+function availFor(m){
+  const kind = m.kind || "movie", key = "avail:" + kind + m.id;
+  if(!availMemo.has(key)){
+    const saved = cacheGet(key);
+    availMemo.set(key, saved ? Promise.resolve(saved.v) : pooled(() => tmdb("/" + kind + "/" + m.id + "/watch/providers")).then(r => {
+      const out = {}, order = MAIN_SERVICES.map(([n]) => n);
+      for(const cc of HOME_COUNTRIES){
+        const names = [...new Set(((r.results || {})[cc] || {}).flatrate?.filter(x => isMainService(x.provider_name)).map(x => canonicalService(x.provider_name)) || [])];
+        if(names.length) out[cc] = names.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      }
+      cacheSet(key, out);
+      return out;
+    }).catch(() => { availMemo.delete(key); return null; })); // a failed lookup is retried next time
+  }
+  return availMemo.get(key);
+}
+// "🇳🇱 Netflix +1" when it is on your services in the Home country; otherwise the best of the usual VPN countries; otherwise "Not on your services".
+function availLine(data){
+  const at = cc => data[cc] || [], fmt = cc => flag(cc) + " " + at(cc)[0] + (at(cc).length > 1 ? " +" + (at(cc).length - 1) : "");
+  if(at(homeRegion).length) return fmt(homeRegion);
+  const alt = TOP_COUNTRIES.filter(c => c !== homeRegion && at(c).length).sort((a, b) => at(b).length - at(a).length)[0];
+  return alt ? fmt(alt) : "Not on your services";
+}
+
 /* ---- Likes ---- */
 function heartIcon(size){ return svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"], null, {width:size, height:size}); }
 function paintLike(b){
@@ -1671,6 +1703,11 @@ function renderLib(){
     open.append(b.poster ? Object.assign(el("img"), {src:b.poster, alt:"", loading:"lazy"}) : el("i"), el("span", null, b.title));
     open.setAttribute("aria-label", b.title + (b.year ? " (" + b.year + ")" : ""));
     open.onclick = () => openSheet(m);
+    if(isBm && !gone){ // a small line under the title: where to watch it (a shimmer holds the space until the answer is in)
+      const av = el("small", "av sk");
+      open.append(av);
+      availFor(m).then(d => { av.classList.remove("sk"); av.textContent = d ? availLine(d) : ""; });
+    }
     card.append(open);
     if(b.rating != null) card.append(el("em", "rate", b.rating.toFixed(1)));
     card.append(isBm ? bmButton(m, "bmk") : likeButton(m, "bmk"));
