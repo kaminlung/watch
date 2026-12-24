@@ -635,7 +635,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.95";
+const APP_VERSION = "1.96";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1609,7 +1609,7 @@ function availFor(m){
 }
 // "🇳🇱 Netflix +1" when it is on your services in the Home country; otherwise the best of the usual VPN countries; otherwise "Not on your services".
 function availLine(data){
-  const at = cc => data[cc] || [], fmt = cc => flag(cc) + " " + at(cc)[0] + (at(cc).length > 1 ? " +" + (at(cc).length - 1) : "");
+  const at = cc => (data[cc] || []).filter(n => myServices.includes(n)), fmt = cc => flag(cc) + " " + at(cc)[0] + (at(cc).length > 1 ? " +" + (at(cc).length - 1) : "");
   if(at(homeRegion).length) return fmt(homeRegion);
   const alt = TOP_COUNTRIES.filter(c => c !== homeRegion && at(c).length).sort((a, b) => at(b).length - at(a).length)[0];
   return alt ? fmt(alt) : "Not on your services";
@@ -1684,7 +1684,7 @@ function renderLib(){
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
   }
   document.querySelector(".ytabs").style.setProperty("--seg", ["bm", "likes", "int"].indexOf(libTab));
-  if(fresh){ body.replaceChildren(buildFirst()); return; }
+  if(fresh){ const sv = servicesSection(); sv.style.marginTop = "28px"; body.replaceChildren(buildFirst(), sv); return; }
   if(libTab === "int"){ renderInterests(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(ghost && ghost.list === libTab) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
@@ -1739,7 +1739,25 @@ refreshBM();
 /* ================= Home carousels ================= */
 // TMDB provider ids (checked against TMDB's US provider list).
 const HOME_SERVICES = [["Netflix","8"], ["Prime Video","9|119"], ["Disney+","337"], ["Apple TV","350"], ["HBO Max","1899"]];
-const ALL_IDS = HOME_SERVICES.map(s => s[1]).join("|");
+// Which of the five services are yours (Interests tab). Home, Browse and Get inspired only look at these.
+const SERVICES_KEY = "services", DEFAULT_SERVICES = ["Netflix", "Prime Video", "Disney+"];
+let myServices = (() => {
+  try{ const a = JSON.parse(localStorage.getItem(SERVICES_KEY)), ok = Array.isArray(a) ? HOME_SERVICES.map(([n]) => n).filter(n => a.includes(n)) : []; return ok.length ? ok : [...DEFAULT_SERVICES]; }
+  catch{ return [...DEFAULT_SERVICES]; }
+})();
+const mineServices = () => HOME_SERVICES.filter(([n]) => myServices.includes(n));
+const allIds = () => mineServices().map(s => s[1]).join("|"); // TMDB provider ids of your services, for "with_watch_providers"
+let inspireStale = false; // Get inspired still holds picks for the old set of services
+function setServices(next){
+  const ok = HOME_SERVICES.map(([n]) => n).filter(n => next.includes(n));
+  if(!ok.length) return; // at least one service stays on
+  myServices = ok;
+  try{ localStorage.setItem(SERVICES_KEY, JSON.stringify(myServices)); }catch{}
+  browse.platforms = new Set([...browse.platforms].filter(n => myServices.includes(n))); // a platform you turned off can't stay selected
+  interestsDirty = true; inspireStale = true;
+  applyRows();     // Home rows ask TMDB again with the new set
+  browseRefresh(); // Browse too
+}
 // Countries in the dropdown (a short list of likely VPN picks).
 const TOP_COUNTRIES = ["NL","HK","JP","US","KR","TH"]; // shown first, in this order, then a divider
 const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR","MX","ES","IT","SE","SG","TW"]
@@ -1756,7 +1774,7 @@ async function updateInterestRow(){
   try{
     const prof = await tasteProfile();
     // Anything that changes the picks changes this text, which makes the row load again (empty = no interests = row hidden).
-    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length].join("/");
+    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length, allIds()].join("/");
   }catch{ interestsDirty = true; return; }
   if(ids === interestGenres) return;
   interestGenres = ids;
@@ -1766,7 +1784,7 @@ const ROWS = () => {
   const now = new Date();
   const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion;
   const byPop = "&sort_by=popularity.desc", byDate = k => "&sort_by=" + k + ".desc";
-  const onFive = "&with_watch_providers=" + encodeURIComponent(ALL_IDS);
+  const onFive = "&with_watch_providers=" + encodeURIComponent(allIds());
   // [title, icon, query, kind]
   return [
     // First row: made in this country, in your top genres. No query (row hidden) while you have no interests.
@@ -1796,7 +1814,7 @@ const ROW_AGE = 3 * 36e5;
 // made in this country, plus films with the person you like most. Titles you liked, bookmarked or skipped are left out; the results are mixed one by one.
 async function pickedForYou(){
   const prof = await tasteProfile();
-  const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&sort_by=popularity.desc&with_runtime.gte=60";
+  const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(allIds()) + "&sort_by=popularity.desc&with_runtime.gte=60";
   const off = interests.mute.g.map(n => genreId(n, "movie")).filter(Boolean), without = off.length ? "&without_genres=" + off.join(",") : "";
   const here = "&with_origin_country=" + homeRegion + "&vote_count.gte=20&vote_average.gte=6";
   const pairs = new Set(), qs = [];
@@ -2240,7 +2258,7 @@ function sourceQuery(src, prof){
   }
   const off = interests.mute.g.map(n => genreId(n, kind)).filter(Boolean);
   if(off.length) extra += "&without_genres=" + off.join(",");
-  return {kind, why, sig:src + kind + extra, query:"&with_watch_monetization_types=flatrate&watch_region=" + region + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
+  return {kind, why, sig:src + kind + extra, query:"&with_watch_monetization_types=flatrate&watch_region=" + region + "&with_watch_providers=" + encodeURIComponent(allIds()) +
     "&sort_by=popularity.desc" + votes + extra + (kind === "movie" ? "&with_runtime.gte=60" : "")};
 }
 // One request per source whose pool is running low, each on a random page of its own query that we haven't used yet.
@@ -2579,6 +2597,8 @@ inspireCountryBtn.onclick = () => openMenu(inspireCountryBtn, {
 function openInspire(){
   if(inspireDlg.open) return;
   const st = inspire;
+  if(inspireStale && st.region){ inspireStale = false; resetInspire(st.region); } // your services changed: new picks
+  inspireStale = false;
   if(!st.region) { st.region = homeRegion; paintInspireCountry(); }
   else if(!st.manual && st.region !== homeRegion) resetInspire(homeRegion);
   inspireDlg.showModal();
@@ -2612,9 +2632,26 @@ inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e
 // say why something is shown, and make every correction one tap and easy to undo.
 let interestsReq = 0;
 
+function servicesSection(){
+  const s = el("section", "isec"), row = el("div", "fwrap");
+  HOME_SERVICES.forEach(([n]) => {
+    const b = el("button", "chipb", n); b.type = "button";
+    const paint = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
+    paint(myServices.includes(n));
+    b.onclick = () => {
+      const on = myServices.includes(n);
+      if(on && myServices.length === 1){ showToast("Keep at least one service on"); return; }
+      setServices(on ? myServices.filter(x => x !== n) : [...myServices, n]);
+      paint(!on);
+    };
+    row.append(b);
+  });
+  s.append(el("h3", "fh", "My streaming services"), row, el("p", "note", "Home, Browse and Get inspired only show titles on these."));
+  return s;
+}
 function renderInterests(){
   const pills = el("div");
-  $("ybody").replaceChildren(pills);
+  $("ybody").replaceChildren(servicesSection(), pills);
   drawPills(pills);
 }
 
@@ -2739,7 +2776,7 @@ const withMore = (names, empty) => !names.length ? empty : names[0] + (names.len
 // The TMDB query for one kind ("movie" or "tv"), or null when the chosen genres don't exist for that kind.
 function browseQuery(kind){
   const b = browse, sort = b.sort || "popular", now = new Date();
-  const ids = b.platforms.size ? [...b.platforms].map(n => HOME_SERVICES.find(([x]) => x === n)[1]).join("|") : ALL_IDS;
+  const ids = b.platforms.size ? [...b.platforms].map(n => HOME_SERVICES.find(([x]) => x === n)[1]).join("|") : allIds();
   let q = "&with_watch_monetization_types=" + encodeURIComponent(b.pay === "all" ? "flatrate|rent|buy|ads|free" : b.pay) + "&watch_region=" + homeRegion + "&with_watch_providers=" + encodeURIComponent(ids);
   const dateKey = kind === "movie" ? "primary_release_date" : "first_air_date";
   if(b.genres.size){
@@ -2999,13 +3036,15 @@ function buildFilterBody(){
     filterSyncs.push(() => bs.forEach((b, i) => { const on = isOn(items[i][0]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }));
     return row;
   };
+  const platformRow = chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v));
+  filterSyncs.push(() => [...platformRow.children].forEach(b => { b.hidden = !myServices.includes(b.textContent); })); // only your services
   const lang = makeChoice("Original language", "Any language", LANGS);
   lang.onchange = () => { draft.lang = lang.value; };
   filterSyncs.push(() => { lang.value = draft.lang; });
   const title = el("h2", "ftitle", "Filters");
   body.replaceChildren(
     title,
-    section("Streaming platform", chipRow(HOME_SERVICES.map(([n]) => [n, n]), v => draft.platforms.has(v), v => toggleIn(draft.platforms, v))),
+    section("Streaming platform", platformRow),
     section("Availability", chipRow(PAYS, v => draft.pay === v, v => { draft.pay = v; })),
     section("Type", chipRow(TYPES, v => draft.type === v, v => { draft.type = v; })),
     section("Genre", chipRow(GENRES.map(g => [g[0], g[0]]), v => draft.genres.has(v), v => toggleIn(draft.genres, v))),
@@ -3044,7 +3083,7 @@ function buildBrowse(){
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("country", " dd", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
   chip("made", "", () => { browse.madeIn = !browse.madeIn; changed(); });
-  chip("platform", " dd", e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
+  chip("platform", " dd", e => openMenu(e.currentTarget, {items:mineServices().map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
   bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
