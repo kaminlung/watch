@@ -1635,17 +1635,18 @@ function activeMix(prof){
   if(!prof.p.size){ m.taste += m.related; delete m.related; }
   return m;
 }
+const INSPIRE_TV = false; // movies only for now; set to true to mix TV shows back in
 // The TMDB query for one source. `related` only exists for movies (TV discover cannot filter by person).
 function sourceQuery(src, prof){
   const region = inspire.region;
-  let kind = Math.random() < .5 ? "movie" : "tv", extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3";
+  let kind = INSPIRE_TV && Math.random() < .5 ? "tv" : "movie", extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3";
   if(src === "local"){
     extra = "&with_origin_country=" + region; votes = "&vote_count.gte=30&vote_average.gte=6";
   }else if(src === "related"){
     const who = pickWeighted([...prof.p].map(([id, o]) => [id, o.w]));
     kind = "movie"; extra = "&with_people=" + who; votes = "&vote_count.gte=10";
   }else if(src === "taste"){
-    kind = Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv";
+    kind = !INSPIRE_TV || Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv";
     const names = [];
     if(prof.g.size){
       const pool = [...prof.g];
@@ -1653,7 +1654,7 @@ function sourceQuery(src, prof){
       if(Math.random() < .35){ const rest = pool.filter(([n]) => n !== names[0]); if(rest.length) names.push(pickWeighted(rest)); }
     }
     let ids = names.map(n => genreId(n, kind));
-    if(ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
+    if(INSPIRE_TV && ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
     ids = ids.filter(Boolean);
     if(ids.length) extra += "&with_genres=" + ids.join(",");
     const r = Math.random();
