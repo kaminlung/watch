@@ -561,7 +561,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.11";
+const APP_VERSION = "1.12";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1529,12 +1529,12 @@ const ROWS = () => {
   const onFive = "&with_watch_providers=" + encodeURIComponent(ALL_IDS);
   // [title, icon, query, kind]
   return [
-    // What is most popular to stream in this country right now, made anywhere.
-    ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, released in the last NEW_DAYS days, on the five services here, newest first (a short window leaves small countries empty).
     ["New from " + countryName(homeRegion), "new",
       base + byDate("primary_release_date") + onFive + "&with_origin_country=" + homeRegion +
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
+    // What is most popular to stream in this country right now, made anywhere.
+    ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
     // Hidden gems: well rated local films that not many people have rated yet (less popular, but good), best rated first.
