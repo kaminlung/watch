@@ -94,7 +94,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .head{display:flex;align-items:flex-start;gap:16px;margin:14px 0}
 .head>div{flex:1;min-width:0}
 .poster{flex:none;width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--line)}
-.head h2,.bmh,.ftitle{font-size:1.5rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.head h2,.ftitle{font-size:1.5rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
 .head h2{margin:0}
 .head .note{margin:6px 0 0;font-size:.95rem}
 .head .rating{margin:2px 0 0;color:var(--mut);font-size:.9rem}
@@ -137,21 +137,15 @@ details.others[open]>summary{margin-bottom:12px}
 .sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
 .sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
 .home .chiplabel{margin:16px 0 6px}
+.home .rowsub{margin:-2px 0 2px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
 .stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 0 calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 8px;border-bottom:1px solid transparent}
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
 /* The frosted background is its own layer that fades in (blur itself cannot be animated, but its layer's opacity can). */
 .stickybar::before{content:"";position:absolute;inset:0 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
 .stickybar.stuck::before{opacity:1}
-/* The filter bar first sticks under the country row (top = the row's height). Once stuck it glides up over the country row (a transform, so nothing is re-laid out),
-   while the country row fades out at the same pace, and its country chip unfolds. */
-.stickybar.fstick{top:calc(var(--bar1,62px) + env(safe-area-inset-top,0px));z-index:19;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
-.stickybar.fstick.stuck{transform:translateY(calc(-1*var(--bar1,62px)))}
-.home .stickybar:not(.fstick){transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s}
-.home.merged .stickybar:not(.fstick){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s cubic-bezier(.3,.7,.2,1),visibility 0s .35s}
-.fstick .cc-chip{display:inline-flex;align-items:center;max-width:0;margin-right:-8px;padding:0;border-width:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-width .35s cubic-bezier(.3,.7,.2,1),margin .35s cubic-bezier(.3,.7,.2,1),padding .35s cubic-bezier(.3,.7,.2,1),opacity .25s ease,border-width .35s}
-.fstick.stuck .cc-chip{max-width:260px;margin-right:0;padding:0 14px;border-width:1px;opacity:1;pointer-events:auto}
-@media(prefers-reduced-motion:reduce){.stickybar::before,.stickybar.fstick,.home .stickybar:not(.fstick),.fstick .cc-chip{transition:none!important}}
+/* The Browse page's filter bar sticks to the top on its own. */
+.stickybar.fstick{z-index:19}
 /* iPhone home-screen app: the page runs under the status bar. Once scrolled, a frosted strip keeps the clock readable (the app is dark, so the clock is white). */
 html::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:40;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .25s ease}
 html.scrolled::before{opacity:1}
@@ -306,7 +300,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 
-/* ---------- Bookmarks: icon on posters, header button, list drawer, toast ---------- */
+/* ---------- Bookmarks and likes: icon on posters, list rows (For you page), toast ---------- */
 .card .open{display:block;width:100%;min-height:0;padding:0;background:none;color:inherit;text-align:left;font-weight:400;border-radius:8px}
 .rate{pointer-events:none}
 .bm svg,.lk svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -317,19 +311,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmk.on{color:#f6dc9b;border-color:rgba(246,220,155,.5)}
 .pill.bm.on,.pill.lk.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
 .titlebar{position:relative}
-.bmtop{position:absolute;top:-4px;right:0;display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--fg);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-.bmtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bmtop .cnt{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.75rem;font-weight:600}
-#bmbody{padding-bottom:max(24px,env(safe-area-inset-bottom))}
-/* The list is a full screen with two tabs (Bookmarks, Likes). */
-#bookmarks.screen{width:100%;max-width:none;height:100dvh;max-height:none;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
-.screen .top{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);cursor:default}
-.screen .x{top:calc(env(safe-area-inset-top) + 6px)}
-.screen .tabs{display:flex;gap:8px}
-.screen .tabs .chipb{display:inline-flex;align-items:center}
-#bmbody>*{max-width:640px;margin-left:auto;margin-right:auto}
-@media(prefers-reduced-motion:no-preference){#bookmarks.screen[open]{animation:screenin .3s cubic-bezier(.2,.8,.2,1)}}
-@keyframes screenin{from{translate:48px 0;opacity:0}}
 .bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
 .bmrow+.bmrow{border-top:1px solid var(--line)}
 .bmrow.gone{opacity:.4}
@@ -347,22 +328,28 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #toast button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:600}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 /* ---------- Inspire: gold call-to-action and the swipe overlay ---------- */
-.cta{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;min-height:72px;margin:26px 0 6px;padding:12px 16px 12px 12px;border:1px solid rgba(255,243,214,.55);border-radius:20px;text-align:left;color:#1a1203;background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 8px 30px rgba(224,180,90,.28);transition:transform .15s,box-shadow .25s}
-.cta:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 10px 38px rgba(224,180,90,.45)}
-.cta::after{content:"";position:absolute;z-index:-1;top:-20%;bottom:-20%;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg) translateX(-150%);pointer-events:none}
-.cta .ci{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(26,18,3,.9);color:#f6dc9b;box-shadow:0 4px 14px rgba(90,60,10,.35)}
-.cta .ci svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cta{position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:22px 0 2px;padding:8px 14px 8px 8px;border:0;border-radius:18px;text-align:left;color:#1a1203;background:none;transition:transform .15s}
+.cta .bg{position:absolute;inset:0;z-index:-1;overflow:hidden;border:1px solid rgba(255,243,214,.55);border-radius:18px;background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 8px 28px rgba(224,180,90,.26);transition:box-shadow .25s}
+.cta:hover .bg{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -10px 18px rgba(150,100,20,.18),0 10px 36px rgba(224,180,90,.42)}
+.cta .bg::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-20deg) translateX(-150%);pointer-events:none}
+/* Two little posters, fanned out, taller than the button so they peek over its top edge. */
+.cta .cards{position:relative;flex:none;align-self:stretch;width:58px}
+.cta .cards i{position:absolute;bottom:7px;width:34px;height:52px;border-radius:6px;border:1.5px solid rgba(255,250,235,.85);background:linear-gradient(160deg,#5a2b2b,#1d1416) center/cover no-repeat;box-shadow:0 6px 14px rgba(70,40,5,.45)}
+.cta .cards i:first-child{left:2px;rotate:-12deg;transform-origin:50% 100%}
+.cta .cards i:last-child{left:20px;rotate:9deg;transform-origin:50% 100%;background-color:#1d2433;background-image:linear-gradient(160deg,#2b3d5a,#141821)}
 .cta .ct{display:block;flex:1;min-width:0}
-.cta .ct b{display:block;font-size:1.1rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
-.cta .ct small{display:block;margin-top:2px;font-size:.88rem;font-weight:400;line-height:1.3;color:rgba(26,18,3,.78)}
-.cta .go{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:translate .2s}
+.cta .ct b{display:block;font-size:1rem;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.cta .ct small{display:block;font-size:.85rem;font-weight:400;line-height:1.3;color:rgba(26,18,3,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cta .go{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:translate .2s}
 .cta:hover .go{translate:3px 0}
 @media(prefers-reduced-motion:no-preference){
-  .cta::after{animation:shine 4.5s ease-in-out 1.2s infinite}
-  .cta .ci svg{animation:wiggle 4.5s ease-in-out 1.2s infinite}
+  .cta .bg::after{animation:shine 4.5s ease-in-out 1.2s infinite}
+  .cta .cards i:first-child{animation:fanL 4.5s ease-in-out 1.2s infinite}
+  .cta .cards i:last-child{animation:fanR 4.5s ease-in-out 1.2s infinite}
 }
 @keyframes shine{0%{transform:skewX(-20deg) translateX(-150%)}40%,100%{transform:skewX(-20deg) translateX(560%)}}
-@keyframes wiggle{0%,45%,100%{rotate:0deg}52%{rotate:-12deg}60%{rotate:10deg}68%{rotate:-6deg}76%{rotate:0deg}}
+@keyframes fanL{0%,45%,100%{rotate:-12deg;translate:0 0}55%{rotate:-18deg;translate:-2px -4px}70%{rotate:-12deg;translate:0 0}}
+@keyframes fanR{0%,45%,100%{rotate:9deg;translate:0 0}55%{rotate:15deg;translate:2px -6px}70%{rotate:9deg;translate:0 0}}
 
 #inspire{height:92dvh;max-width:560px;touch-action:none;overscroll-behavior:none}
 @media(min-width:700px){#inspire{height:min(780px,86dvh)}}
@@ -419,7 +406,52 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act .cnt.bump{animation:bump .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes bump{from{scale:1.6}}
 @media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
-@media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go{transition:none}}
+@media(prefers-reduced-motion:reduce){.scard,.scard.back,.scard.out,#inspire .amb{transition:none}.cta,.cta .go,.cta .bg{transition:none}}
+/* ---------- Pages and the glass tab bar ---------- */
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.page[hidden]{display:none}
+#tabbar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));z-index:30;translate:-50% 0;display:flex;gap:4px;width:min(400px,calc(100% - 32px));padding:6px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 36px rgba(0,0,0,.5)}
+#tabbar .tab{position:relative;flex:1;display:grid;justify-items:center;align-content:center;gap:2px;min-height:52px;padding:0 6px;border-radius:99px;background:none;color:var(--mut);font-size:.72rem;font-weight:600;letter-spacing:.02em;transition:color .2s,background-color .25s,box-shadow .25s}
+#tabbar .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabbar .tab[aria-current="page"]{color:#fff3d6;background:linear-gradient(180deg,rgba(246,220,155,.3),rgba(224,180,90,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 18px rgba(224,180,90,.22)}
+#tabbar .tab[aria-current="page"] svg{color:#f6dc9b}
+#tabbar .cnt{position:absolute;top:4px;left:calc(50% + 6px);display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.95);color:#1a1203;font-size:.7rem;font-weight:600}
+body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px)}
+/* Browse page: the title, then straight into the filter bar. The country chip is always there. */
+#pgBrowse .browse{margin-top:6px}
+/* For you page */
+.ytabs{display:flex;gap:8px;margin:4px 0 16px}
+.ytabs .chipb{display:inline-flex;align-items:center}
+.ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
+.reco{position:relative;display:grid;grid-template-columns:104px 1fr;gap:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
+.reco::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--rbd,none) center/cover;filter:blur(30px) saturate(150%);opacity:.35;transform:scale(1.3)}
+.reco img,.reco .rph{width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--line);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.reco .rtxt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.reco .why{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f6dc9b}
+.reco h3{margin:0;font-size:1.2rem;font-weight:800;line-height:1.2}
+.reco .meta{margin:0;color:var(--mut);font-size:.88rem}
+.reco .meta .score{color:#f6dc9b;font-weight:600}
+.reco .ov{margin:2px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.82);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.reco .pill{align-self:flex-start;margin-top:6px}
+.reco.sk{min-height:186px;cursor:default}
+.reco.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
+@media(prefers-reduced-motion:no-preference){.reco:not(.sk){animation:up .45s cubic-bezier(.2,.7,.2,1) both}}
+.racts{display:flex;gap:8px;margin:10px 0 26px}
+.racts button{display:inline-flex;align-items:center;gap:8px;min-height:44px;border-radius:99px}
+.racts button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.racts .gold{background:linear-gradient(180deg,#f8e2a8,#e0b45a 70%,#d19f43);color:#1a1203;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 20px rgba(224,180,90,.25)}
+.racts .chipb{font-weight:600}
+.isec{margin:0 0 22px}
+.isec h3{margin:0 0 10px}
+.isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
+.ipill{display:inline-flex;align-items:center;gap:7px}
+.ipill .str{display:inline-flex;gap:2px}
+.ipill .str i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35}
+.ipill .str i.f{opacity:1}
+.ipill.muted{color:var(--mut);text-decoration:line-through;text-decoration-color:rgba(162,157,146,.6)}
+.ipill svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ipill.add{border-style:dashed;color:var(--fg)}
+.ireset{min-height:40px;padding:0 16px;border-radius:99px;background:none;border:1px solid var(--line);color:var(--mut);font-weight:600}
 </style>
 </head>
 <body>
@@ -427,13 +459,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 <div id="sat" aria-hidden="true"></div>
 <main class="idle">
   <div class="titlebar">
-    <p class="eyebrow">Find a movie</p>
+    <p class="eyebrow" id="eyebrow">Find a movie</p>
     <h1>Where to <span>watch</span></h1>
-    <button type="button" class="bmtop" id="bmOpen" aria-label="Bookmarks">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg>
-      <span class="cnt" id="bmCount" hidden></span>
-    </button>
   </div>
+  <section class="page" id="pgHome">
   <form id="f" role="search" autocomplete="off">
     <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search a movie title or IMDb URL" aria-label="Search a movie title or IMDb URL"
            autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
@@ -447,8 +476,23 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   </form>
   <div id="results"></div>
   <div id="home" class="home"></div>
+  </section>
+  <section class="page" id="pgBrowse" hidden></section>
+  <section class="page" id="pgYou" hidden>
+    <div class="ytabs" role="tablist" aria-label="Your lists">
+      <button type="button" class="chipb" role="tab" id="tabBm">Bookmarks</button>
+      <button type="button" class="chipb" role="tab" id="tabLikes">Likes</button>
+      <button type="button" class="chipb" role="tab" id="tabInt">Interests</button>
+    </div>
+    <div id="ybody"></div>
+  </section>
   <footer class="credit">Movie data from TMDB. Streaming availability from JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 </main>
+<nav id="tabbar" aria-label="Pages">
+  <button type="button" class="tab" data-p="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></button>
+  <button type="button" class="tab" data-p="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM15 4h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5a1 1 0 011-1zM5 14h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4a1 1 0 011-1zM15 14h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4a1 1 0 011-1z"/></svg><span>Browse</span></button>
+  <button type="button" class="tab" data-p="you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 21a7.5 7.5 0 0115 0"/></svg><span>For you</span><span class="cnt" id="bmCount" hidden></span></button>
+</nav>
 
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
   <div class="top" id="grab">
@@ -478,17 +522,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
     <button type="button" class="x" id="closePerson" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
   <div class="dbody" id="pbody"></div>
-</dialog>
-
-<dialog id="bookmarks" class="screen" aria-label="Your bookmarks and likes">
-  <div class="top">
-    <button type="button" class="x back" id="closeBm" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="tabs" role="tablist">
-      <button type="button" class="chipb" role="tab" id="tabBm">Bookmarks</button>
-      <button type="button" class="chipb" role="tab" id="tabLikes">Likes</button>
-    </div>
-  </div>
-  <div class="dbody" id="bmbody"></div>
 </dialog>
 
 <dialog id="inspire" aria-label="Get inspired: swipe through picks">
@@ -763,7 +796,7 @@ sheet.addEventListener("close", () => {
 // A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
 window.addEventListener("popstate", () => {
   const want = history.state || {};
-  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("bookmarks"), "bm"], [$("person"), "person"], [$("inspire"), "insp"]]) if(d.open && !want[flag]) slideClose(d);
+  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("person"), "person"], [$("inspire"), "insp"]]) if(d.open && !want[flag]) slideClose(d);
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
@@ -1267,8 +1300,10 @@ const loadItems = key => (() => {
 })();
 let bookmarks = loadItems(BM_KEY), likes = loadItems(LIKE_KEY); // likes: same item shape; a Like feeds the Get inspired picks more than a bookmark does
 const bmKey = m => (m.kind || "movie") + ":" + m.id;
-const bmDlg = $("bookmarks"), toastEl = $("toast");
-let libTab = "bm"; // which tab of the list screen is showing: "bm" or "likes"
+const toastEl = $("toast");
+let libTab = "bm"; // which tab of the For you page is showing: "bm", "likes" or "int"
+const youOpen = () => !$("pgYou").hidden;
+const refreshLists = () => { if(youOpen() && libTab !== "int") renderLib(); }; // the Interests tab is not redrawn by list changes
 let ghost = null;                 // the item just removed: stays dimmed in the open list until the toast ends
 let toastTimer = 0, toastUndo = null;
 
@@ -1303,7 +1338,7 @@ function refreshBM(){
   const c = $("bmCount");
   c.hidden = !bookmarks.length;
   c.textContent = bookmarks.length > 99 ? "99+" : String(bookmarks.length);
-  if(bmDlg.open) renderLib();
+  refreshLists();
 }
 function afterBMChange(){
   try{ localStorage.setItem(BM_KEY, JSON.stringify(bookmarks)); }catch{}
@@ -1335,7 +1370,7 @@ function showToast(text, undo){
   clearTimeout(toastTimer);
   toastUndo = undo;
   $("toastText").textContent = text;
-  const host = [sheet, bmDlg, $("filters")].find(d => d.open) || document.body;
+  const host = [sheet, $("inspire"), $("filters")].find(d => d.open) || document.body;
   if(toastEl.parentNode !== host) host.append(toastEl);
   toastEl.classList.remove("show");
   void toastEl.offsetWidth; // restart the slide-in when a new toast replaces an old one
@@ -1347,7 +1382,7 @@ function dismissToast(runUndo){
   toastEl.classList.remove("show");
   const u = toastUndo; toastUndo = null;
   if(runUndo && u) u();
-  else if(ghost){ ghost = null; if(bmDlg.open) renderLib(); } // the removal is final: the dimmed row goes away
+  else if(ghost){ ghost = null; refreshLists(); } // the removal is final: the dimmed row goes away
 }
 $("toastUndo").onclick = () => dismissToast(true);
 // A closing drawer hands the toast back to the page, so it keeps showing for its remaining time.
@@ -1383,7 +1418,7 @@ function likeButton(m, cls, label){
 function afterLikeChange(){
   try{ localStorage.setItem(LIKE_KEY, JSON.stringify(likes)); }catch{}
   document.querySelectorAll(".lk[data-k]").forEach(paintLike);
-  if(bmDlg.open) renderLib();
+  refreshLists();
 }
 function toggleLike(m, quiet){
   const key = bmKey(m), i = likes.findIndex(b => bmKey(b) === key);
@@ -1399,14 +1434,16 @@ function toggleLike(m, quiet){
   }
 }
 
-// The list screen: two tabs. Each row has a poster, title and info; tap a row for the movie drawer, tap the icon to remove (Undo in the toast).
+// The For you page: three tabs. Bookmarks and Likes are lists (poster, title, info; tap a row for the movie drawer,
+// tap the icon to remove, Undo in the toast). Interests shows a pick for you and what the app has learned.
 function renderLib(){
-  const body = $("bmbody"), isBm = libTab === "bm";
-  for(const [id, on, label, n] of [["tabBm", isBm, "Bookmarks", bookmarks.length], ["tabLikes", !isBm, "Likes", likes.length]]){
-    const t = $(id);
+  const body = $("ybody"), isBm = libTab === "bm";
+  for(const [id, tab, label, n] of [["tabBm", "bm", "Bookmarks", bookmarks.length], ["tabLikes", "likes", "Likes", likes.length], ["tabInt", "int", "Interests", 0]]){
+    const t = $(id), on = libTab === tab;
     t.classList.toggle("on", on); t.setAttribute("aria-selected", String(on));
     t.replaceChildren(label, ...(n ? [el("span", "cnt", n > 99 ? "99+" : String(n))] : []));
   }
+  if(libTab === "int"){ renderInterests(); return; }
   const items = (isBm ? bookmarks : likes).map(b => ({b, gone:false}));
   if(isBm && ghost) items.splice(Math.min(ghost.index, items.length), 0, {b:ghost.item, gone:true});
   if(!items.length){
@@ -1429,20 +1466,8 @@ function renderLib(){
   });
   body.replaceChildren(panel);
 }
-for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; renderLib(); $("bmbody").scrollTop = 0; } };
-$("bmOpen").onclick = () => {
-  if(bmDlg.open) return;
-  renderLib();
-  bmDlg.showModal();
-  bmDlg.focus();
-  $("bmbody").scrollTop = 0;
-  history.pushState({bm:1}, "");
-};
-bmDlg.addEventListener("close", () => {
-  if(ghost){ ghost = null; }
-  if(history.state && history.state.bm) history.back();
-});
-wireDrawer(bmDlg, $("closeBm"));
+for(const [id, tab] of [["tabBm", "bm"], ["tabLikes", "likes"], ["tabInt", "int"]]) $(id).onclick = () => { if(libTab !== tab){ libTab = tab; ghost = null; renderLib(); } };
+afterLikeChange(); // paints the like buttons
 afterLikeChange(); // paints the like buttons and tabs
 refreshBM();
 
@@ -1459,28 +1484,69 @@ try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) ho
 
 const NEW_DAYS = 365; // "New" rows: titles made in this country in the last 12 months, newest first
 const isoDay = d => d.toISOString().slice(0, 10);
+// Films and shows are checked against this country for the "Only in" row (the owner lives in the Netherlands).
+const HOME_COUNTRY = "NL";
 const ROWS = () => {
   const now = new Date();
   const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion;
   const byPop = "&sort_by=popularity.desc", byDate = k => "&sort_by=" + k + ".desc";
+  const onFive = "&with_watch_providers=" + encodeURIComponent(ALL_IDS);
+  // [title, icon, query, kind, special]
   return [
+    // What is most popular to stream in this country right now, made anywhere.
+    ["Trending in " + countryName(homeRegion), "trend", base + byPop + onFive],
     // Films made in this country, released in the last NEW_DAYS days, on the five services here, newest first (a short window leaves small countries empty).
     ["New from " + countryName(homeRegion), "new",
-      base + byDate("primary_release_date") + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion +
+      base + byDate("primary_release_date") + onFive + "&with_origin_country=" + homeRegion +
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
     // Films made in this country, on the five services here.
-    ["Popular from " + countryName(homeRegion), "flag",
-      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion],
+    ["Popular from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion],
+    // Popular here, but not on the five services in HOME_COUNTRY: the reason to pick this VPN country. Hidden when this is HOME_COUNTRY.
+    ["Only in " + countryName(homeRegion), "only", base + byPop + onFive + "&vote_count.gte=20", "movie", "only"],
     // The same two rows for TV shows (first air date instead of release date).
     ["New TV from " + countryName(homeRegion), "new",
-      base + byDate("first_air_date") + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion +
+      base + byDate("first_air_date") + onFive + "&with_origin_country=" + homeRegion +
       "&first_air_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&first_air_date.lte=" + isoDay(now), "tv"],
-    ["Popular TV from " + countryName(homeRegion), "flag",
-      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion, "tv"],
+    ["Popular TV from " + countryName(homeRegion), "flag", base + byPop + onFive + "&with_origin_country=" + homeRegion, "tv"],
   ];
 };
 
+// Is this film missing from the five services (subscription) in HOME_COUNTRY? Kept on this device for a day.
+async function notAtHome(id){
+  const key = "home:" + HOME_COUNTRY + ":" + id, hit = cacheGet(key);
+  if(hit) return hit.v;
+  const r = await tmdb("/movie/" + id + "/watch/providers");
+  const v = !(((r.results || {})[HOME_COUNTRY] || {}).flatrate || []).some(x => isMainService(x.provider_name));
+  cacheSet(key, v);
+  return v;
+}
+// The "Only in" row: the most popular films here, checked 10 at a time, until 12 are found that you can't stream at home (at most 100 checked).
+async function fillOnlyRow(car, query){
+  const mine = car._req = (car._req || 0) + 1;
+  car._loaded = true;
+  if(car._filled) car.classList.add("loading");
+  try{
+    const shown = [];
+    for(let n = 1; n <= 5 && shown.length < 12; n++){ // one page of 20 at a time, until 12 are found (at most 100 checked)
+      const cands = (await tmdb("/discover/movie", query + "&page=" + n)).results.filter(x => x.poster_path);
+      if(mine !== car._req) return;
+      for(let i = 0; i < cands.length && shown.length < 20; i += 10){
+        const batch = cands.slice(i, i + 10), ok = await Promise.all(batch.map(x => notAtHome(x.id).catch(() => false)));
+        if(mine !== car._req) return;
+        batch.forEach((x, j) => { if(ok[j] && shown.length < 20) shown.push(x); });
+      }
+      if(n === 1 && shown.length){ car.replaceChildren(...shown.map(x => makeCard({x, kind:"movie"}))); car._filled = true; } // show the first finds straight away
+    }
+    if(!shown.length){ car.replaceChildren(el("p", "note", "Everything popular here is also on these services in your home country.")); return; }
+    car.replaceChildren(...shown.map(x => makeCard({x, kind:"movie"})));
+    car.scrollLeft = 0;
+    car._filled = true;
+  }catch(err){ if(mine === car._req) car.replaceChildren(el("p", "note err", errorMessage(err))); }
+  finally{ if(mine === car._req) car.classList.remove("loading"); }
+}
+
 function fillRow(car, query, kind = "movie"){
+  if(car._special === "only") return fillOnlyRow(car, query);
   const mine = car._req = (car._req || 0) + 1; // a newer request for this row makes older answers irrelevant
   car._loaded = true;
   if(car._filled) car.classList.add("loading"); // keep the old posters, dimmed, until the new ones arrive
@@ -1491,6 +1557,7 @@ function fillRow(car, query, kind = "movie"){
     car.replaceChildren(...shown.map(makeCard));
     car.scrollLeft = 0;
     car._filled = true;
+    ctaPosters(shown);
   }).catch(err => { if(mine === car._req) car.replaceChildren(el("p", "note err", errorMessage(err))); })
     .finally(() => { if(mine === car._req) car.classList.remove("loading"); });
 }
@@ -1540,13 +1607,19 @@ const stickyBars = [];
 const statusBar = () => $("sat").offsetHeight; // the iPhone status bar height (0 in a normal browser tab)
 function updateSticky(){
   document.documentElement.classList.toggle("scrolled", scrollY > 4);
-  if($("home").hidden) return; // while search results are showing the bars have no position to measure (they would all look "stuck")
-  for(const [mark, bar, offset] of stickyBars) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
-  const f = document.querySelector(".fstick");
-  if(f) $("home").classList.toggle("merged", f.classList.contains("stuck")); // the filter bar has taken over from the country row
+  // A bar on a hidden page (or the home rows while search results show) has no position to measure, so it is skipped.
+  for(const [mark, bar, offset] of stickyBars) if(bar.offsetParent) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
 }
 function watchSticky(mark, bar, offset){ stickyBars.push([mark, bar, offset]); updateSticky(); }
 addEventListener("scroll", updateSticky, {passive:true}); // scroll events come at most once per frame; two small measurements each
+
+// Line icons for the new rows (trend arrow, map pin), in the same tile as the sparkle.
+function rowIcon(key){
+  if(key === "new") return sparkleIcon();
+  const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z", "M12 7.5a2 2 0 100 4 2 2 0 000-4z"], "ico");
+  svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+  return svg;
+}
 
 // Built once. Changing country only updates the chips' look and the rows' content.
 function buildHome(){
@@ -1561,29 +1634,28 @@ function buildHome(){
   chipsBox.addEventListener("scroll", () => updateChipFade(chipsBox), {passive:true});
   const sticky = el("div", "stickybar"), sentinel = el("div", "stick-sentinel");
   sticky.append(chipsBox);
-  home.replaceChildren(el("p", "note chiplabel", "Streaming now in"), sentinel, sticky);
+  home.replaceChildren(buildCta(), el("p", "note chiplabel", "Streaming now in"), sentinel, sticky);
   watchSticky(sentinel, sticky, () => statusBar());
-  const publishHeight = () => home.style.setProperty("--bar1", sticky.offsetHeight + "px"); // the filter bar sticks below this
-  publishHeight();
-  if("ResizeObserver" in window) new ResizeObserver(publishHeight).observe(sticky);
   markChip();
   centerChip(homeRegion, false);
   updateChipFade();
 
-  ROWS().forEach(([title, iconKey, query, kind]) => {
+  ROWS().forEach(([title, iconKey, query, kind, special]) => {
     const car = el("div", "car");
-    car._query = query; car._kind = kind || "movie";
+    car._query = query; car._kind = kind || "movie"; car._special = special;
     for(let i = 0; i < 6; i++){ const c = el("div", "card sk"); c.append(el("i")); car.append(c); }
-    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car};
-    if(iconKey === "new") h.append(sparkleIcon());
-    else{ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); } // the "flag" rows
+    const h = el("h2", "sec"), text = document.createTextNode(title), ref = {text, car, h};
+    if(iconKey === "flag"){ ref.flagEl = el("span", "ico flag", flag(homeRegion)); h.append(ref.flagEl); }
+    else h.append(rowIcon(iconKey));
     h.append(text);
     rowRefs.push(ref);
-    home.append(h, car);
+    home.append(h);
+    if(special === "only"){ ref.sub = el("p", "note rowsub"); home.append(ref.sub); }
+    home.append(car);
     if(rowWatcher) rowWatcher.observe(car); else fillRow(car, query, car._kind);
   });
-  home.append(buildCta());
-  home.append(buildBrowse());
+  paintOnlyRow();
+  $("pgBrowse").append(buildBrowse());
   updateSticky();
   requestAnimationFrame(updateSticky);
 }
@@ -1612,9 +1684,18 @@ function applyRows(){
     r.car._query = query;
     if(r.car._loaded) fillRow(r.car, query, r.car._kind);
   });
+  paintOnlyRow();
+}
+// The "Only in" row explains itself, and is hidden when the chosen country is the home country.
+function paintOnlyRow(){
+  const r = rowRefs.find(x => x.car._special === "only");
+  if(!r) return;
+  const same = homeRegion === HOME_COUNTRY;
+  r.h.hidden = r.sub.hidden = r.car.hidden = same;
+  r.sub.textContent = "Not on these services in your home country (" + countryName(HOME_COUNTRY) + ").";
 }
 /* ================= Inspire: swipe through picks ================= */
-// A button below the 4th row opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
+// The gold button under the search bar opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
 // profile away from that title's genres), right = like, up = bookmark. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 function svgIcon(paths, cls){
@@ -1625,13 +1706,22 @@ function svgIcon(paths, cls){
   return svg;
 }
 function buildCta(){
-  const b = el("button", "cta"), ci = el("span", "ci"), ct = el("span", "ct");
+  const b = el("button", "cta"), cards = el("span", "cards"), ct = el("span", "ct");
   b.type = "button";
-  ci.append(svgIcon(["M8 4h8a3 3 0 013 3v10a3 3 0 01-3 3H8a3 3 0 01-3-3V7a3 3 0 013-3z", "M2 8v8M22 8v8", "M12 9.5l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9z"]));
-  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks. Left if not for you, right to like."));
-  b.append(ci, ct, svgIcon(["M9 5l7 7-7 7"], "go"));
+  cards.append(el("i"), el("i"));
+  cards.setAttribute("aria-hidden", "true");
+  ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe through picks: left to skip, right to like"));
+  b.append(el("span", "bg"), cards, ct, svgIcon(["M9 5l7 7-7 7"], "go"));
   b.onclick = openInspire;
   return b;
+}
+// The two little cards on the button show real posters, from the first row that loads.
+let ctaFilled = false;
+function ctaPosters(list){
+  const cards = document.querySelectorAll(".cta .cards i"), withPoster = list.filter(({x}) => x.poster_path);
+  if(ctaFilled || withPoster.length < 2 || cards.length < 2) return;
+  ctaFilled = true;
+  cards.forEach((c, i) => { c.style.backgroundImage = 'url("' + POSTER + withPoster[i].x.poster_path + '")'; });
 }
 
 const inspireDlg = $("inspire"), deckEl = $("deck"), ambs = [...inspireDlg.querySelectorAll(".amb")];
@@ -1648,7 +1738,31 @@ function inspireItem(x, kind){
 const knownKey = m => m.kind + ":" + m.id;
 const isKnown = m => seen.includes(knownKey(m)) || likes.some(b => bmKey(b) === knownKey(m)) || bookmarks.some(b => bmKey(b) === knownKey(m)) || inspire.deck.some(d => knownKey(d.m) === knownKey(m)) || inspire.queue.some(q => knownKey(q) === knownKey(m));
 
-// ---- What you like, worked out from your bookmarks ----
+// ---- What you like, worked out from your likes and bookmarks, adjusted on the Interests tab ----
+// interests.add: genres / countries you added yourself (count like a strong like). interests.mute: genres, countries and people
+// you turned off ("Less of this"): they are never used for picks, and muted genres are left out of every pick.
+let interests = (() => {
+  const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}};
+  try{
+    const o = JSON.parse(localStorage.getItem("interests"));
+    if(!o || typeof o !== "object") return empty;
+    const strs = a => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 60) : [];
+    return {add:{g:strs(o.add && o.add.g), c:strs(o.add && o.add.c)},
+            mute:{g:strs(o.mute && o.mute.g), c:strs(o.mute && o.mute.c),
+                  p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []}};
+  }catch{ return empty; }
+})();
+const saveInterests = () => { try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+function applyInterests(prof){
+  const {add, mute} = interests;
+  add.g.forEach(n => prof.g.set(n, Math.max(0, prof.g.get(n) || 0) + 1));
+  add.c.forEach(c => prof.c.set(c, Math.max(0, prof.c.get(c) || 0) + 1));
+  mute.g.forEach(n => prof.g.delete(n));
+  mute.c.forEach(c => prof.c.delete(c));
+  mute.p.forEach(([id]) => prof.p.delete(id));
+  prof.n += add.g.length + add.c.length; // added interests are enough to start the taste picks
+}
+
 // Per bookmarked title we keep genres, country of origin and the people behind it (directors / creators and top cast).
 // Looked up once from TMDB and kept on this device, so it costs nothing next time.
 let tasteStore = (() => { try{ const o = JSON.parse(localStorage.getItem("taste")); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; }catch{ return {}; } })();
@@ -1704,6 +1818,9 @@ async function tasteProfile(){
   const recent = skips.slice(-40);
   recent.forEach((x, i) => { const w = .12 * (.5 + .5 * (i + 1) / recent.length); x.g.forEach(n => { if(prof.g.has(n)) prof.g.set(n, prof.g.get(n) - w); }); });
   for(const [n, v] of prof.g) if(v <= 0) prof.g.delete(n);
+  prof.likesN = likes.length; prof.bmN = bookmarks.length;
+  prof.learned = {g:new Map(prof.g), c:new Map(prof.c), p:new Map(prof.p)}; // before your own changes, for the Interests tab
+  applyInterests(prof);
   return prof;
 }
 const pickWeighted = entries => { // [[value, weight], ...]
@@ -1721,16 +1838,18 @@ function activeMix(prof){
 }
 const INSPIRE_TV = false; // movies only for now; set to true to mix TV shows back in
 // The TMDB query for one source. `related` only exists for movies (TV discover cannot filter by person).
-function sourceQuery(src, prof){
-  const region = inspire.region;
-  let kind = INSPIRE_TV && Math.random() < .5 ? "tv" : "movie", extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3";
+// region: the country to stream in (the overlay's own by default). force: "movie" or "tv" for that kind only.
+// Returns the query and a short reason ("why") for showing a pick from it.
+function sourceQuery(src, prof, region = inspire.region, force = null){
+  if(force === "tv" && src === "related") src = "taste";
+  let kind = force || (INSPIRE_TV && Math.random() < .5 ? "tv" : "movie"), extra = "", votes = "&vote_count.gte=150&vote_average.gte=6.3", why = "Something different";
   if(src === "local"){
-    extra = "&with_origin_country=" + region; votes = "&vote_count.gte=30&vote_average.gte=6";
+    extra = "&with_origin_country=" + region; votes = "&vote_count.gte=30&vote_average.gte=6"; why = "Made in " + countryName(region);
   }else if(src === "related"){
-    const who = pickWeighted([...prof.p].map(([id, o]) => [id, o.w]));
-    kind = "movie"; extra = "&with_people=" + who; votes = "&vote_count.gte=10";
+    const [who, o] = pickWeighted([...prof.p].map(([id, o]) => [[id, o], o.w]));
+    kind = "movie"; extra = "&with_people=" + who; votes = "&vote_count.gte=10"; why = "With " + o.name;
   }else if(src === "taste"){
-    kind = !INSPIRE_TV || Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv";
+    kind = force || (!INSPIRE_TV || Math.random() < Math.min(.75, Math.max(.25, prof.movieShare)) ? "movie" : "tv");
     const names = [];
     if(prof.g.size){
       const pool = [...prof.g];
@@ -1738,15 +1857,18 @@ function sourceQuery(src, prof){
       if(Math.random() < .35){ const rest = pool.filter(([n]) => n !== names[0]); if(rest.length) names.push(pickWeighted(rest)); }
     }
     let ids = names.map(n => genreId(n, kind));
-    if(INSPIRE_TV && ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
+    if(INSPIRE_TV && !force && ids.includes(null)){ kind = kind === "movie" ? "tv" : "movie"; ids = names.map(n => genreId(n, kind)); }
     ids = ids.filter(Boolean);
     if(ids.length) extra += "&with_genres=" + ids.join(",");
     const r = Math.random();
     const cc = r < .45 ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
     if(cc){ extra += "&with_origin_country=" + cc; votes = "&vote_count.gte=40&vote_average.gte=6"; }
     else votes = "&vote_count.gte=100&vote_average.gte=6";
+    why = names.length ? "Because you like " + names.join(" & ") : cc ? "Made in " + countryName(cc) : "Matches your taste";
   }
-  return {kind, sig:src + kind + extra, query:"&with_watch_monetization_types=flatrate&watch_region=" + region + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
+  const off = interests.mute.g.map(n => genreId(n, kind)).filter(Boolean);
+  if(off.length) extra += "&without_genres=" + off.join(",");
+  return {kind, why, sig:src + kind + extra, query:"&with_watch_monetization_types=flatrate&watch_region=" + region + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
     "&sort_by=popularity.desc" + votes + extra + (kind === "movie" ? "&with_runtime.gte=60" : "")};
 }
 // One request per source whose pool is running low, each on a random page of its own query that we haven't used yet.
@@ -2047,6 +2169,152 @@ enableDragClose(inspireDlg, deckEl, true);
 // Nothing in this overlay scrolls, so a touch never scrolls the page behind it (the country menu may scroll itself).
 inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
 
+/* ================= For you: the Interests tab ================= */
+// On top a pick for you, with the reason it was picked; below, what the app has learned, as pills.
+// Tap a pill to see less of it (it moves to "Less of this", tap there to bring it back); "Add" adds genres or countries yourself.
+// The pattern follows Spotify ("exclude from your taste profile"), YouTube ("Don't recommend") and Netflix ("Because you watched"):
+// say why something is shown, and make every correction one tap and easy to undo.
+const reco = {m:null, why:"", req:0, shown:new Set()};
+let interestsReq = 0;
+
+// One title for you, in the Home page's country: same mix as Get inspired, a random page, never one you already know.
+async function recoPick(kind){
+  const prof = await tasteProfile(), mix = activeMix(prof);
+  for(let tries = 0; tries < 6; tries++){
+    const src = tries >= 4 ? "local" : pickWeighted(Object.entries(mix));
+    const q = sourceQuery(src, prof, homeRegion, kind);
+    let data;
+    try{ data = await tmdb("/discover/" + q.kind, q.query + "&page=" + (1 + Math.floor(Math.random() * 3))); }
+    catch(err){ if(tries === 5) throw err; continue; }
+    const fresh = (data.results || []).filter(x => x.poster_path).map(x => inspireItem(x, q.kind)).filter(m => !isKnown(m) && !reco.shown.has(knownKey(m)));
+    if(fresh.length){
+      const m = fresh[Math.floor(Math.random() * Math.min(8, fresh.length))];
+      reco.shown.add(knownKey(m));
+      return {m, why:q.why};
+    }
+  }
+  return null;
+}
+function drawReco(box){
+  const m = reco.m;
+  if(!m){ box.replaceChildren(el("p", "note", "No pick found right now. Try again, or choose another country on Home.")); return; }
+  const card = el("article", "reco"), txt = el("div", "rtxt"), meta = el("p", "meta");
+  card.style.setProperty("--rbd", 'url("' + m.poster + '")');
+  meta.append([m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "));
+  if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
+  txt.append(el("span", "why", reco.why), el("h3", null, m.title), meta);
+  if(m.overview) txt.append(el("p", "ov", m.overview));
+  txt.append(bmButton(m, "pill", true));
+  card.append(Object.assign(el("img"), {src:m.poster, alt:""}), txt);
+  card.tabIndex = 0;
+  card.setAttribute("aria-label", m.title + ", open details");
+  card.onclick = e => { if(!e.target.closest(".bm")) openSheet(m); };
+  card.onkeydown = e => { if(e.key === "Enter" && e.target === card) openSheet(m); };
+  box.replaceChildren(card);
+}
+async function newReco(box, kind){
+  const mine = ++reco.req, sk = el("div", "reco sk");
+  box.replaceChildren(sk);
+  try{
+    const got = await recoPick(kind);
+    if(mine !== reco.req) return;
+    reco.m = got && got.m; reco.why = got ? got.why : "";
+    drawReco(box);
+  }catch(err){ if(mine === reco.req) box.replaceChildren(el("p", "note err", errorMessage(err))); }
+}
+
+function renderInterests(){
+  const body = $("ybody"), box = el("div"), acts = el("div", "racts"), pills = el("div");
+  const another = el("button", "gold"), tv = el("button", "chipb");
+  another.type = tv.type = "button";
+  another.append(svgIcon(["M16 3h5v5", "M4 20L21 3", "M21 16v5h-5", "M15 15l6 6", "M4 4l5 5"]), "New movie");
+  tv.append(svgIcon(["M4 7h16a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z", "M8 3l4 4 4-4"]), "New TV show");
+  another.onclick = () => newReco(box, "movie");
+  tv.onclick = () => newReco(box, "tv");
+  acts.append(another, tv);
+  body.replaceChildren(box, acts, pills);
+  if(reco.m) drawReco(box); else newReco(box, "movie");
+  drawPills(pills);
+}
+
+// Turns one interest on or off. type: "g" (genre), "c" (country) or "p" (person, key = [id, name]).
+function setInterest(type, key, on, learned){
+  const {add, mute} = interests;
+  if(type === "p"){
+    mute.p = mute.p.filter(([id]) => id !== key[0]);
+    if(!on) mute.p.push(key);
+  }else{
+    add[type] = add[type].filter(x => x !== key);
+    mute[type] = mute[type].filter(x => x !== key);
+    if(on && !learned) add[type].push(key);   // not learned yet: you add it yourself
+    if(!on && learned) mute[type].push(key);  // learned: turning it off mutes it
+  }
+  saveInterests();
+}
+async function drawPills(box){
+  const mine = ++interestsReq;
+  if(!box.firstChild) box.append(el("p", "note", "Working out your interests…"));
+  let prof;
+  try{ prof = await tasteProfile(); }catch{ return; }
+  if(mine !== interestsReq || !box.isConnected) return;
+  const L = prof.learned, {add, mute} = interests;
+  const redraw = () => drawPills(box);
+  const change = (type, key, on, label) => {
+    const before = JSON.stringify(interests);
+    setInterest(type, key, on, type === "p" ? true : L[type].has(key));
+    redraw();
+    showToast(on ? label + " is back" : "Less " + label + " from now on", () => { interests = JSON.parse(before); saveInterests(); redraw(); });
+  };
+  const top = (map, n) => [...map].map(([k, v]) => [k, typeof v === "number" ? v : v.w]).filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const pill = (label, w, max, onTap) => {
+    const b = el("button", "chipb on ipill"), str = el("span", "str"), dots = max ? Math.max(1, Math.ceil(3 * w / max)) : 1;
+    b.type = "button";
+    for(let i = 0; i < 3; i++) str.append(el("i", i < dots ? "f" : null));
+    b.append(label, str);
+    b.setAttribute("aria-label", label + ": tap to see less of it");
+    b.onclick = onTap;
+    return b;
+  };
+  const section = (title, nodes) => { const s = el("section", "isec"), row = el("div", "fwrap"); row.append(...nodes); s.append(el("h3", "fh", title), row); return s; };
+  const addChip = (label, items, isOn, pick) => {
+    const b = el("button", "chipb ipill add dd");
+    b.type = "button";
+    b.append(svgIcon(["M12 5v14M5 12h14"]), label);
+    b.onclick = () => openMenu(b, {items, multi:true, isOn, pick});
+    return b;
+  };
+  const gTop = top(prof.g, 12), gMax = gTop.length ? gTop[0][1] : 0;
+  const cTop = top(prof.c, 8), cMax = cTop.length ? cTop[0][1] : 0;
+  const pTop = top(prof.p, 10), pMax = pTop.length ? pTop[0][1] : 0;
+  const gOn = v => prof.g.has(v), cOn = v => prof.c.has(v);
+  const n = prof.likesN + prof.bmN;
+  const lead = el("p", "ylead", n
+    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". Tap a pill to see less of it."
+    : "Like or bookmark a few titles and what you enjoy shows up here. You can also add genres and countries yourself.");
+  const out = [lead,
+    section("Genres", [...gTop.map(([g, w]) => pill(g, w, gMax, () => change("g", g, false, g))),
+      addChip("Add genre", GENRES.map(([g]) => [g, g]), gOn, v => { const on = !gOn(v); setInterest("g", v, on, L.g.has(v)); redraw(); })]),
+    section("Countries", [...cTop.map(([c, w]) => pill(flag(c) + " " + countryName(c), w, cMax, () => change("c", c, false, countryName(c)))),
+      addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), cOn, v => { const on = !cOn(v); setInterest("c", v, on, L.c.has(v)); redraw(); })])];
+  if(pTop.length) out.push(section("People", pTop.map(([id, w]) => { const name = prof.p.get(id).name; return pill(name, w, pMax, () => change("p", [id, name], false, name)); })));
+  const muted = [...mute.g.map(g => ["g", g, g]), ...mute.c.map(c => ["c", c, flag(c) + " " + countryName(c)]), ...mute.p.map(x => ["p", x, x[1]])];
+  if(muted.length) out.push(section("Less of this", muted.map(([type, key, label]) => {
+    const b = el("button", "chipb ipill muted");
+    b.type = "button";
+    b.append(svgIcon(["M12 3a9 9 0 100 18 9 9 0 000-18z", "M5.6 5.6l12.8 12.8"]), label);
+    b.setAttribute("aria-label", label + ": tap to bring it back");
+    b.onclick = () => change(type, key, true, type === "c" ? countryName(key) : label);
+    return b;
+  })));
+  if(add.g.length + add.c.length + muted.length){
+    const reset = el("button", "ireset", "Reset my changes");
+    reset.type = "button";
+    reset.onclick = () => { const before = JSON.stringify(interests); interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw(); showToast("Interests reset", () => { interests = JSON.parse(before); saveInterests(); redraw(); }); };
+    out.push(reset);
+  }
+  box.replaceChildren(...out);
+}
+
 /* ================= Browse: filters, grid and pages ================= */
 // TMDB uses different genre ids for movies and TV shows, so each genre lists both. An empty list means "not a thing on that side".
 const GENRES = [
@@ -2196,7 +2464,7 @@ function chevron(dir){
 function renderPager(page, pages){
   pagerBox.replaceChildren();
   if(pages <= 1) return;
-  const go = p => { browse.page = p; loadGrid(); browseHead.scrollIntoView({block:"start"}); };
+  const go = p => { browse.page = p; loadGrid(); if(browseHead.getBoundingClientRect().top < 0) browseHead.scrollIntoView({block:"start"}); };
   const nav = (cls, label, aria, target, content) => {
     const b = el("button", cls); b.type = "button"; b.setAttribute("aria-label", aria);
     b.append(...[].concat(content));
@@ -2390,12 +2658,11 @@ $("fReset").onclick = () => { draft = DEFAULT_FILTERS(); filterSyncs.forEach(f =
 // The section on the home page: heading, chip bar, grid, page numbers.
 function buildBrowse(){
   const wrap = el("div", "browse");
-  browseHead = el("h2", "sec", "Browse");
   const bar = el("div", "chips fbar");
   const chip = (key, cls, onclick) => { const b = el("button", "chipb" + cls); b.type = "button"; b.onclick = onclick; chipEl[key] = b; bar.append(b); return b; };
   chip("filters", "", openFilters);
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
-  chip("country", " dd cc-chip", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
+  chip("country", " dd", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
   chip("made", "", () => { browse.madeIn = !browse.madeIn; changed(); });
   chip("platform", " dd", e => openMenu(e.currentTarget, {items:HOME_SERVICES.map(([n]) => [n, n]), multi:true, isOn:v => browse.platforms.has(v), pick:v => { toggleIn(browse.platforms, v); changed(); }}));
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
@@ -2406,17 +2673,13 @@ function buildBrowse(){
   pagerBox.setAttribute("role", "navigation"); pagerBox.setAttribute("aria-label", "Pages");
   const fstick = el("div", "stickybar fstick"), sentinel = el("div", "stick-sentinel");
   fstick.append(bar);
-  wrap.append(browseHead, sentinel, fstick, gridBox, pagerBox);
-  watchSticky(sentinel, fstick, () => (parseFloat($("home").style.getPropertyValue("--bar1")) || 62) + statusBar());
+  browseHead = sentinel; // page changes scroll back to here: the filter bar at the top, the grid right under it
+  wrap.append(sentinel, fstick, gridBox, pagerBox);
+  watchSticky(sentinel, fstick, () => statusBar());
   renderBar();
   requestAnimationFrame(() => updateChipFade(bar));
   showSkeleton(24);
-  // Loads when it gets close to the screen, to save requests.
-  if("IntersectionObserver" in window){
-    const io = new IntersectionObserver(([e]) => { if(e.isIntersecting){ io.disconnect(); loadGrid(); } }, {rootMargin:"400px"});
-    io.observe(gridBox);
-  }else loadGrid();
-  return wrap;
+  return wrap; // the grid loads when the Browse page is first opened (showPage)
 }
 // A new country: same filters, first page.
 function browseRefresh(){
@@ -2438,7 +2701,35 @@ function goHome(){
   updateSticky(); // measure the bars again now that they are visible, so the country row is not left hidden
   requestAnimationFrame(updateSticky);
 }
-document.querySelector("h1").onclick = goHome;
+document.querySelector("h1").onclick = () => { showPage("home"); goHome(); };
+
+/* ================= Pages and the tab bar ================= */
+// Home, Browse and For you are three pages in one document. The address shows the page (#browse, #you), without adding history
+// entries, so Back keeps closing drawers as before. Each page remembers where you had scrolled to.
+const PAGES = {home:"pgHome", browse:"pgBrowse", you:"pgYou"}, EYEBROW = {home:"Find a movie", browse:"Browse", you:"For you"};
+let page = "home";
+const pageScroll = {};
+function showPage(p){
+  if(!PAGES[p]) p = "home";
+  if(p === page){ scrollTo({top:0, behavior:prefersReducedMotion() ? "instant" : "smooth"}); return; } // tapping the current tab: back to the top
+  pageScroll[page] = scrollY;
+  closeMenu();
+  for(const [k, id] of Object.entries(PAGES)) $(id).hidden = k !== p;
+  page = p;
+  $("eyebrow").textContent = EYEBROW[p];
+  document.querySelectorAll("#tabbar .tab").forEach(t => { if(t.dataset.p === p) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
+  ghost = null;
+  if(p === "you") renderLib();
+  if(p === "browse" && !gridStarted) loadGrid(); // the grid waits until Browse is first opened
+  history.replaceState(history.state, "", p === "home" ? location.pathname + location.search : "#" + p);
+  scrollTo({top:pageScroll[p] || 0, behavior:"instant"});
+  updateSticky();
+  requestAnimationFrame(updateSticky);
+}
+document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => showPage(t.dataset.p); });
+const startPage = location.hash.slice(1);
+
+
 
 // A shared link (?movie=123 or ?tv=123) opens that title in the drawer.
 (async function openFromLink(){
@@ -2453,6 +2744,7 @@ document.querySelector("h1").onclick = goHome;
   }catch{}
 })();
 buildHome();
+if(startPage) showPage(startPage);
 </script>
 <script>
 if ('serviceWorker' in navigator) {
