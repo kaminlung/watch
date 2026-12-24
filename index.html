@@ -451,7 +451,8 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .reco.sk .bar{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.09)}
 .reco.sk .bar:nth-child(2){height:20px;margin:2px 0}
 .reco.sk .bar:nth-child(4){margin-top:8px}
-#ybody>div:first-child>.note{display:grid;place-content:center;height:184px;margin:0;text-align:center}
+.reco.empty{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:default;text-align:center;color:var(--mut);font-size:.9rem}
+.reco.empty b{color:var(--fg);font-size:1rem;font-weight:600}
 .reco.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
 @media(prefers-reduced-motion:no-preference){.reco:not(.sk){animation:up .45s cubic-bezier(.2,.7,.2,1) both}}
 .racts{display:flex;gap:8px;margin:10px 0 26px}
@@ -2229,9 +2230,15 @@ function recoSkeleton(){
   sk.setAttribute("aria-label", "Loading a pick");
   return sk;
 }
+// The same card, empty: a message in the middle, so the page keeps its shape.
+function recoEmpty(title, text){
+  const c = el("div", "reco empty");
+  c.append(el("b", null, title), el("span", null, text));
+  return c;
+}
 function drawReco(box){
   const m = reco.m;
-  if(!m){ box.replaceChildren(el("p", "note", "No pick found right now. Try again, or choose another country on Home.")); return; }
+  if(!m){ box.replaceChildren(recoEmpty("No pick found right now", "Try again, or choose another country on Home.")); return; }
   const card = el("article", "reco"), txt = el("div", "rtxt"), meta = el("p", "meta");
   card.style.setProperty("--rbd", 'url("' + m.poster + '")');
   meta.append([m.kind === "tv" ? "TV show" : "Movie", m.year].filter(Boolean).join(" · "));
@@ -2253,7 +2260,7 @@ async function newReco(box, kind){
     if(mine !== reco.req) return;
     reco.m = got && got.m; reco.why = got ? got.why : "";
     drawReco(box);
-  }catch(err){ if(mine === reco.req) box.replaceChildren(el("p", "note err", errorMessage(err))); }
+  }catch(err){ if(mine === reco.req) box.replaceChildren(recoEmpty("Couldn't load a pick", errorMessage(err))); }
 }
 
 function renderInterests(){
