@@ -484,7 +484,6 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .ipill .str{display:inline-flex;gap:2px}
 .ipill .str i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35}
 .ipill .str i.f{opacity:1}
-.ipill.muted{color:var(--mut);text-decoration:line-through;text-decoration-color:rgba(162,157,146,.7);opacity:.75}
 .ipill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ipill.add{border-style:dashed;color:var(--fg)}
 .ireset[hidden]{display:none}
@@ -585,7 +584,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.32";
+const APP_VERSION = "1.33";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2315,35 +2314,30 @@ async function drawPills(box){
   const L = prof.learned, {add, mute} = interests;
   const redraw = () => drawPills(box);
   const weightOf = v => typeof v === "number" ? v : v.w;
-  // Learned items, strongest first, then the ones you added yourself; muted ones are still listed (dimmed) so they can come back.
+  // Learned items, strongest first, then the ones you added yourself. Removed ones are gone from the list (Undo, or Add genre / Add country, brings them back).
+  const isMuted = (type, k) => type === "p" ? mute.p.some(([id]) => id === k) : mute[type].includes(k);
   const listFor = (type, n) => {
-    const out = [...L[type]].map(([k, v]) => [k, weightOf(v)]).filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+    const out = [...L[type]].map(([k, v]) => [k, weightOf(v)]).filter(([k, w]) => w > 0 && !isMuted(type, k)).sort((a, b) => b[1] - a[1]).slice(0, n);
     if(type !== "p") for(const k of add[type]) if(!out.some(([x]) => x === k)) out.push([k, 0]);
     return out;
   };
-  const isMuted = (type, k) => type === "p" ? mute.p.some(([id]) => id === k) : mute[type].includes(k);
   const resetBtn = el("button", "ireset", "Reset my changes");
   resetBtn.type = "button";
   const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length); };
-  // One pill. Tapping only changes its look (same size), so the layout never jumps; tap again to undo.
+  // One pill. Tapping removes it and shows an Undo message.
   const pill = (type, k, label, w, max) => {
-    const b = el("button", "chipb ipill"), str = el("span", "str"), dots = max && w ? Math.max(1, Math.ceil(3 * w / max)) : 3;
+    const b = el("button", "chipb ipill on"), str = el("span", "str"), dots = max && w ? Math.max(1, Math.ceil(3 * w / max)) : 3;
     b.type = "button";
     for(let i = 0; i < 3; i++) str.append(el("i", i < dots ? "f" : null));
     b.append(label, str);
-    let on = !isMuted(type, k);
-    const paint = () => {
-      b.classList.toggle("on", on); b.classList.toggle("muted", !on);
-      b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", label + (on ? ": on, tap to see less of it" : ": off, tap to turn it back on"));
-    };
+    b.setAttribute("aria-label", label + ": tap to remove");
+    const name = type === "p" ? prof.p.get(k) && prof.p.get(k).name || label : k;
+    const key = type === "p" ? [k, name] : k, learned = type === "p" ? true : L[type].has(k);
     b.onclick = () => {
-      on = !on;
-      const name = type === "p" ? prof.p.get(k) && prof.p.get(k).name || label : k;
-      setInterest(type, type === "p" ? [k, name] : k, on, type === "p" ? true : L[type].has(k));
-      paint(); syncReset();
+      setInterest(type, key, false, learned);
+      b.remove(); syncReset();
+      showToast("Removed " + (type === "p" ? name : label.replace(/^\p{Regional_Indicator}{2}\s*/u, "")), () => { setInterest(type, key, true, learned); redraw(); });
     };
-    paint();
     return b;
   };
   const section = (title, nodes) => { const s = el("section", "isec"), row = el("div", "fwrap"); row.append(...nodes); s.append(el("h3", "fh", title), row); return s; };
@@ -2359,14 +2353,12 @@ async function drawPills(box){
   const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
   const n = prof.likesN + prof.bmN;
   const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to see less of it, tap again to undo."
+    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " bookmark" : " bookmarks") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to remove it."
     : "Like or bookmark a few titles and what you enjoy shows up here. You can also add genres and countries yourself.");
   const out = [lead,
     section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
     section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
-  // People: learned ones, plus anyone you muted earlier (so they can be turned back on).
   const people = pl.map(([id, w]) => [id, L.p.get(id).name, w]);
-  for(const [id, name] of mute.p) if(!people.some(([x]) => x === id)) people.push([id, name, 0]);
   if(people.length) out.push(section("People", people.map(([id, name, w]) => pill("p", id, name, w, pMax))));
   resetBtn.onclick = () => {
     const before = JSON.stringify(interests);
