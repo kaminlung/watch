@@ -197,6 +197,17 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 #detail{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #detail .head{margin-top:0}
 .poster{box-shadow:0 10px 30px rgba(0,0,0,.5);border:1px solid var(--line)}
+/* Movie drawer poster: bigger, with Like (top left) and Bookmark (top right) on it */
+.pwrap{position:relative;flex:none;width:150px}
+.pwrap .poster{display:block;width:100%;border-radius:12px}
+.pwrap .bmk{top:8px;right:8px;width:34px;height:34px}
+.pwrap .bmk.left{left:8px;right:auto}
+.pwrap .bmk svg{width:17px;height:17px}
+#detail .rating{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#detail .rating .dot{color:var(--mut)}
+.imdb{display:inline-flex;align-items:center;gap:3px;color:#f6dc9b;font-weight:600;text-decoration:none}
+.imdb:hover{text-decoration:underline}
+.imdb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 /* soft entrance: details fade up one after another */
 @media(prefers-reduced-motion:no-preference){
   #detail>*{animation:up .5s cubic-bezier(.2,.7,.2,1) both}
@@ -291,9 +302,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
   input{width:100%}
   main.idle{padding-top:max(20px,5vh)}
 }
-@media(min-width:700px){.poster{width:130px}}
+@media(min-width:700px){.poster{width:130px}.pwrap{width:170px}}
 @media(max-width:480px){
   .poster{width:84px}
+  .pwrap{width:128px}
   .head{gap:12px}
   .head h2{font-size:1.2rem}
   .svc{padding:12px 14px}
@@ -423,17 +435,23 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .ytabs{display:flex;gap:8px;margin:4px 0 16px}
 .ytabs .chipb{display:inline-flex;align-items:center}
 .ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
-.reco{position:relative;display:grid;grid-template-columns:104px 1fr;gap:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
+.reco{position:relative;display:grid;grid-template-columns:104px 1fr;align-items:start;gap:14px;height:184px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--panel);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);cursor:pointer;overflow:hidden}
 .reco::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--rbd,none) center/cover;filter:blur(30px) saturate(150%);opacity:.35;transform:scale(1.3)}
 .reco img,.reco .rph{width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--line);box-shadow:0 10px 24px rgba(0,0,0,.45)}
-.reco .rtxt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.reco .rtxt{min-width:0;max-height:156px;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding-right:30px}
+.reco .bmk{top:10px;right:10px}
+.reco h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .reco .why{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f6dc9b}
 .reco h3{margin:0;font-size:1.2rem;font-weight:800;line-height:1.2}
 .reco .meta{margin:0;color:var(--mut);font-size:.88rem}
 .reco .meta .score{color:#f6dc9b;font-weight:600}
-.reco .ov{margin:2px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.82);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.reco .pill{align-self:flex-start;margin-top:6px}
-.reco.sk{min-height:186px;cursor:default}
+.reco .ov{margin:2px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.82);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.reco.sk{cursor:default}
+.reco.sk .rph{display:block}
+.reco.sk .bar{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.09)}
+.reco.sk .bar:nth-child(2){height:20px;margin:2px 0}
+.reco.sk .bar:nth-child(4){margin-top:8px}
+#ybody>div:first-child>.note{display:grid;place-content:center;height:184px;margin:0;text-align:center}
 .reco.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%) 0 0/250% 100%;animation:pulseSlide 1.4s linear infinite}
 @media(prefers-reduced-motion:no-preference){.reco:not(.sk){animation:up .45s cubic-bezier(.2,.7,.2,1) both}}
 .racts{display:flex;gap:8px;margin:10px 0 26px}
@@ -1041,7 +1059,6 @@ const shareUrl = m => location.origin + location.pathname + "?" + (m.kind === "t
 // Same size, stroke and position for every pill icon.
 const ICONS = {
   play:  "M8 5l11 7-11 7z",
-  link:  "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5",
   share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6", // arrow out of a tray
 };
 function pillIcon(name){
@@ -1230,6 +1247,8 @@ function renderDetails(movie, data, info){
   const poster = movie.poster
     ? Object.assign(el("img", "poster"), {src:movie.poster, alt:"Poster of " + movie.title})
     : el("div", "poster");
+  const pwrap = el("div", "pwrap"); // the poster, with Like (top left) and Bookmark (top right) on it
+  pwrap.append(poster);
   const filters = el("div", "filters");
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
   if(languages.length) filters.append(langSelect.node);
@@ -1244,12 +1263,19 @@ function renderDetails(movie, data, info){
   const outLink = (icon, label, href) => { const a = el("a", "pill"); a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
   if(trailer) actions.append(outLink("play", "Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
-  if(/^tt\d+$/.test(imdbId)) actions.append(outLink("link", "IMDb", "https://www.imdb.com/title/" + imdbId + "/"));
   actions.append(shareButton(movie));
   const saved = {...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating};
-  actions.prepend(likeButton(saved, "pill", true), bmButton(saved, "pill", true));
+  pwrap.append(likeButton(saved, "bmk left"), bmButton(saved, "bmk"));
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
-  if(info && info.vote_count > 0) { const r = el("p", "rating"); r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB"); text.append(r); }
+  const r = el("p", "rating");
+  if(info && info.vote_count > 0) r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB");
+  if(/^tt\d+$/.test(imdbId)){
+    const a = Object.assign(el("a", "imdb", "IMDb"), {href:"https://www.imdb.com/title/" + imdbId + "/", target:"_blank", rel:"noopener noreferrer"});
+    a.append(svgIcon(["M7 17L17 7", "M9 7h8v8"]));
+    if(r.firstChild) r.append(el("span", "dot", "·"));
+    r.append(a);
+  }
+  if(r.firstChild) text.append(r);
   text.append(actions);
   // Short summary, director and main cast, each name opening the person drawer.
   const about = (() => {
@@ -1281,7 +1307,7 @@ function renderDetails(movie, data, info){
     return box.childNodes.length ? box : null;
   })();
   const head = el("div", "head");
-  head.append(poster, text);
+  head.append(pwrap, text);
   $("detail").replaceChildren(head, ...(about ? [about] : []), filters, results);
   draw();
 }
@@ -2195,6 +2221,14 @@ async function recoPick(kind){
   }
   return null;
 }
+// A placeholder with exactly the card's layout and height, so nothing jumps while the next pick loads.
+function recoSkeleton(){
+  const sk = el("div", "reco sk"), txt = el("div", "rtxt");
+  for(const w of ["38%", "72%", "30%", "100%", "92%", "64%"]){ const b = el("i", "bar"); b.style.width = w; txt.append(b); }
+  sk.append(el("i", "rph"), txt);
+  sk.setAttribute("aria-label", "Loading a pick");
+  return sk;
+}
 function drawReco(box){
   const m = reco.m;
   if(!m){ box.replaceChildren(el("p", "note", "No pick found right now. Try again, or choose another country on Home.")); return; }
@@ -2204,8 +2238,7 @@ function drawReco(box){
   if(m.rating != null) meta.append(" · ", el("span", "score", "★ " + m.rating.toFixed(1)));
   txt.append(el("span", "why", reco.why), el("h3", null, m.title), meta);
   if(m.overview) txt.append(el("p", "ov", m.overview));
-  txt.append(bmButton(m, "pill", true));
-  card.append(Object.assign(el("img"), {src:m.poster, alt:""}), txt);
+  card.append(Object.assign(el("img"), {src:m.poster, alt:""}), txt, bmButton(m, "bmk"));
   card.tabIndex = 0;
   card.setAttribute("aria-label", m.title + ", open details");
   card.onclick = e => { if(!e.target.closest(".bm")) openSheet(m); };
@@ -2213,8 +2246,8 @@ function drawReco(box){
   box.replaceChildren(card);
 }
 async function newReco(box, kind){
-  const mine = ++reco.req, sk = el("div", "reco sk");
-  box.replaceChildren(sk);
+  const mine = ++reco.req;
+  box.replaceChildren(recoSkeleton());
   try{
     const got = await recoPick(kind);
     if(mine !== reco.req) return;
