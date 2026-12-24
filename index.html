@@ -106,6 +106,11 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .score{color:#f6dc9b;font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.9rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
+/* Trailer and Share: round icon buttons that sit side by side on the first row (the label stays for screen readers). */
+.pill.icon{justify-content:center;width:40px;padding:0}
+.pill.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#detail .actions{margin-top:10px}
+#detail .head .note{margin-top:4px}
 .pill:hover{border-color:rgba(246,220,155,.45)}
 .pill:active{transform:scale(.96)}
 a.pill{color:var(--fg)}
@@ -356,9 +361,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmrow .bm,.bmrow .lk{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:none;color:var(--mut)}
 .bmrow .bm.on,.bmrow .lk.on{color:#f6dc9b}
 .bmrow .bm svg,.bmrow .lk svg{width:20px;height:20px}
-#toast{position:fixed;left:50%;width:max-content;white-space:nowrap;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:calc(100vw - 32px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:600;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
+#toast{position:fixed;left:50%;width:max-content;white-space:normal;bottom:max(20px,calc(env(safe-area-inset-bottom) + 10px));z-index:60;display:flex;align-items:center;gap:6px;max-width:min(calc(100vw - 32px),340px);padding:6px 6px 6px 18px;border:1px solid var(--line);border-radius:26px;background:rgba(12,11,10,.55);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);font-size:.9rem;font-weight:400;line-height:1.3;opacity:0;visibility:hidden;translate:-50% 16px;pointer-events:none;transition:opacity .2s,translate .25s cubic-bezier(.2,.7,.2,1),visibility 0s .25s}
 #toast.show{opacity:1;visibility:visible;translate:-50% 0;pointer-events:auto;transition-delay:0s}
-#toast span{flex:none}
+#toast span{flex:0 1 auto;min-width:0;padding:5px 0;text-wrap:balance}
 #toast button{flex:none;min-height:36px;padding:0 14px;border-radius:99px;background:none;color:#f6dc9b;font-weight:600}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 /* ---------- Inspire: gold call-to-action and the swipe overlay ---------- */
@@ -630,7 +635,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "1.94";
+const APP_VERSION = "1.95";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1172,7 +1177,7 @@ function detailSkeleton(m){
   const pwrap = el("div", "pwrap");
   pwrap.append(m.poster ? Object.assign(el("img", "poster"), {src:m.poster, alt:""}) : el("div", "poster"));
   const text = el("div"), actions = el("div", "actions");
-  actions.append(sh("pillsk", "width:92px"), sh("pillsk", "width:84px"), sh("pillsk", "width:112px"));
+  actions.append(sh("pillsk", "width:40px"), sh("pillsk", "width:40px"), sh("pillsk", "width:108px"), sh("pillsk", "width:112px"));
   text.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), actions);
   const head = el("div", "head"); head.append(pwrap, text);
   const about = el("div", "about");
@@ -1229,8 +1234,8 @@ const ICONS = {
 function pillIcon(name){ return lineIcon([ICONS[name]], 16, 2); }
 function shareButton(m){
   const svg = pillIcon("share");
-  const label = el("span", null, "Share"), b = el("button", "pill");
-  b.type = "button"; b.append(svg, label);
+  const b = el("button", "pill icon");
+  b.type = "button"; b.setAttribute("aria-label", "Share"); b.title = "Share"; b.append(svg, el("span", null, "Share"));
   b.onclick = async () => {
     const url = shareUrl(m);
     try{
@@ -1239,8 +1244,7 @@ function shareButton(m){
     }catch(err){ if(err.name === "AbortError") return; } // closed the share sheet: nothing to do
     try{ await navigator.clipboard.writeText(url); }
     catch{ const t = Object.assign(document.createElement("textarea"), {value:url}); document.body.append(t); t.select(); try{ document.execCommand("copy"); }catch{} t.remove(); }
-    label.textContent = "Link copied";
-    setTimeout(() => { label.textContent = "Share"; }, 1800);
+    showToast("Link copied"); // the button is only an icon now, so the confirmation is a toast
   };
   return b;
 }
@@ -1430,7 +1434,7 @@ function renderDetails(movie, data, info){
   const trailer = info && ((info.videos || {}).results || [])
     .filter(v => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{6,20}$/.test(v.key))
     .sort((a, b) => (b.official - a.official) || String(b.published_at).localeCompare(String(a.published_at)))[0];
-  const outLink = (icon, label, href) => { const a = el("a", "pill"); a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+  const outLink = (icon, label, href) => { const a = el("a", "pill icon"); a.setAttribute("aria-label", label); a.title = label; a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
   if(trailer) actions.append(outLink("play", "Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   actions.append(shareButton(movie));
