@@ -1295,23 +1295,23 @@ const HOME_COUNTRIES = [...TOP_COUNTRIES, ...["GB","CA","AU","DE","FR","IN","BR"
 let homeRegion = TOP_COUNTRIES[0]; // the first chip (Netherlands) is selected on a first visit
 try{ const r = localStorage.getItem("region"); if(HOME_COUNTRIES.includes(r)) homeRegion = r; }catch{} // later visits: the last country used
 
-const NEW_DAYS = 14; // "New" rows: titles from the last 14 days, most popular first
+const NEW_DAYS = 365; // "New" rows: titles made in this country in the last 12 months, most popular first
 const isoDay = d => d.toISOString().slice(0, 10);
 const ROWS = () => {
   const now = new Date();
   const base = "&with_watch_monetization_types=flatrate&watch_region=" + homeRegion;
   const byPop = "&sort_by=popularity.desc";
   return [
-    // Films released in the last NEW_DAYS days that are on the five services in this country (not limited to films made here: a small country has almost none), most popular first.
-    ["New in " + countryName(homeRegion), "new",
-      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
+    // Films made in this country, released in the last NEW_DAYS days, on the five services here, most popular first (a short window leaves small countries empty).
+    ["New from " + countryName(homeRegion), "new",
+      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion +
       "&with_runtime.gte=60&primary_release_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&primary_release_date.lte=" + isoDay(now)],
     // Films made in this country, on the five services here.
     ["Popular from " + countryName(homeRegion), "flag",
       base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion],
     // The same two rows for TV shows (first air date instead of release date).
-    ["New TV in " + countryName(homeRegion), "new",
-      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) +
+    ["New TV from " + countryName(homeRegion), "new",
+      base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion +
       "&first_air_date.gte=" + isoDay(new Date(now - NEW_DAYS * 864e5)) + "&first_air_date.lte=" + isoDay(now), "tv"],
     ["Popular TV from " + countryName(homeRegion), "flag",
       base + byPop + "&with_watch_providers=" + encodeURIComponent(ALL_IDS) + "&with_origin_country=" + homeRegion, "tv"],
