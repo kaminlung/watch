@@ -662,9 +662,9 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
     <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
-  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg><span>Skip</span></button></div></div>
+  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Not interested</span></button><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button></div></div>
   <div class="acts">
-    <button type="button" class="act skip" id="actSkip" aria-label="Not for me"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></i>Not for me</button>
+    <button type="button" class="act skip" id="actSkip" aria-label="Skip"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></i>Skip</button>
     <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
     <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg></i>Liked it</button>
   </div>
@@ -2487,8 +2487,8 @@ function buildSwipeCard(m){
   info.append(el("h3", null, m.title), meta);
   if(m.overview) info.append(el("p", "ov", m.overview));
   const no = el("span", "tag no"), yes = el("span", "tag yes"), sn = el("span", "tag seen"), wl = el("span", "tag mark");
-  no.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not for me");
-  sn.append(svgIcon(["M5 5l7 7-7 7M13 5l7 7-7 7"]), "Skip");
+  no.append(svgIcon(["M5 5l7 7-7 7M13 5l7 7-7 7"]), "Skip");
+  sn.append(svgIcon(["M5 5l14 14M19 5L5 19"]), "Not interested");
   wl.append(svgIcon(["M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"]), "Watchlist");
   yes.append(svgIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"]), "Liked it");
   c.append(img, el("div", "shade"), el("div", "shine"), info, no, yes, sn, wl);
@@ -2568,8 +2568,8 @@ function dragProgress(p, u = 0, d = 0){ // d: 0 to 1, swiped down (Watchlist)
 // Where a card goes when it leaves: kind "pass" = left, "like" = right, "seen" = up, "mark" = down (Watchlist). dx/dy: where the finger left it.
 function exitTransform(kind, dx = 0, dy = 0){
   if(kind === "mark") return "translate(" + dx * .5 + "px," + innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)"; // Watchlist leaves downward, so it never looks like Skip (up)
-  if(kind === "seen") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
-  const dir = kind === "like" ? 1 : -1;
+  if(kind === "pass") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
+  const dir = kind === "like" ? 1 : -1; // "seen" (Skip) leaves to the left
   return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
 }
 
@@ -2615,7 +2615,7 @@ function commit(kind, dx = 0, dy = 0){
   if(!top) return;
   const node = top.node, key = knownKey(top.m);
   node.classList.remove("drag", "back"); node.classList.add("out");
-  node.querySelector(".tag." + {pass:"no", like:"yes", seen:"seen", mark:"mark"}[kind]).style.opacity = 1;
+  node.querySelector(".tag." + {seen:"no", like:"yes", pass:"seen", mark:"mark"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
   const entry = {m:top.m, kind, saved:false, bm:false};
@@ -2696,7 +2696,7 @@ function releaseGrab(e, cancelled){
   const mostlyDown = g.dy > 0 && g.dy > Math.abs(g.dx) * 1.2;
   const goDown = !cancelled && mostlyDown && (g.dy > h * .25 || (g.vy > .6 && g.dy > 30));
   const goSide = !cancelled && !mostlyUp && !mostlyDown && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if((goUp || goDown || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "seen" : goDown ? "mark" : g.dx > 0 ? "like" : "pass", g.dx, g.dy); return; }
+  if((goUp || goDown || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "pass" : goDown ? "mark" : g.dx > 0 ? "like" : "seen", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -2704,16 +2704,16 @@ function releaseGrab(e, cancelled){
 deckEl.addEventListener("pointerup", e => releaseGrab(e, false));
 deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
-$("actSkip").onclick = () => commit("pass");
-$("actSeen").onclick = () => commit("seen");
+$("actSkip").onclick = () => commit("seen"); // left: Skip
+$("actSeen").onclick = () => commit("pass"); // Not interested
 $("actMark").onclick = () => commit("mark"); // saves it to the watchlist and moves on (the card leaves downward)
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
   if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
-  if(e.key === "ArrowLeft"){ e.preventDefault(); commit("pass"); }
+  if(e.key === "ArrowLeft"){ e.preventDefault(); commit("seen"); }
   else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
-  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("seen"); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("pass"); }
   else if(e.key === "ArrowDown"){ e.preventDefault(); commit("mark"); }
 });
 
