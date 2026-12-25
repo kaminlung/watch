@@ -109,10 +109,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.5);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);color:var(--fg);font-size:.9rem;font-weight:600;text-decoration:none;cursor:pointer;transition:background-color .18s,border-color .18s,transform .1s}
 /* Trailer and Share: round icon buttons that sit side by side on the first row (the label stays for screen readers). */
-.pill.icon{justify-content:center;width:40px;padding:0}
-.pill.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.iconrow .pill{padding:0 9px;gap:4px;font-size:.85rem} /* Trailer and Share are full pills with text, side by side; on very narrow phones (under about 360px) Share wraps under Trailer */
 #detail .actions{flex-direction:column;align-items:flex-start;margin-top:10px}
-.iconrow{display:flex;gap:8px}
+.iconrow{display:flex;flex-wrap:wrap;gap:6px}
 /* Movie drawer header as a grid: poster | text; the description block goes under both on phones and under the text (beside the poster) from 700px */
 .mhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 16px;align-items:start}
 .mhead>.mtext{display:contents} /* its two children (title block, Liked it / Watchlist) are grid items */
@@ -675,7 +674,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.2.2";
+const APP_VERSION = "2.2.3";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1252,7 +1251,7 @@ function detailSkeleton(m){
   const pwrap = el("div", "pwrap");
   pwrap.append(m.poster ? Object.assign(el("img", "poster"), {src:m.poster, alt:""}) : el("div", "poster"));
   const text = el("div", "mtext"), actions = el("div", "actions"), mtitle = el("div", "mtitle");
-  const skIcons = el("div", "iconrow"); skIcons.append(sh("pillsk", "width:40px"), sh("pillsk", "width:40px"));
+  const skIcons = el("div", "iconrow"); skIcons.append(sh("pillsk", "width:88px"), sh("pillsk", "width:78px"));
   actions.append(sh("pillsk", "width:108px"), sh("pillsk", "width:112px"));
   mtitle.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), skIcons);
   text.append(mtitle, actions);
@@ -1311,7 +1310,7 @@ const ICONS = {
 function pillIcon(name){ return lineIcon([ICONS[name]], 16, 2); }
 function shareButton(m){
   const svg = pillIcon("share");
-  const b = el("button", "pill icon");
+  const b = el("button", "pill");
   b.type = "button"; b.setAttribute("aria-label", "Share"); b.title = "Share"; b.append(svg, el("span", null, "Share"));
   b.onclick = async () => {
     const url = shareUrl(m);
@@ -1509,7 +1508,7 @@ function renderDetails(movie, data, info){
   const trailer = info && ((info.videos || {}).results || [])
     .filter(v => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{6,20}$/.test(v.key))
     .sort((a, b) => (b.official - a.official) || String(b.published_at).localeCompare(String(a.published_at)))[0];
-  const outLink = (icon, label, href) => { const a = el("a", "pill icon"); a.setAttribute("aria-label", label); a.title = label; a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+  const outLink = (icon, label, href) => { const a = el("a", "pill"); a.setAttribute("aria-label", label); a.title = label; a.append(pillIcon(icon), el("span", null, label)); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
   const icons = el("div", "iconrow"); // Trailer and Share side by side; Liked it and Watchlist always sit below, one on top of the other
   if(trailer) icons.append(outLink("play", "Trailer", "https://www.youtube.com/watch?v=" + trailer.key));
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
