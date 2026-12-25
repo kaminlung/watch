@@ -675,7 +675,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.2.2";
+const APP_VERSION = "2.2.3";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1326,10 +1326,12 @@ function shareButton(m){
   return b;
 }
 
+// A service group can hold "HBO Max" and "HBO Max Amazon Channel"; the plain service's logo wins over the channel's ("HBO max on prime video").
+const pickLogo = list => list.find(o => o.logo && o.plain) || list.find(o => o.logo);
 function renderDetails(movie, data, info){
   if(info) setBackdrop(info.backdrop_path, currentMovie);
   const options = Object.entries(data.streamingOptions || {}).flatMap(([cc, list]) =>
-    list.map(o => ({cc, service:canonicalService(o.service.name), logo:o.service.logo, type:o.type,
+    list.map(o => ({cc, service:canonicalService(o.service.name), logo:o.service.logo, plain:!/channel|\son\s/i.test(o.service.name), type:o.type,
                     subs:[...new Set((o.subtitles || []).map(s => s.locale.language))]})));
 
   const languages = [...new Set(options.flatMap(o => o.subs))].sort((a, b) => languageName(a).localeCompare(languageName(b)));
@@ -1362,7 +1364,7 @@ function renderDetails(movie, data, info){
 
     // Group by service, skipping duplicates of the same country and type.
     const groups = {}, seen = new Set();
-    for(const o of shown){
+    for(const o of [...shown].sort((x, y) => y.plain - x.plain)){ // plain service first, so its logo wins over a channel's
       const key = o.service + "|" + o.cc + "|" + o.type;
       if(seen.has(key)) continue;
       seen.add(key);
@@ -1376,7 +1378,7 @@ function renderDetails(movie, data, info){
     const card = name => {
       const s = el("section", "svc");
       const h = el("h3");
-      const logo = (groups[name].find(o => o.logo) || {}).logo;
+      const logo = (pickLogo(groups[name]) || {}).logo;
       if(logo) h.append(Object.assign(el("img", "ico"), {src:"https://image.tmdb.org/t/p/w92" + logo, alt:""}));
       h.append(document.createTextNode(name));
       s.append(h);
@@ -1403,7 +1405,7 @@ function renderDetails(movie, data, info){
     };
     const logoFor = name => {
       const img = el("img", "ico"); img.alt = "";
-      const opt = have(name).find(o => o.logo), hs = HOME_SERVICES.find(([n]) => n === name);
+      const opt = pickLogo(have(name)), hs = HOME_SERVICES.find(([n]) => n === name);
       if(opt) img.src = "https://image.tmdb.org/t/p/w92" + opt.logo;
       else if(hs) providerLogos().then(l => { const lg = logoOf(l, hs[1]); if(lg) img.src = "https://image.tmdb.org/t/p/w92" + lg; });
       return img;
