@@ -673,7 +673,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.2.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1469,15 +1469,13 @@ function renderDetails(movie, data, info){
       return wrap;
     };
 
-    // One line above the tiles with the answer people come for: is it here, and if not, which of the usual VPN countries have it?
+    // One line above the tiles: the first country of the lists below (the usual VPN countries first) that has it on one of the five services, and which ones.
     const whereNote = () => {
       const at = cc => mainNames.filter(n => have(n).some(o => o.cc.toUpperCase() === cc));
-      const name = cc => flag(cc) + " " + countryName(cc), here = at(homeRegion), p = el("p", "where");
-      if(here.length){ p.textContent = "In " + name(homeRegion) + ": " + here.join(", ") + "."; return p; }
-      const alt = TOP_COUNTRIES.filter(c => c !== homeRegion).map(c => [c, at(c)]).filter(([, n]) => n.length)
-        .sort((a, b) => b[1].length - a[1].length).slice(0, 3);
-      p.textContent = "Not on these services in " + name(homeRegion) + "." +
-        (alt.length ? " Try " + alt.map(([c, n]) => name(c) + " (" + n.join(", ") + ")").join(" · ") + "." : " Not in your usual VPN countries either.");
+      const ccs = [...new Set(mainNames.flatMap(n => have(n).map(o => o.cc.toUpperCase())))];
+      const first = [...TOP_COUNTRIES.filter(c => ccs.includes(c)), ...ccs.filter(c => !TOP_COUNTRIES.includes(c))][0];
+      const p = el("p", "where");
+      p.textContent = first ? "In " + flag(first) + " " + countryName(first) + ": " + at(first).join(", ") + "." : "";
       return p;
     };
     const out = [...(main.length ? [whereNote()] : []), tilesAndPanel()];
