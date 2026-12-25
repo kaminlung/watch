@@ -675,7 +675,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.2.4";
+const APP_VERSION = "2.3";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1965,13 +1965,15 @@ async function pickedForYou(){
   if(person) qs.push(base + "&with_origin_country=" + homeRegion + "&with_people=" + person[0] + "&vote_count.gte=10" + without); // made in this country too, so the row always fits its title
   const lists = (await Promise.all(qs.map(q => tmdb("/discover/movie", q).then(d => d.results).catch(() => [])))).map(l => l.filter(x => x.poster_path));
   const skip = new Set([...seen, ...likes.map(bmKey), ...bookmarks.map(bmKey)]), out = [], got = new Set();
-  for(let i = 0; out.length < 20 && lists.some(l => i < l.length); i++){
+  for(let i = 0; lists.some(l => i < l.length); i++){
     for(const l of lists){
       const x = l[i];
       if(x && !got.has(x.id) && !skip.has("movie:" + x.id)){ got.add(x.id); out.push(x); }
     }
   }
-  return out.slice(0, 20);
+  // All candidates (up to 80) ranked by how well they fit your taste; no chance part, so the row stays the same between visits.
+  const score = x => tasteScore({g:(x.genre_ids || []).map(id => genreName("movie", id)).filter(Boolean), rating:x.vote_average, votes:x.vote_count}, prof, 0);
+  return out.map(x => [x, score(x)]).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([x]) => x);
 }
 function fillRow(car, query, kind = "movie"){
   if(!query) return;
@@ -2176,7 +2178,7 @@ const inspire = {fresh:new Set(), region:null, manual:false, queue:[], pools:{ta
 
 function inspireItem(x, kind){
   return {id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:POSTER + x.poster_path, big:BIG_POSTER + x.poster_path,
-          rating:x.vote_count > 0 ? x.vote_average : null, overview:x.overview || "",
+          rating:x.vote_count > 0 ? x.vote_average : null, votes:x.vote_count || 0, overview:x.overview || "",
           g:[...new Set((x.genre_ids || []).map(id => genreName(kind, id)).filter(Boolean))]};
 }
 const knownKey = m => m.kind + ":" + m.id;
@@ -2319,6 +2321,13 @@ async function tasteOf(b){
     p:people};
   return tasteStore[key];
 }
+// How common each genre is among well-known movies (TMDB discover, 100+ votes, 60+ min; counted 2026-12-25). Drama is on 53% of them,
+// so a Drama tag says little about your taste; Sci-Fi (11%) says more. rarity(): 0.35 for the most common genres up to 1.4 for the rarest.
+const GENRE_SHARE = {Action:.226, Adventure:.147, Animation:.076, Comedy:.411, Crime:.17, Documentary:.034, Drama:.526, Family:.099, Fantasy:.106,
+  Horror:.18, Mystery:.098, Romance:.192, "Sci-Fi":.113, Thriller:.281, War:.038, Western:.02};
+const rarity = n => Math.min(1.4, Math.max(.35, Math.log(1 / (GENRE_SHARE[n] || .1)) / 1.9));
+// One title's weight is shared out over its genres (a film with 4 genres does not count 4 times), and each share is scaled by rarity.
+const genreShares = (gs, w) => gs.map(n => [n, w / gs.length * rarity(n)]);
 // What counts: your likes (full weight) and your bookmarks (half weight). Newer ones count more (1.0 down to 0.5 within each group).
 // Returns weighted maps of genres, countries and people.
 async function tasteProfile(){
@@ -2337,20 +2346,44 @@ async function tasteProfile(){
     if(!t) return;
     const w = list[i].w;
     prof.n++; all += w; if(list[i].b.kind === "movie") mv += w;
-    t.g.forEach(n => prof.g.set(n, (prof.g.get(n) || 0) + w));
+    genreShares(t.g, w).forEach(([n, v]) => prof.g.set(n, (prof.g.get(n) || 0) + v));
     if(t.g.length) prof.combos.push({title:list[i].b.title, g:t.g, w}); // e.g. The Matrix: Action + Sci-Fi
     t.c.forEach(n => prof.c.set(n, (prof.c.get(n) || 0) + w));
     t.p.forEach(([id, name]) => prof.p.set(id, {name, w:(prof.p.get(id) ? prof.p.get(id).w : 0) + w}));
   });
   if(all) prof.movieShare = mv / all;
-  // Each recent "Not for me" takes a little off its genres (newest 40, newest count most); a genre at zero or below is no longer picked.
+  // Each recent "Not interested" (newest 40, newest count most) works like a like at 0.3 strength, in reverse: about three of them
+  // cancel one like of the same genres. A genre at zero or below is no longer picked. The genre mix of each one is kept too (prof.neg):
+  // it lowers liked genre pairs that it contains and, when ranking, titles that share two of its genres (or its only genre).
   const recent = skips.slice(-40);
-  recent.forEach((x, i) => { const w = .12 * (.5 + .5 * (i + 1) / recent.length); x.g.forEach(n => { if(prof.g.has(n)) prof.g.set(n, prof.g.get(n) - w); }); });
+  prof.neg = recent.map((x, i) => ({g:x.g, w:.3 * (.5 + .5 * (i + 1) / recent.length)})).filter(x => x.g.length);
+  prof.neg.forEach(x => genreShares(x.g, x.w).forEach(([n, v]) => { if(prof.g.has(n)) prof.g.set(n, prof.g.get(n) - v); }));
   for(const [n, v] of prof.g) if(v <= 0) prof.g.delete(n);
+  prof.combos = prof.combos.map(c => ({...c, w:c.w - prof.neg.filter(x => pairHit(c.g, x.g)).reduce((t, x) => t + x.w, 0)})).filter(c => c.w > 0);
   prof.likesN = likes.length; prof.bmN = bookmarks.length;
   prof.learned = {g:new Map(prof.g), c:new Map(prof.c), p:new Map(prof.p)}; // before your own changes, for the Interests tab
   applyInterests(prof);
   return prof;
+}
+// True when a title's genres share two genres with `ref` (or ref's only genre).
+function pairHit(gs, ref){ const n = ref.filter(g => gs.includes(g)).length; return n >= Math.min(2, ref.length); }
+// How well a title fits your taste, from its genres (TMDB sends them with every result) and its rating. Higher = shown earlier.
+// genre fit (0 to about 1.5) + a liked genre pair it contains (up to 0.6) - Not interested pairs it contains + rating (about -0.3 to 0.3) + a little chance.
+function tasteScore(m, prof, jitter = .25){
+  const gs = m.g || [], maxG = Math.max(0, ...prof.g.values()) || 1, maxC = Math.max(0, ...prof.combos.map(c => c.w)) || 1;
+  let s = gs.length ? gs.reduce((t, n) => t + (prof.g.get(n) || 0), 0) / maxG / Math.sqrt(gs.length) : 0;
+  s += .6 * Math.max(0, ...prof.combos.filter(c => pairHit(gs, c.g)).map(c => c.w / maxC));
+  s -= .8 * (prof.neg || []).filter(x => pairHit(gs, x.g)).reduce((t, x) => t + x.w / .3, 0) / 3;
+  const v = m.votes || 0, q = (v * (m.rating || 0) + 200 * 6.5) / (v + 200); // rating with few votes pulled toward 6.5
+  return s + .15 * (q - 6.5) + Math.random() * jitter;
+}
+// Puts the best fitting titles first in each pool (Random stays random: it is there to surprise you).
+function rankPools(prof){
+  for(const [src, pool] of Object.entries(inspire.pools)){
+    if(src === "random") continue;
+    pool.forEach(m => m.score = tasteScore(m, prof));
+    pool.sort((a, b) => b.score - a.score);
+  }
 }
 const pickWeighted = entries => { // [[value, weight], ...]
   let r = Math.random() * entries.reduce((t, [, w]) => t + w, 0);
@@ -2460,11 +2493,13 @@ async function topUp(){
         await fetchRound(prof, st.mix, only);
         if(mine !== st.req) return;
       }
+      rankPools(prof);
       pump();
       if(st.queue.length < 8){
         const added = await fetchRound(prof, st.mix);
         if(mine !== st.req) return;
         st.dry = added ? 0 : st.dry + 1;
+        rankPools(prof);
         pump();
         if(st.dry >= 3 && !st.queue.length) st.exhausted = true;
       }
