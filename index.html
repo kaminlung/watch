@@ -113,6 +113,17 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .pill.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #detail .actions{flex-direction:column;align-items:flex-start;margin-top:10px}
 .iconrow{display:flex;gap:8px}
+/* Movie drawer header as a grid: poster | text; the description block goes under both on phones and under the text (beside the poster) from 700px */
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}
+.mhead>.pwrap{grid-column:1;grid-row:1;width:auto}
+.mhead>.mtext{grid-column:2;grid-row:1}
+.mhead>.about{grid-column:1/-1;grid-row:2;margin:14px 0 0}
+@media(min-width:700px){.mhead>.pwrap{grid-row:1/span 2}.mhead>.about{grid-column:2;margin-top:12px}.mhead .about .desc{-webkit-line-clamp:5}}
+.dlogos{display:flex;align-items:center;height:34px;flex:none}
+.dlogos img{position:relative;display:block;width:34px;height:34px;border-radius:9px}
+.dlogos img+img,.dlogos small+img{margin-left:-11px}
+.dlogos.in{animation:logoIn .25s ease-out}
+.dlogos small{font-size:.8rem;color:#f6dc9b}
 #detail .head .note{margin-top:4px}
 .pill:hover{border-color:rgba(246,220,155,.45)}
 .pill:active{transform:scale(.96)}
@@ -120,7 +131,7 @@ a.pill{color:var(--fg)}
 .about{margin:0 0 16px;font-size:.9rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
-.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;cursor:pointer}
+.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}
 .about .desc.open{-webkit-line-clamp:unset;display:block}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
 .about a:hover,.about .plink:hover{color:var(--acc)}
@@ -662,7 +673,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.1.26";
+const APP_VERSION = "2.2";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1238,17 +1249,17 @@ const sh = (cls, style) => { const n = el("div", "sh " + cls); if(style) n.style
 function detailSkeleton(m){
   const pwrap = el("div", "pwrap");
   pwrap.append(m.poster ? Object.assign(el("img", "poster"), {src:m.poster, alt:""}) : el("div", "poster"));
-  const text = el("div"), actions = el("div", "actions");
+  const text = el("div", "mtext"), actions = el("div", "actions");
   const skIcons = el("div", "iconrow"); skIcons.append(sh("pillsk", "width:40px"), sh("pillsk", "width:40px"));
-  actions.append(skIcons, sh("pillsk", "width:108px"), sh("pillsk", "width:112px"));
+  actions.append(skIcons, el("div", "dlogos"), sh("pillsk", "width:108px"), sh("pillsk", "width:112px")); // the logo slot keeps its height
   text.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), actions);
-  const head = el("div", "head"); head.append(pwrap, text);
   const about = el("div", "about");
-  about.append(sh("line"), sh("line"), sh("line", "width:70%"));
+  about.append(sh("line"), sh("line"));
+  const head = el("div", "head mhead"); head.append(pwrap, text, about);
   const filters = el("div", "filters");
   filters.append(sh("pillsk", "width:120px"));
   const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
-  box.append(head, about, filters, sh("tilesk"), sh("svcsk"));
+  box.append(head, filters, sh("tilesk"), sh("svcsk"));
   return box;
 }
 async function showMovie(m){
@@ -1490,7 +1501,7 @@ function renderDetails(movie, data, info){
   // The subtitle filter only appears when the data has subtitle info (needs the Streaming Availability key).
   if(languages.length) filters.append(langSelect.node);
   filters.append(typeSelect.node);
-  const text = el("div");
+  const text = el("div", "mtext");
   const original = info && info.original_language ? languageName(info.original_language) : ""; // the film's own language (TMDB has no audio or subtitle data)
   const actions = el("div", "actions");
   // Best trailer on YouTube: official first, then the newest.
@@ -1504,7 +1515,9 @@ function renderDetails(movie, data, info){
   const imdbId = info && (info.imdb_id || (info.external_ids || {}).imdb_id || "");
   icons.append(shareButton(movie));
   const saved = {...movie, kind:movie.kind || "movie", rating:info && info.vote_count > 0 ? info.vote_average : movie.rating};
-  actions.append(likeButton(saved, "pill", true), bmButton(saved, "pill", true)); // Liked it, then Watchlist, after Trailer and Share
+  const dlogos = el("div", "dlogos"); // your services that have it (Home country first), like on the posters; the slot keeps its height when there are none
+  drawerLogos(saved, dlogos);
+  actions.append(dlogos, likeButton(saved, "pill", true), bmButton(saved, "pill", true)); // logos, then Liked it and Watchlist (text pills, one on top of the other)
   text.append(el("h2", null, movie.title), el("p", "note", [movie.year, original].filter(Boolean).join(" · ")));
   const r = el("p", "rating");
   if(info && info.vote_count > 0) r.append(el("b", "score", info.vote_average.toFixed(1)), " TMDB");
@@ -1545,9 +1558,9 @@ function renderDetails(movie, data, info){
     line("Cast:", cast);
     return box.childNodes.length ? box : null;
   })();
-  const head = el("div", "head");
-  head.append(pwrap, text);
-  $("detail").replaceChildren(head, ...(about ? [about] : []), filters, results);
+  const head = el("div", "head mhead");
+  head.append(pwrap, text, ...(about ? [about] : [])); // on desktop the description sits beside the poster, on phones under it (grid, see .mhead)
+  $("detail").replaceChildren(head, filters, results);
   draw();
 }
 
@@ -1709,6 +1722,21 @@ function logoLine(m, overlay){ // overlay: a dark glass pill on the poster, bott
     box.setAttribute("role", "img"); box.setAttribute("aria-label", "On " + names.join(", ") + " in " + countryName(cc));
   }).catch(() => box.classList.remove("sk"));
   return box;
+}
+// The service logos in the movie drawer header: same choice of country and services as on the posters, bigger, overlapping by a third.
+function drawerLogos(m, box){
+  Promise.all([availFor(m), providerLogos()]).then(async ([d, logos]) => {
+    const cc = d && bestCountry(d); if(!cc) return;
+    const names = d[cc].filter(n => myServices.includes(n)), els = [];
+    names.forEach((n, i) => {
+      const lg = logoOf(logos, HOME_SERVICES.find(h => h[0] === n)[1]);
+      const lo = lg ? Object.assign(el("img"), {src:"https://image.tmdb.org/t/p/w92" + lg, alt:n, title:n}) : el("small", null, n);
+      lo.style.zIndex = names.length - i; els.push(lo);
+    });
+    await Promise.all(els.filter(x => x.decode).map(x => x.decode().catch(() => {})));
+    box.append(...els); box.classList.add("in");
+    box.setAttribute("role", "img"); box.setAttribute("aria-label", "On " + names.join(", ") + " in " + countryName(cc));
+  }).catch(() => {});
 }
 // Cards in the rows and the Browse grid ask only when they come near the screen (a row has 20 posters, a page 24).
 const logoObs = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ logoObs.unobserve(e.target); e.target.fill(); } }), {rootMargin:"900px"}) : null; // start early (about six posters ahead), so the logos are usually there before you scroll to them
