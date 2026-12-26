@@ -549,6 +549,10 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #tabbar .tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .tab[aria-current="page"]{color:#fff3d6;background:linear-gradient(180deg,rgba(246,220,155,.3),rgba(224,180,90,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 18px rgba(224,180,90,.22)}
 #tabbar .tab[aria-current="page"] svg{color:#f6dc9b}
+@media(hover:none) and (pointer:coarse){ /* phones and tablets: no bar above the keyboard; it returns once the keyboard has slid away */
+#tabbar{transition:opacity .2s .25s,visibility 0s .25s}
+html:has(input:not([type=range]):focus) #tabbar{opacity:0;visibility:hidden;transition:none}
+}
 body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
@@ -684,7 +688,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.5";
+const APP_VERSION = "2.3.6";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
