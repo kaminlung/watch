@@ -28,7 +28,7 @@ html{-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%} /* the page never scrolls sideways; only the poster rows do */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
 main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,calc(env(safe-area-inset-top) + 8px)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-h1{cursor:pointer;margin:0 0 16px;font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:rgba(255,255,255,.36)}
+h1{margin:0 0 16px;font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:rgba(255,255,255,.36)}
 h1 span{color:#fff}
 .eyebrow,.gh,.fh{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
 .eyebrow{margin:0 0 6px}
@@ -676,7 +676,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.1";
+const APP_VERSION = "2.3.2";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -3305,7 +3305,6 @@ function goHome(){
   updateSticky(); // measure the bars again now that they are visible, so the country row is not left hidden
   requestAnimationFrame(updateSticky);
 }
-document.querySelector("h1").onclick = () => { showPage("home"); goHome(); };
 
 /* ================= Pages and the tab bar ================= */
 // Home, Browse and For you are three pages in one document. The address shows the page (#browse, #you), without adding history
