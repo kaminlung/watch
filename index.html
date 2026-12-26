@@ -387,8 +387,9 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .bmk svg{width:14px;height:14px}
 .bmk.on{color:#f6dc9b}
 .pill.bm.on,.pill.lk.on{color:#f6dc9b;border-color:rgba(246,220,155,.45)}
-.titlebar{position:relative}
-.ver{position:absolute;top:1px;right:0;font-size:.72rem;font-weight:600;letter-spacing:.06em;color:rgba(246,220,155,.5)}
+.titlebar{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px} /* the version sits next to the small line above the title */
+.titlebar h1{flex:0 0 100%}
+.ver{font-size:.72rem;font-weight:600;letter-spacing:.06em;color:rgba(246,220,155,.5)}
 .bmrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;transition:opacity .2s}
 .bmrow+.bmrow{border-top:1px solid var(--line)}
 .bmrow.gone{opacity:.4}
@@ -674,8 +675,8 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 
 <script>
 /* ================= Settings ================= */
-// Version shown top right on Home. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3";
+// Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
+const APP_VERSION = "2.3.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
