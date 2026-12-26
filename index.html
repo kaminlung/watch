@@ -8,9 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watch">
-<meta name="apple-mobile-web-app-status-bar-style" content="default"> <!-- not black-translucent: with it iOS blurs the top of the page. iOS reads this only when the app is added to the Home Screen -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> <!-- the page runs under the status bar. iOS reads this only when the app is added to the Home Screen -->
 <script>if (navigator.standalone) document.documentElement.classList.add("app"); // opened from the iPhone Home Screen</script>
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+// With a manifest, iOS put a black bar behind the status bar and ignored the setting above, so only other devices get it.
+if (!("standalone" in navigator)) document.head.append(Object.assign(document.createElement("link"), {rel: "manifest", href: "manifest.webmanifest"}));
+</script>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Where to watch</title>
@@ -28,7 +31,7 @@
 html{-webkit-text-size-adjust:100%}
 html,body{overflow-x:clip;max-width:100%} /* the page never scrolls sideways; only the poster rows do */
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
-main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,calc(env(safe-area-inset-top) + 8px)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:max(20px,calc(var(--clear) + 8px)) max(16px,env(safe-area-inset-right)) max(64px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 h1{margin:0 0 16px;font-size:2.1rem;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:rgba(255,255,255,.36)}
 h1 span{color:#fff}
 .eyebrow,.gh,.fh{font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
@@ -169,22 +172,23 @@ details.others[open]>summary{margin-bottom:12px}
 .svcbtn small{font-size:.75rem}
 .svcbtn .caret{width:10px;height:7px;margin-left:2px}
 /* The country row stays at the top while you scroll; it gets a frosted background only once it is stuck. */
-.stickybar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 6px calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 2px;border-bottom:1px solid transparent} /* chips keep 8px above and below inside the bar; the bottom margin keeps the spacing below it */
+.stickybar{position:sticky;top:var(--bartop);z-index:20;margin:0 calc(-1*max(16px,env(safe-area-inset-right))) 6px calc(-1*max(16px,env(safe-area-inset-left)));padding:6px 0 2px;border-bottom:1px solid transparent} /* chips keep 8px above and below inside the bar; the bottom margin keeps the spacing below it */
 .stickybar .chips,.stickybar .chips.fbar{margin-left:0;margin-right:0;margin-top:-20px}
 /* The frosted background is its own layer that fades in (blur itself cannot be animated, but its layer's opacity can). */
-.stickybar::before{content:"";position:absolute;inset:calc(-1*env(safe-area-inset-top,0px)) 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
+.stickybar::before{content:"";position:absolute;inset:calc(-1*var(--bartop)) 0 -1px 0;z-index:-1;pointer-events:none;opacity:0;background:rgba(9,9,11,.72);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);transition:opacity .3s ease}
 .stickybar.stuck::before{opacity:1}
 /* The Browse page's filter bar sticks to the top on its own. */
 .stickybar.fstick{z-index:19}
 /* For you: the segmented control sticks like the other bars; the negative margins keep it where it was, level with the search bar. */
 .stickybar.ybar{margin-top:-9px;margin-bottom:8px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
-/* Opened from the iPhone Home Screen: iOS blurs the top of the page unless a fixed, full-width element with a solid colour sits at the very top.
-   This strip only declares that colour (iOS also uses it behind the clock) and paints nothing. It must be over 10px high and above the sticky bars. */
-.topedge{display:none}
-.app .topedge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:45;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
-/* The background light starts softly, so there is no line under the status bar */
-.app .aurora::after{content:"";position:absolute;inset:0 0 auto;height:140px;background:linear-gradient(var(--bg),transparent)}
-#sat{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
+/* Opened from the iPhone Home Screen the page runs under the status bar, and iOS blurs the top of it, to about 30px below the status bar (measured on the owner's iPhone).
+   --clear is where that blur ends: titles, sticky bars, drawers and top buttons start there. Elsewhere it is just the status bar height. */
+:root{--clear:env(safe-area-inset-top,0px);--bartop:var(--clear)}
+.app{--clear:calc(env(safe-area-inset-top,0px) + min(32px,env(safe-area-inset-top,0px)))} /* no status bar (phone held sideways): no extra space */
+.app{--bartop:max(0px,calc(var(--clear) - 8px))} /* where sticky bars stop: their chips have 8px of space above them */
+.app .stickybar::before{background:rgba(9,9,11,.5)} /* lighter, so posters still show softly through behind the clock */
+.app dialog{max-height:min(92dvh,calc(100dvh - var(--clear)))}
+#sat{position:fixed;top:0;left:0;width:0;height:var(--bartop);visibility:hidden;pointer-events:none}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
 .chips::-webkit-scrollbar{display:none}
@@ -438,10 +442,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @media(min-width:700px){#inspire{height:min(780px,86dvh)}}
 /* On phones it is a full screen (no gap above), so the cards can be as big as the space allows. */
 @media(max-width:699px){
-  #inspire{height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0}
-  #inspire .top{height:calc(52px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
-  #inspire .x{top:calc(env(safe-area-inset-top) + 6px)}
-  #inspire .top .chipb{top:calc(env(safe-area-inset-top) + 10px)}
+  #inspire,.app #inspire{height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0}
+  #inspire .top{height:calc(52px + var(--clear));padding-top:var(--clear)}
+  #inspire .x{top:calc(var(--clear) + 6px)}
+  #inspire .top .chipb{top:calc(var(--clear) + 10px)}
 }
 #inspire::before{display:none}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
@@ -580,7 +584,6 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 </style>
 </head>
 <body>
-<div class="topedge" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <div id="sat" aria-hidden="true"></div>
 <main class="idle">
@@ -681,7 +684,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.3";
+const APP_VERSION = "2.3.4";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2040,7 +2043,7 @@ function updateChipFade(box = chipsBox){
 
 // A bar gets its frosted background once it is stuck: when the 1px marker that sits above it has scrolled past `offset`.
 const stickyBars = [];
-const statusBar = () => $("sat").offsetHeight; // the iPhone status bar height (0 in a normal browser tab)
+const statusBar = () => $("sat").offsetHeight; // where sticky bars stop: below the iPhone status bar and its blur (0 in a normal browser tab)
 function updateSticky(){
   // A bar on a hidden page (or the home rows while search results show) has no position to measure, so it is skipped.
   for(const [mark, bar, offset] of stickyBars) if(bar.offsetParent) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
