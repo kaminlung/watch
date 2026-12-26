@@ -78,6 +78,12 @@ After that, the routine is: you edit `index.html`, he reviews, you commit and pu
   - Edge cases (Claude's suggestions, accepted together with the label): no country has his subtitles = the top line says so and the countries stay visible; no data, a failed check or the monthly limit = not known, never "no"; only some episodes = muted `EN 8/12` (8 of 12 episodes; it was `EN · some`, changed because the number says more in the same space); English audio without subtitles = speaker icon plus `EN`; subtitles only on a service he doesn't have = the top line names that service and adds "Not on your services".
   - Open idea, not drawn: tapping the label shows the full list of languages, because an icon is less clear than words the first time.
   - To restart: he makes a free account at developers.movieofthenight.com. Test the data first with The Medium (2021) and a few anime shows, then build the hidden-key proxy below (his Cloudflare account is ready).
+  - Checked 2026-12-26, no way around the account: TMDB has no subtitle data, JustWatch has no public API that Claude could find, and Netflix's public title pages list subtitles per country but its terms forbid reading them automatically.
+- **TO DO, do together with the subtitles (same key, same request; asked by Ka-Min on 2026-12-26):** show the video quality of a title, for example 4K.
+  - Rule (his words): "doesnt matter about the plan as long as the highest premium has it, it can be shown". So show the label if the service's highest plan has it.
+  - Data: each streaming option in the Streaming Availability API has a `quality` field, the maximum supported video quality: `sd`, `hd`, `qhd` or `uhd` (4K). Not tested: how complete it is.
+  - He also asked for HDR10, Dolby Vision and Dolby Atmos. That API has no fields for these and no reliable source was found, so only 4K looks possible for now.
+  - Not decided: where the label goes and what it looks like.
 - A hidden-key proxy so the Streaming Availability key and subtitle filter can work.
 - (Done in v1.63: Content-Security-Policy meta tag and self-hosted font.)
 - Show other matches or remember the last search.
