@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watch">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"> <!-- not black-translucent: with it iOS blurs the top of the page. iOS reads this only when the app is added to the Home Screen -->
+<script>if (navigator.standalone) document.documentElement.classList.add("app"); // opened from the iPhone Home Screen</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -177,9 +178,12 @@ details.others[open]>summary{margin-bottom:12px}
 .stickybar.fstick{z-index:19}
 /* For you: the segmented control sticks like the other bars; the negative margins keep it where it was, level with the search bar. */
 .stickybar.ybar{margin-top:-9px;margin-bottom:8px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
-/* iPhone home-screen app: the page runs under the status bar. Once scrolled, a soft dark fade (no hard band) keeps the clock readable (the app is dark, so the clock is white). */
-html::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 14px);z-index:40;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(9,9,11,.7) 0,rgba(9,9,11,.38) 55%,rgba(9,9,11,0));transition:opacity .25s ease}
-html.scrolled::before{opacity:1}
+/* Opened from the iPhone Home Screen: iOS blurs the top of the page unless a fixed, full-width element with a solid colour sits at the very top.
+   This strip only declares that colour (iOS also uses it behind the clock) and paints nothing. It must be over 10px high and above the sticky bars. */
+.topedge{display:none}
+.app .topedge{display:block;position:fixed;top:0;left:0;right:0;height:12px;z-index:45;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
+/* The background light starts softly, so there is no line under the status bar */
+.app .aurora::after{content:"";position:absolute;inset:0 0 auto;height:140px;background:linear-gradient(var(--bg),transparent)}
 #sat{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
@@ -347,7 +351,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @media(max-width:600px){
   h1{font-size:2.3rem}
   input{width:100%}
-  main.idle{padding-top:max(20px,5vh)}
+  main.idle{padding-top:calc(env(safe-area-inset-top) + max(20px,5vh))} /* same as in the manga reader */
 }
 @media(min-width:700px){.poster{width:130px}}
 @media(max-width:480px){
@@ -576,6 +580,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 </style>
 </head>
 <body>
+<div class="topedge" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
 <div id="sat" aria-hidden="true"></div>
 <main class="idle">
@@ -676,7 +681,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.2";
+const APP_VERSION = "2.3.3";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2037,7 +2042,6 @@ function updateChipFade(box = chipsBox){
 const stickyBars = [];
 const statusBar = () => $("sat").offsetHeight; // the iPhone status bar height (0 in a normal browser tab)
 function updateSticky(){
-  document.documentElement.classList.toggle("scrolled", scrollY > 4);
   // A bar on a hidden page (or the home rows while search results show) has no position to measure, so it is skipped.
   for(const [mark, bar, offset] of stickyBars) if(bar.offsetParent) bar.classList.toggle("stuck", mark.getBoundingClientRect().top < offset());
 }
