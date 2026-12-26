@@ -684,7 +684,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.4";
+const APP_VERSION = "2.3.5";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -774,14 +774,15 @@ async function findByImdb(id, signal){
 // `first` says which group holds the best match, and that group is shown on top.
 const PROFILE = "https://image.tmdb.org/t/p/w185";
 const JOB = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer", Camera:"Cinematographer", Sound:"Composer"};
-async function searchAll(q, signal){
+// TMDB answers in pages of 20 (movies, shows and people together); `pages` says how many there are, "Show more" asks for the next one.
+async function searchAll(q, signal, page = 1){
   const imdb = imdbIdIn(q);
-  if(imdb) return {movies: await findByImdb(imdb, signal), people: [], first: "movies"};
-  const data = await getJson(TMDB + "/search/multi?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q), {signal}, "tmdb");
+  if(imdb) return {movies: await findByImdb(imdb, signal), people: [], first: "movies", pages: 1};
+  const data = await getJson(TMDB + "/search/multi?api_key=" + TMDB_KEY + "&query=" + encodeURIComponent(q) + "&page=" + page, {signal}, "tmdb");
   const movies = [], people = [];
   let first = null;
   for(const x of data.results){
-    if((x.media_type === "movie" || x.media_type === "tv") && movies.length < 6){
+    if(x.media_type === "movie" || x.media_type === "tv"){
       first ??= "movies";
       movies.push({id:x.id, kind:x.media_type, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null, rating:x.vote_count > 0 ? x.vote_average : null});
     }else if(x.media_type === "person" && people.length < 4){
@@ -790,7 +791,7 @@ async function searchAll(q, signal){
         photo:x.profile_path ? PROFILE + x.profile_path : null});
     }
   }
-  return {movies, people, first: first || "movies"};
+  return {movies, people, first: first || "movies", pages: data.total_pages || 1};
 }
 
 // Availability from TMDB (JustWatch data). No subtitle info.
@@ -834,9 +835,10 @@ async function runSearch(q){
     if(mine !== searchRun) return;
     $("home").hidden = true;
     if(!found.movies.length && !found.people.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "Nothing found. Try another title or name.")); return; }
-    const onMine = await onYourServices(found.movies); // which results stream on your services (null if that takes too long)
+    const check = onYourServices(found.movies); // which results stream on your services
+    const lines = await Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]); // slow: show the results now, sort them when the answer is in
     if(mine !== searchRun) return;
-    renderMatches({...found, onMine});
+    renderMatches(q, found, lines, check);
     if(imdbIdIn(q)) openSheet(found.movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
@@ -968,35 +970,52 @@ const moviePick = m => {
 };
 const personPick = p => pickRow(p.photo, p.name, p.job, () => openPerson(p), true);
 
-// Which of these titles stream on your services (subscription) in any country. Each title is looked up once (availFor keeps it for a day),
-// so repeat searches are instant. If the lookups take longer than 2 seconds the results simply stay in their normal order.
-async function onYourServices(movies){
-  if(!movies.length) return null;
-  const check = Promise.all(movies.map(m => availFor(m).then(d => onMyServices(d) ? availLine(d) : "")));
-  return Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]);
-}
-function renderMatches({movies, people, first, onMine}){
-  const groups = {
-    people: ["People", [people.map(personPick)]],
-    movies: ["Movies & TV", [movies.map(moviePick)]],
-  };
-  if(onMine){ // titles on your services first, the others below, each part with a small label
-    const yes = [], no = [];
-    movies.forEach((m, i) => { const r = moviePick(m); if(onMine[i]){ const l = logoLine(m); r.querySelector(".bmtxt").append(l); l.fill(); } (onMine[i] ? yes : no).push(r); });
-    groups.movies[1] = [yes, no];
-  }
-  const order = first === "people" ? ["people", "movies"] : ["movies", "people"];
-  const box = el("div", "groups");
-  for(const key of order){
-    const [title, parts] = groups[key];
-    if(!parts.some(rows => rows.length)) continue;
-    box.append(el("h3", "gh", title));
-    parts.forEach((rows, i) => {
-      if(!rows.length) return;
-      if(onMine && key === "movies") box.append(el("p", "sub" + (i === 0 ? " yes" : ""), (i === 0 ? "On your services" : "Not on your services")));
-      box.append(panel(rows));
+// Which of these titles stream on your services (subscription) in any country: one text per title, "" = not on them.
+// Each title is looked up once (availFor keeps it for a day), so repeat searches are instant.
+const onYourServices = movies => Promise.all(movies.map(m => availFor(m, true).then(d => onMyServices(d) ? availLine(d) : "")));
+// `lines` is the answer of onYourServices, or null when it is not in yet: then the titles show in their normal order until `check` is ready.
+function renderMatches(q, {movies, people, first, pages}, lines, check){
+  const box = el("div", "groups"), head = el("h3", "gh", "Movies & TV");
+  const labYes = el("p", "sub yes", "On your services"), labNo = el("p", "sub", "Not on your services"), yes = panel([]), no = panel([]);
+  const btn = el("button", "cc more", "Show more"); btn.type = "button";
+  const all = [...movies], rows = new Map(); let page = 1, busy = false;
+  // Titles on your services first, the others below. A row that is already in the right part stays where it is.
+  function draw(lines){
+    all.forEach((m, i) => {
+      const key = m.kind + m.id, on = !!(lines && lines[i]), part = on ? yes : no;
+      if(!rows.has(key)) rows.set(key, moviePick(m));
+      const row = rows.get(key);
+      if(on && !row.querySelector(".svcl")){ const l = logoLine(m); row.querySelector(".bmtxt").append(l); l.fill(); }
+      if(row.parentNode !== part) part.append(row);
     });
+    head.hidden = !all.length;
+    yes.hidden = labYes.hidden = !yes.firstChild;
+    no.hidden = !no.firstChild; labNo.hidden = no.hidden || !lines;
+    btn.hidden = page >= pages;
   }
+  btn.onclick = async () => {
+    if(busy) return;
+    busy = true; btn.textContent = "Loading…";
+    try{
+      const fresh = [];
+      for(let n = 0; n < 5 && !fresh.length && page < pages; n++){ // a page can hold only people: look a little further
+        const more = await searchAll(q, undefined, page + 1); page++;
+        for(const m of more.movies) if(![...all, ...fresh].some(x => x.kind === m.kind && x.id === m.id)) fresh.push(m); // TMDB can repeat a title on the next page
+      }
+      const known = new Set(rows.keys());
+      const next = await onYourServices([...all, ...fresh]);
+      all.push(...fresh);
+      draw(next);
+      // New titles on your services join the top part, out of sight from this button: go to the first one.
+      const at = all.findIndex((m, i) => next[i] && !known.has(m.kind + m.id));
+      if(at >= 0 && box.isConnected) rows.get(all[at].kind + all[at].id).scrollIntoView({block:"center", behavior:prefersReducedMotion() ? "auto" : "smooth"});
+    }catch(err){ showToast(errorMessage(err)); }
+    busy = false; btn.textContent = "Show more"; btn.hidden = page >= pages;
+  };
+  draw(lines);
+  if(!lines) check.then(late => { if(all.length === late.length) draw(late); }); // not when "Show more" has already sorted a longer list
+  const titles = [head, labYes, yes, labNo, no, btn], persons = people.length ? [el("h3", "gh", "People"), panel(people.map(personPick))] : [];
+  box.append(...(first === "people" ? [...persons, ...titles] : [...titles, ...persons]));
   $("results").replaceChildren(box);
 }
 
@@ -1682,14 +1701,14 @@ document.addEventListener("close", e => { if(toastEl.parentNode === e.target) do
 // One request per title, kept on the device for a day: {NL:["Netflix"], JP:["Netflix","Prime Video"]} for every country TMDB lists, subscription only.
 const availMemo = new Map(), poolQ = []; let poolN = 0;
 function poolRun(){ while(poolN < 5 && poolQ.length){ poolN++; poolQ.shift()(); } } // at most 5 requests at once
-const pooled = fn => new Promise((resolve, reject) => { poolQ.push(() => fn().then(resolve, reject).finally(() => { poolN--; poolRun(); })); poolRun(); });
+const pooled = (fn, urgent) => new Promise((resolve, reject) => { poolQ[urgent ? "unshift" : "push"](() => fn().then(resolve, reject).finally(() => { poolN--; poolRun(); })); poolRun(); });
 // True when the title is on one of your services (subscription) in any country of the list. The service counts, not the country.
 const onMyServices = d => !!d && Object.values(d).some(names => names.some(n => myServices.includes(n)));
-function availFor(m){
+function availFor(m, urgent){ // urgent: search results go before posters that are still waiting
   const kind = m.kind || "movie", key = "avail2:" + kind + m.id;
   if(!availMemo.has(key)){
     const saved = cacheGet(key);
-    availMemo.set(key, saved ? Promise.resolve(saved.v) : pooled(() => tmdb("/" + kind + "/" + m.id + "/watch/providers")).then(r => {
+    availMemo.set(key, saved ? Promise.resolve(saved.v) : pooled(() => tmdb("/" + kind + "/" + m.id + "/watch/providers"), urgent).then(r => {
       const out = {}, order = MAIN_SERVICES.map(([n]) => n);
       for(const [cc, info] of Object.entries(r.results || {})){ // every country TMDB lists, not only the Home chips
         const names = [...new Set((info || {}).flatrate?.filter(x => isMainService(x.provider_name)).map(x => canonicalService(x.provider_name)) || [])];
