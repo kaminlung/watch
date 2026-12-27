@@ -188,6 +188,12 @@ details.others[open]>summary{margin-bottom:12px}
 .app{--bartop:max(0px,calc(var(--clear) - 8px))} /* where sticky bars stop: their chips have 8px of space above them */
 .app .stickybar::before{background:rgba(9,9,11,.5)} /* lighter, so posters still show softly through behind the clock */
 .app dialog{max-height:min(92dvh,calc(100dvh - var(--clear)))}
+/* Opened from the Home Screen, iPhones make the page shorter than the screen (WebKit bug 313800). The strip below it only ever gets the page colour, so the background ends in exactly that colour. */
+.app{background:#1a0f0c}
+.app:has(dialog[open]){background:var(--bg)} /* drawers end in this darker colour */
+.app body{background:none}
+.app body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--bg)}
+.app .aurora::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#1a0f0c calc(100% - 24px))}
 #sat{position:fixed;top:0;left:0;width:0;height:var(--bartop);visibility:hidden;pointer-events:none}
 .stick-sentinel{height:1px;margin-bottom:-1px;pointer-events:none}
 .chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;margin:-20px calc(-1*max(16px,env(safe-area-inset-right))) -24px calc(-1*max(16px,env(safe-area-inset-left)));padding:22px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left));scrollbar-width:none;scroll-padding-inline:max(16px,env(safe-area-inset-left))}
@@ -688,7 +694,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.3.6";
+const APP_VERSION = "2.3.7";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
