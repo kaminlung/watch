@@ -305,10 +305,18 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .svcchip{display:inline-flex;align-items:center;gap:8px;padding-left:10px}
 .svcchip .slogo{flex:none;display:block;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.08)}
 .chipb svg{vertical-align:-3px;margin-right:6px}
-/* The icon-only chip is always the same size; the count sits on its corner, so nothing next to it moves when the count appears. */
-.chipb.iconly{position:relative;display:inline-grid;place-items:center;width:44px;padding:0}
-.chipb.iconly svg{margin-right:0;vertical-align:0}
-.chipb.iconly .cnt{position:absolute;top:-5px;right:-5px;margin:0}
+/* The count sits on the corner of the Filters button, so nothing next to it moves when the count appears. */
+/* Browse: "Filters" stays on the left with a separator, the chips scroll behind it. --s (set by syncFilterBtn) is how far the word has shrunk away:
+   the first --lab pixels of scrolling go into the button, so its edge moves along with the chips; after that it is icon only (44px). */
+.fstick{--lab:58px;--s:0px;--pad:max(16px,env(safe-area-inset-left));--edge:calc(var(--pad) + 44px + var(--lab) - var(--s) + 11px)} /* --edge: just after the separator */
+.fbtn{position:absolute;z-index:1;top:8px;left:var(--pad);display:flex;align-items:center;width:calc(44px + var(--lab) - var(--s));height:40px;padding:0 13px}
+.fbtn svg{flex:none;margin:0}
+.fbtn .lab{flex:1;min-width:0;overflow:hidden;opacity:var(--o,1)}
+.fbtn .lab span{display:inline-block;padding-left:8px}
+.fbtn .cnt{position:absolute;top:-5px;right:-5px;margin:0}
+.fsep{position:absolute;z-index:1;top:18px;left:calc(var(--edge) - 1px);width:1px;height:20px;background:rgba(255,255,255,.28);pointer-events:none}
+.fstick .chips.fbar{padding-left:calc(var(--pad) + 44px + var(--lab) + 21px);scroll-padding-left:calc(var(--pad) + 65px);
+  -webkit-mask-image:linear-gradient(to right,transparent var(--edge),#000 calc(var(--edge) + 10px),#000 calc(100% - var(--fr)),transparent 100%);mask-image:linear-gradient(to right,transparent var(--edge),#000 calc(var(--edge) + 10px),#000 calc(100% - var(--fr)),transparent 100%)}
 .chipb .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:7px;padding:0 5px;border-radius:99px;background:rgba(246,220,155,.9);color:#1a1203;font-size:.75rem;font-weight:600}
 .chipb:disabled{opacity:.35;cursor:default}
 .browse h2.sec{scroll-margin-top:12px}
@@ -718,7 +726,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.5";
+const APP_VERSION = "2.4.6";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -3260,11 +3268,11 @@ function slidersIcon(){ return lineIcon(["M3 6h8M17 6h4M3 12h3M12 12h9M3 18h10M1
 // Updates the chips' words and highlights from the current choices.
 function renderBar(){
   const n = activeFilters(), f = chipEl.filters;
-  // Just the icon; with filters active it also shows how many.
-  f.replaceChildren(slidersIcon(), ...(n ? [el("span", "cnt", String(n))] : []));
+  // Icon and word; with filters active it also shows how many.
+  f.querySelector(".cnt")?.remove();
+  if(n) f.append(el("span", "cnt", String(n)));
   f.setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
   f.classList.toggle("on", n > 0);
-  f.classList.add("iconly");
   chipEl.sort.replaceChildren(sortIcon(), document.createTextNode(labelOf(SORTS, browse.sort))); // always shows the current sort; gold only when it is not the default
   chipEl.sort.classList.toggle("on", browse.sort !== "popular");
   const set = (chip, text, on) => { chip.textContent = text; chip.classList.toggle("on", on); };
@@ -3352,7 +3360,9 @@ function buildBrowse(){
   const wrap = el("div", "browse");
   const bar = el("div", "chips fbar");
   const chip = (key, cls, onclick) => { const b = el("button", "chipb" + cls); b.type = "button"; b.onclick = onclick; chipEl[key] = b; bar.append(b); return b; };
-  chip("filters", "", openFilters);
+  const fbtn = el("button", "chipb fbtn"), lab = el("span", "lab"), word = el("span", "", "Filters");
+  fbtn.type = "button"; fbtn.onclick = openFilters; chipEl.filters = fbtn;
+  lab.append(word); fbtn.append(slidersIcon(), lab);
   chip("sort", "", e => openMenu(e.currentTarget, {items:SORTS, multi:false, isOn:v => browse.sort === v, pick:v => { browse.sort = v; changed(); }}));
   chip("country", " dd", e => openMenu(e.currentTarget, {items:HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:false, isOn:v => homeRegion === v, pick:v => selectCountry(v)}));
   chip("made", " dd", e => openMenu(e.currentTarget, {items:ORIGINS.map(cc => [cc, flag(cc) + " " + countryName(cc)]), multi:true, isOn:v => browse.made.has(v), pick:v => { toggleIn(browse.made, v); changed(); }}));
@@ -3360,17 +3370,42 @@ function buildBrowse(){
     pick:v => { if(v === "") browse.platforms.clear(); else toggleIn(browse.platforms, v); changed(); }})); // "All" = none picked = all of your services
   chip("type", " dd", e => openMenu(e.currentTarget, {items:TYPES, multi:false, isOn:v => browse.type === v, pick:v => { browse.type = v; changed(); }}));
   chip("genre", " dd", e => openMenu(e.currentTarget, {items:GENRES.map(g => [g[0], g[0]]), multi:true, isOn:v => browse.genres.has(v), pick:v => { toggleIn(browse.genres, v); changed(); }}));
-  bar.addEventListener("scroll", () => updateChipFade(bar), {passive:true});
   gridBox = el("div", "grid");
   pagerBox = el("div", "pager");
   pagerBox.setAttribute("role", "navigation"); pagerBox.setAttribute("aria-label", "Pages");
   const fstick = el("div", "stickybar fstick"), sentinel = el("div", "stick-sentinel");
-  fstick.append(bar);
+  fstick.append(fbtn, el("div", "fsep"), bar);
+  // The Filters button: scrolling the chips sideways takes the word away, scrolling back brings it back.
+  let labW = 58, touching = false, settleTimer = 0;
+  const syncFilterBtn = () => {
+    const room = bar.scrollWidth - bar.clientWidth >= labW; // hardly anything to scroll: the word stays
+    const s = room ? Math.max(0, Math.min(labW, bar.scrollLeft)) : 0;
+    fstick.style.setProperty("--s", s + "px");
+    fstick.style.setProperty("--o", String(Math.max(0, 1 - s / labW * 1.4)));
+    updateChipFade(bar);
+  };
+  // Never rest with half a word: go on to the nearest end once the finger is off and the scrolling has stopped.
+  const settle = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      const x = bar.scrollLeft;
+      if(touching || bar.querySelector("[aria-expanded=true]") || x <= 0 || x >= labW || bar.scrollWidth - bar.clientWidth < labW) return;
+      bar.scrollTo({left:x < labW / 2 ? 0 : Math.ceil(labW), behavior:prefersReducedMotion() ? "auto" : "smooth"});
+    }, 120);
+  };
+  bar.addEventListener("scroll", () => { syncFilterBtn(); settle(); }, {passive:true});
+  bar.addEventListener("touchstart", () => { touching = true; }, {passive:true});
+  for(const t of ["touchend", "touchcancel"]) bar.addEventListener(t, () => { touching = false; settle(); }, {passive:true});
+  // Measured when Browse is shown, when the font is in, and when the word turns bold (filters active).
+  const ro = new ResizeObserver(() => {
+    if(word.offsetWidth){ labW = Math.ceil(word.getBoundingClientRect().width); fstick.style.setProperty("--lab", labW + "px"); }
+    syncFilterBtn();
+  });
+  [word, bar, ...bar.children].forEach(n => ro.observe(n));
   browseHead = sentinel; // page changes scroll back to here: the filter bar at the top, the grid right under it
   wrap.append(sentinel, fstick, gridBox, pagerBox);
   watchSticky(sentinel, fstick, () => statusBar());
   renderBar();
-  requestAnimationFrame(() => updateChipFade(bar));
   showSkeleton(24);
   return wrap; // the grid loads when the Browse page is first opened (showPage)
 }
