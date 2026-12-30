@@ -1043,16 +1043,24 @@ function renderMatches(q, {movies, people, first, pages}, lines, check){
 
 /* ================= Drawer ================= */
 const sheet = $("sheet");
-// The movie and person drawers each add a history entry when they open. Whichever closes steps back one entry
-// (closing both with ✕ steps back two), so the phone's Back button never meets an entry with no drawer.
-const onDrawerEntry = () => !!(history.state && (history.state.sheet || history.state.person));
+// Every movie or person drawer on the pile (see pileSync) has one history entry, and the entry says how many drawers belong open (`drawers`).
+// So Back closes only the top one, and closing a drawer in the app steps back over its entry.
+if(history.state) history.replaceState(null, ""); // left over from before a reload; no drawer is open now
+const wantDrawers = () => (history.state && history.state.drawers) || 0;
+const pushDrawer = () => history.pushState({...history.state, drawers:wantDrawers() + 1}, ""); // keeps the flag of an overlay underneath
+let stepping = false; // a history.go() of our own is on its way
+function dropEntries(){ // after a drawer closed: leave the entries that no longer have one
+  const extra = wantDrawers() - pile.length;
+  if(extra > 0 && !stepping){ stepping = true; history.go(-extra); }
+}
 function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
+  const again = sheet.open; // already on the pile, so it has its entry
   if(sheet.open && $("person").open) sheet.close(); // opened from the person drawer on top: reopen so it sits above
   if(!sheet.open){
     sheet.showModal();
     sheet.focus(); // keeps the ✕ from showing a focus ring on open
-    history.pushState({sheet:1}, ""); // so the phone's Back gesture closes the drawer
+    if(!again) pushDrawer(); // so the phone's Back gesture closes the drawer
   }
   pileSync(sheet, true);
   $("detail").scrollTop = 0;
@@ -1064,13 +1072,14 @@ sheet.addEventListener("close", () => {
   currentMovie++; // ignore answers that arrive after closing
   clearBackdrop();
   $("detail").replaceChildren();
-  if(onDrawerEntry()) history.back();
 });
-// Back (or the edge swipe) closes whichever drawer is open.
-// A drawer stays open only while the history entry it pushed is the current one (so the movie drawer can sit on top of the bookmarks).
+// Back (or the edge swipe) closes the drawers that do not belong to the entry we arrive at: the top one of the pile, or an overlay.
 window.addEventListener("popstate", () => {
+  stepping = false;
   const want = history.state || {};
-  for(const [d, flag] of [[sheet, "sheet"], [$("filters"), "filters"], [$("person"), "person"], [$("inspire"), "insp"]]) if(d.open && !want[flag]) slideClose(d);
+  pile.slice(wantDrawers()).forEach(slideClose);
+  for(const [d, flag] of [[$("filters"), "filters"], [$("inspire"), "insp"]]) if(d.open && !want[flag]) slideClose(d);
+  dropEntries(); // a drawer that closed while we were stepping back
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
@@ -1140,11 +1149,12 @@ enableDragClose(sheet, $("detail"));
 const personDlg = $("person");
 let currentPerson = 0;
 function openPerson(p){
+  const again = personDlg.open;
   if(personDlg.open && sheet.open) personDlg.close(); // opened from the movie drawer on top: reopen so it sits above
   if(!personDlg.open){
     personDlg.showModal();
     personDlg.focus();
-    history.pushState({person:1}, "");
+    if(!again) pushDrawer();
   }
   pileSync(personDlg, true);
   $("pbody").scrollTop = 0;
@@ -1275,7 +1285,6 @@ personDlg.addEventListener("close", () => {
   if(personDlg.open) return; // it was reopened on top
   currentPerson++;
   $("pbody").replaceChildren();
-  if(onDrawerEntry()) history.back();
 });
 wireDrawer(personDlg, $("closePerson"));
 
@@ -1293,8 +1302,8 @@ $("backSheet").onclick = () => slideClose(sheet);
 $("backPerson").onclick = () => slideClose(personDlg);
 for(const x of [$("closeSheet"), $("closePerson")])
   x.onclick = () => { slideClose(sheet); slideClose(personDlg); };
-sheet.addEventListener("close", () => { if(!sheet.open) pileSync(sheet, false); });
-personDlg.addEventListener("close", () => { if(!personDlg.open) pileSync(personDlg, false); });
+sheet.addEventListener("close", () => { if(!sheet.open){ pileSync(sheet, false); dropEntries(); } });
+personDlg.addEventListener("close", () => { if(!personDlg.open){ pileSync(personDlg, false); dropEntries(); } });
 enableDragClose(personDlg, $("pbody"));
 
 /* ================= Movie details ================= */
