@@ -341,9 +341,17 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:400;text-align:left}
 .menu button:hover{background:rgba(255,255,255,.07)}
 .menu button[aria-checked="true"]{color:#fff3d6;font-weight:600}
-.menu i{font-style:normal;color:var(--acc);opacity:0}
+.menu i{display:flex;font-style:normal;color:var(--acc);opacity:0}
 .menu [aria-checked="true"] i{opacity:1}
-.menu .go i{opacity:1;color:var(--mut)}
+/* The menu of an interest pill: a Normal / More switch, then a page to open, then Remove, with a line between them. */
+.menu.lvl{width:216px}
+.menu.lvl .ytabs{background:rgba(255,255,255,.05);-webkit-backdrop-filter:none;backdrop-filter:none}
+.menu.lvl .seg{min-height:38px;padding:0 8px;color:var(--mut);font-weight:600;text-align:center}
+.menu.lvl .seg:hover{background:none}
+.menu.lvl .seg.on{color:#fff3d6}
+.menu.lvl hr{height:1px;margin:6px 12px;border:0;background:var(--line)}
+.menu.lvl .go i{opacity:1;color:var(--mut)}
+.menu.lvl .del{color:var(--err)}
 /* Filter drawer */
 .ftitle{margin:0}
 .dbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
@@ -621,9 +629,9 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
 /* For you page */
-.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-/* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS). */
-.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.ytabs{position:relative;display:grid;grid-template-columns:repeat(var(--n,3),1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS; --n: how many segments, 3 by default). */
+.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
 .ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:calc(var(--lead) - 8px);padding:0 8px;border-radius:99px;background:none;color:var(--mut);font-size:.92rem;font-weight:600;transition:color .2s}
 .ytabs .seg.on{color:#fff3d6}
 .ytabs .seg .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--fg);font-size:.72rem;font-weight:600}
@@ -3058,21 +3066,37 @@ async function drawPills(box){
   const resetBtn = el("button", "ireset", "Reset my changes");
   resetBtn.type = "button";
   const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length + ["g", "c", "p"].reduce((n, t) => n + interests.more[t].length, 0)); };
-  // One pill. Tapping opens a small menu: More, Normal or Remove, for people also View person (Remove shows an Undo message).
+  // One pill. Tapping opens a small menu: a Normal / More switch, View person (people only) and Remove (with an Undo message).
   const pill = (type, k, label) => {
     const on = isMore(type, k), b = el("button", "chipb ipill" + (on ? " on" : ""), label);
     b.type = "button";
     if(on) b.append(svgIcon(["M12 19V5M6 11l6-6 6 6"]));
     b.setAttribute("aria-label", label + ": " + (on ? "more" : "normal"));
     b.setAttribute("aria-haspopup", "menu");
-    const key = type === "p" ? [k, label] : k, learned = type === "p" ? true : L[type].has(k);
-    b.onclick = () => openMenu(b, {items:[...(type === "p" ? [["view", "View person", true]] : []), ["more", "More"], ["normal", "Normal"], ["remove", "Remove"]], multi:false, isOn:v => v === (isMore(type, k) ? "more" : "normal"), pick:v => {
-      if(v === "view"){ openPerson({id:k, name:label}); return; }
-      if(v !== "remove"){ setMore(type, k, v === "more"); redraw(); return; }
+    const remove = () => {
       const before = JSON.stringify(interests);
-      setMore(type, k, false); setInterest(type, key, false, learned);
+      setMore(type, k, false); setInterest(type, type === "p" ? [k, label] : k, false, type === "p" || L[type].has(k));
       redraw(); // a removed person adds the "Removed" chip, so the section is drawn again
       showToast("Removed " + label.replace(/^\p{Regional_Indicator}{2}\s*/u, ""), () => { interests = JSON.parse(before); saveInterests(); redraw(); });
+    };
+    b.onclick = () => openMenu(b, {fill:m => {
+      m.classList.add("lvl");
+      const item = (cls, text, role, act) => { const x = el("button", cls, text); x.type = "button"; x.setAttribute("role", role); x.onclick = act; return x; };
+      const sw = el("div", "ytabs"), segs = ["Normal", "More"].map((text, i) => item("seg", text, "menuitemradio", () => {
+        if(isMore(type, k) === !!i){ closeMenu(); return; }
+        setMore(type, k, !!i); show();
+        setTimeout(() => { if(m.isConnected) closeMenu(); redraw(); }, prefersReducedMotion() ? 0 : 260); // let the switch slide first
+      }));
+      const show = () => { const v = +isMore(type, k); sw.style.setProperty("--seg", v); segs.forEach((x, i) => { x.classList.toggle("on", i === v); x.setAttribute("aria-checked", String(i === v)); }); };
+      sw.setAttribute("role", "group"); sw.style.setProperty("--n", 2);
+      sw.append(...segs); show();
+      m.append(sw);
+      if(type === "p"){
+        const go = item("go", "View person", "menuitem", () => { closeMenu(); openPerson({id:k, name:label}); }), i = el("i");
+        i.append(lineIcon(["M9 5l7 7-7 7"], 16, 2.4)); go.append(i);
+        m.append(el("hr"), go);
+      }
+      m.append(el("hr"), item("del", "Remove", "menuitem", () => { closeMenu(); remove(); }));
     }});
     return b;
   };
@@ -3299,22 +3323,23 @@ function renderPager(page, pages, into = pagerBox, go = p => { browse.page = p; 
 
 // A small menu under a chip: one choice (menu closes) or several (stays open).
 let closeMenu = () => {};
-function openMenu(anchor, {items, isOn, multi, pick}){
+// fill: builds its own content instead of a list of choices.
+function openMenu(anchor, {items = [], isOn, multi, pick, fill}){
   const toggleOff = anchor.getAttribute("aria-expanded") === "true";
   closeMenu();
   if(toggleOff) return;
   const m = el("div", "menu");
   m.setAttribute("role", "menu");
   const sync = () => [...m.children].forEach((b, i) => b.setAttribute("aria-checked", String(isOn(items[i][0]))));
-  items.forEach(([v, label, go]) => { // go: opens something instead of being a choice (an arrow, no tick)
-    const b = el("button", go ? "go" : null);
-    b.type = "button"; b.setAttribute("role", go ? "menuitem" : multi ? "menuitemcheckbox" : "menuitemradio");
-    const tick = el("i"); tick.append(lineIcon([go ? "M9 5l7 7-7 7" : "M5 12.5l4.5 4.5L19 7"], 16, 2.4));
+  items.forEach(([v, label]) => {
+    const b = el("button");
+    b.type = "button"; b.setAttribute("role", multi ? "menuitemcheckbox" : "menuitemradio");
+    const tick = el("i"); tick.append(lineIcon(["M5 12.5l4.5 4.5L19 7"], 16, 2.4));
     b.append(el("span", null, label), tick);
     b.onclick = () => { pick(v); sync(); if(!multi) closeMenu(); };
     m.append(b);
   });
-  sync();
+  if(fill) fill(m); else sync();
   // Inside an open drawer the menu has to live in the drawer, or it would be hidden behind it.
   const host = anchor.closest("dialog") || document.body;
   host.append(m);
