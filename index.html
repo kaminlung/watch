@@ -554,7 +554,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .first .start{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:18px;padding:0 22px;border:0;border-radius:99px;background:#1a1203;color:#f8e2a8;font-size:.95rem;font-weight:800;box-shadow:0 6px 16px rgba(70,40,5,.35)}
 .first .start svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .bk{margin:32px 0 0;text-align:center}
-.bkrow{display:flex;justify-content:center;gap:8px}
+.bk .note{margin:0 auto;max-width:34ch;font-size:.85rem}
+.bkrow{display:flex;justify-content:center;gap:8px;margin-top:12px}
 /* Recent searches: a panel that floats under the search bar (no layout shift) while the empty bar has focus. */
 .sbox{position:relative}
 .recent{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 8px);padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -687,6 +688,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     </div>
     <div id="ybody"></div>
     <div class="bk" id="ybk">
+      <p class="note">Your lists are saved on this device only. Copy a backup to keep them safe, or to move them to another device or app.</p>
       <div class="bkrow"><button type="button" class="chipb" id="bkCopy">Copy backup</button><button type="button" class="chipb" id="bkRestore">Restore backup</button></div>
     </div>
   </section>
@@ -2980,7 +2982,7 @@ inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e
 
 /* ================= For you: the Interests tab ================= */
 // Your streaming services, then what the app has learned, as pills. Tap a pill for More, Normal or Remove; "Add" adds genres or
-// countries yourself. No explanation text here (Ka-Min's wish).
+// countries yourself. No explanation text here (Ka-Min's wish), except at the backup buttons.
 // The pattern follows Spotify ("exclude from your taste profile"), YouTube ("Don't recommend") and Netflix ("Because you watched"):
 // say why something is shown, and make every correction one tap and easy to undo.
 let interestsReq = 0;
