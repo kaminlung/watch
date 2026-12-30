@@ -289,9 +289,9 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
 #detail .mtitle .note,#detail .mtitle .rating,#detail .mtitle .rating .dot{color:#d6d1c7} /* lighter than --mut: these lines lie on the movie still */
-#detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
+#detail .svc,#detail .tile,.svcs .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
 #detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
-#detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
+#detail .tile[aria-pressed="true"],.svcs .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid rgba(255,255,255,.18)}} /* the same soft line on all four sides */
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
@@ -304,11 +304,6 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .chips.fbar{margin-top:2px}
 /* The first control on every page sits in a 48px zone (--lead): search bar and For you tabs fill it, the Browse chips (40px, like on Home) are centred in it. */
 .chipb.dd::after{margin-left:6px;opacity:.7}
-/* My streaming services: one row of five logos. On = gold with the logo in full colour, off = the logo faded. */
-.svcrow{display:grid;grid-template-columns:repeat(5,minmax(0,72px));gap:8px}
-.svcchip{display:grid;place-items:center;min-height:44px;padding:0;overflow:hidden;font-size:.72rem}
-.svcchip .slogo{display:block;width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.08);transition:opacity .18s,filter .18s}
-.svcchip:not(.on) .slogo{opacity:.4;filter:grayscale(1)}
 .chipb svg{vertical-align:-3px;margin-right:6px}
 /* The count sits on the corner of the Filters button, so nothing next to it moves when the count appears. */
 /* Browse: "Filters" stays on the left with a separator, the chips scroll behind it. --s (set by syncFilterBtn) is how far the word has shrunk away:
@@ -380,6 +375,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .tile b{margin-top:auto;font-size:.95rem}
 .tile.none{opacity:.5;cursor:default}
 .tile.none .ico{filter:grayscale(1)}
+/* My streaming services (Interests): the same tiles as in the movie drawer. On = the drawer's chosen tile, off = its "not available" tile. */
+.svcs{max-width:420px;margin:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+.svcs .tile{padding:10px 4px;cursor:pointer}
+.svcs .ico{width:min(44px,100%);height:auto;aspect-ratio:1}
 .tile[aria-pressed="true"]{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(224,180,90,.25)}
 .panel .svch{margin-bottom:6px}
 
@@ -2987,14 +2986,14 @@ inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e
 let interestsReq = 0;
 
 function servicesSection(){
-  const s = el("section", "isec"), row = el("div", "svcrow");
+  const s = el("section", "isec"), row = el("div", "tiles svcs");
   HOME_SERVICES.forEach(([n, ids]) => {
-    const b = el("button", "chipb svcchip"), logo = el("img", "slogo"); b.type = "button";
-    logo.alt = ""; logo.width = logo.height = 28;
+    const b = el("button", "tile"), logo = el("img", "ico"); b.type = "button";
+    logo.alt = ""; logo.width = logo.height = 44;
     b.setAttribute("aria-label", n); b.title = n;
     providerLogos().then(l => { const lg = logoOf(l, ids); if(lg) logo.src = "https://image.tmdb.org/t/p/w92" + lg; else logo.replaceWith(n); });
     b.append(logo);
-    const paint = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
+    const paint = on => { b.classList.toggle("none", !on); b.setAttribute("aria-pressed", String(on)); };
     paint(myServices.includes(n));
     b.onclick = () => {
       const on = myServices.includes(n);
