@@ -6,6 +6,12 @@ const IMG = "https://image.tmdb.org/t/p/";
 const JOBS = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer"};
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 
+// One line of at most 200 characters, cut after a whole word (chat apps show about two lines).
+function shorten(s, max = 200){
+  s = (s || "").replace(/\s+/g, " ").trim();
+  return s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "") + "…";
+}
+
 export function sharedItem(url){
   const q = new URL(url).searchParams, kind = ["tv", "movie", "person"].find(k => q.has(k)); // same order as openFromLink
   return kind && /^\d{1,9}$/.test(q.get(kind)) ? {kind, id:q.get(kind)} : null;
@@ -15,14 +21,15 @@ export function previewTags({kind, id}, d, origin){
   const name = d.title || d.name;
   if(!name) return "";
   const year = (d.release_date || d.first_air_date || "").slice(0, 4);
-  // The wide picture gives a big preview in WhatsApp; a poster or a portrait photo gives a small one next to the text.
-  const wide = kind !== "person" && d.backdrop_path;
-  const image = wide ? IMG + "w1280" + d.backdrop_path
-    : d.poster_path ? IMG + "w500" + d.poster_path
-    : d.profile_path ? IMG + "h632" + d.profile_path : "";
-  const text = kind === "person"
+  // WhatsApp shows a big picture at its full height, so an upright or square one fills the screen. Movies and shows
+  // get a wide picture. People get a small square around the face, which should show next to the text.
+  const [image, width, height] = d.backdrop_path ? [IMG + "w1280" + d.backdrop_path, 1280, 720]
+    : d.poster_path ? [IMG + "w1000_and_h563_bestv2" + d.poster_path, 1000, 563]
+    : d.profile_path ? [IMG + "w180_and_h180_face" + d.profile_path, 180, 180] : [];
+  // The film's own description, or how a person's biography starts. Without one, a general line.
+  const text = shorten(d.overview || d.biography) || (kind === "person"
     ? [JOBS[d.known_for_department], "See where to watch their movies and shows"].filter(Boolean).join(" · ")
-    : "See where to watch this " + (kind === "tv" ? "show" : "movie");
+    : "See where to watch this " + (kind === "tv" ? "show" : "movie"));
   const tags = {
     "og:type": kind === "person" ? "profile" : kind === "tv" ? "video.tv_show" : "video.movie",
     "og:site_name": "Where to watch",
@@ -30,10 +37,9 @@ export function previewTags({kind, id}, d, origin){
     "og:title": name + (year ? " (" + year + ")" : ""),
     "og:description": text,
   };
-  if(image) tags["og:image"] = image;
-  if(wide){ tags["og:image:width"] = "1280"; tags["og:image:height"] = "720"; }
+  if(image) Object.assign(tags, {"og:image":image, "og:image:width":width, "og:image:height":height});
   return Object.entries(tags).map(([k, v]) => '\n<meta property="' + k + '" content="' + esc(v) + '">').join("")
-    + '\n<meta name="twitter:card" content="' + (wide ? "summary_large_image" : "summary") + '">';
+    + '\n<meta name="twitter:card" content="' + (width > 300 ? "summary_large_image" : "summary") + '">';
 }
 
 export async function onRequestGet({request, env, next}){
