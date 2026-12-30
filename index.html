@@ -150,10 +150,6 @@ a.pill{color:var(--fg)}
 .face span:not(.pic){width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .face small{color:var(--mut);font-size:.72rem}
 @media(hover:hover){.face:hover{color:var(--acc)}}
-/* The description: under where to watch on phones, beside the poster on wider screens */
-#detail>.about{margin:18px 0 0}
-.mhead>.about{display:none}
-@media(min-width:700px){.mhead>.about{display:block}#detail>.about,.skbox>.about{display:none}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- Services ---------- */
@@ -726,7 +722,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.6";
+const APP_VERSION = "2.4.8";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1339,12 +1335,12 @@ function detailSkeleton(m){
   actions.append(sh("pillsk", "width:108px"), sh("pillsk", "width:112px"));
   mtitle.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), skIcons);
   text.append(mtitle, actions);
-  const about = () => { const a = el("div", "about"); a.append(sh("line"), sh("line")); return a; };
-  const head = el("div", "head mhead"); head.append(pwrap, text, about());
+  const about = el("div", "about"); about.append(sh("line"), sh("line"));
+  const head = el("div", "head mhead"); head.append(pwrap, text, about);
   const faces = el("div", "faces");
   for(let i = 0; i < 6; i++){ const f = el("div", "face"); f.append(sh("pic"), sh("line", "width:80%"), sh("line", "width:60%")); faces.append(f); }
   const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
-  box.append(head, faces, sh("tilesk"), sh("svcsk"), about());
+  box.append(head, faces, sh("tilesk"), sh("svcsk"));
   return box;
 }
 async function showMovie(m){
@@ -1633,14 +1629,14 @@ function renderDetails(movie, data, info){
   if(r.firstChild) mtitle.append(r);
   mtitle.append(icons); // Trailer and Share under the rating
   text.append(mtitle, actions);
-  // Short summary. Made twice: beside the poster on wider screens, under where to watch on phones (CSS shows one of them).
-  const about = () => {
-    if(!info || !info.overview) return [];
+  // Short summary: under the poster on phones, beside it on wider screens.
+  const about = [];
+  if(info && info.overview){
     const box = el("div", "about"), d = el("p", "desc", info.overview);
     d.onclick = () => d.classList.toggle("open"); // tap to read the rest
     box.append(d);
-    return [box];
-  };
+    about.push(box);
+  }
   // Director and main cast, each opening the person drawer.
   const faces = (() => {
     const credits = (info && info.credits) || {}, tv = movie.kind === "tv";
@@ -1663,8 +1659,8 @@ function renderDetails(movie, data, info){
     return row.childNodes.length ? [row] : [];
   })();
   const head = el("div", "head mhead");
-  head.append(pwrap, text, ...about());
-  $("detail").replaceChildren(head, ...faces, results, ...about());
+  head.append(pwrap, text, ...about);
+  $("detail").replaceChildren(head, ...faces, results);
   draw();
 }
 
