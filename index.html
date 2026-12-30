@@ -241,7 +241,7 @@ dialog[open]{display:flex;flex-direction:column}
 dialog::before,dialog::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
 dialog::before{background:var(--bd,none) center top/cover no-repeat;opacity:0;transition:opacity .7s;transform-origin:50% 0;will-change:transform}
 dialog.has-bd::before{opacity:1}
-dialog::after{background:radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%)}
+dialog::after{background:linear-gradient(180deg,rgba(9,9,11,var(--dim,0)) 35%,transparent 70%),radial-gradient(130% 80% at 50% 25%,transparent 35%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,rgba(9,9,11,.2) 0,rgba(9,9,11,.6) 30%,rgba(9,9,11,.88) 60%,rgba(9,9,11,.96) 100%)}
 @media(prefers-reduced-motion:no-preference){dialog[open]::before{animation:kenburns 24s ease-in-out infinite alternate}}
 @keyframes kenburns{from{transform:scale(1.03)}to{transform:scale(1.14) translate(-1.5%,-1%)}}
 dialog:focus{outline:none}
@@ -286,6 +286,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 }
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
+#detail .mtitle .note,#detail .mtitle .rating,#detail .mtitle .rating .dot{color:#d6d1c7} /* lighter than --mut: these lines lie on the movie still */
 #detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
 #detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
 #detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
@@ -717,7 +718,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.2";
+const APP_VERSION = "2.4.5";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1064,7 +1065,7 @@ function dropEntries(){ // after a drawer closed: leave the entries that no long
   const extra = wantDrawers() - pile.length;
   if(extra > 0 && !stepping){ stepping = true; history.go(-extra); }
 }
-function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.classList.remove("has-bd"); }
+function clearBackdrop(){ sheet.style.removeProperty("--bd"); sheet.style.removeProperty("--dim"); sheet.classList.remove("has-bd"); }
 function openSheet(m){
   const again = sheet.open; // already on the pile, so it has its entry
   if(sheet.open && $("person").open) sheet.close(); // opened from the person drawer on top: reopen so it sits above
@@ -1366,11 +1367,33 @@ function makeChoice(label, anyText, entries){
   return out;
 }
 
+// How much extra darkness (0 to about .5) a still needs so the title, year and rating stay readable on it: none for dark stills, more for light ones.
+// Measured on a tiny copy, in the part behind the text (the still is cropped to its middle, the text is right of the poster, near the top).
+function stillDim(path){
+  return new Promise(done => {
+    const img = new Image(), c = document.createElement("canvas"), N = 12;
+    setTimeout(() => done(.3), 2500); // no answer: a safe middle
+    img.onerror = () => done(.3);
+    img.onload = () => {
+      try{
+        const w = Math.min(img.width, img.height * (sheet.clientWidth || 390) / (sheet.clientHeight || 780)), x = c.getContext("2d");
+        c.width = c.height = N;
+        x.drawImage(img, img.width / 2, 0, w / 2, img.height * .35, 0, 0, N, N);
+        const d = x.getImageData(0, 0, N, N).data, light = [];
+        for(let i = 0; i < d.length; i += 4) light.push((.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255);
+        const v = light.sort((a, b) => a - b)[Math.floor(light.length * .9)]; // the light parts count, not the average
+        done(Math.max(0, 1 - .33 / (.7 * v || .01)).toFixed(2)); // .7 = what the normal fade leaves there, .33 = light enough to still give 4.5:1 contrast
+      }catch{ done(.3); }
+    };
+    img.crossOrigin = "anonymous"; // needed to read its pixels
+    img.src = "https://image.tmdb.org/t/p/w300" + path;
+  });
+}
 // A still from the movie becomes the drawer's background (TMDB "backdrop"). Shown only once it has loaded.
 function setBackdrop(path, mine){
   if(!/^\/[\w.-]+$/.test(path || "")) return;
-  const url = "https://image.tmdb.org/t/p/w1280" + path, img = new Image();
-  img.onload = () => { if(mine === currentMovie){ sheet.style.setProperty("--bd", 'url("' + url + '")'); sheet.classList.add("has-bd"); } };
+  const url = "https://image.tmdb.org/t/p/w1280" + path, img = new Image(), dim = stillDim(path);
+  img.onload = async () => { const d = await dim; if(mine === currentMovie){ sheet.style.setProperty("--dim", d); sheet.style.setProperty("--bd", 'url("' + url + '")'); sheet.classList.add("has-bd"); } };
   img.src = url;
 }
 
