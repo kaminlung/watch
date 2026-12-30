@@ -6,6 +6,12 @@ const IMG = "https://image.tmdb.org/t/p/";
 const JOBS = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer"};
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 
+// One line of at most 200 characters, cut after a whole word (chat apps show about two lines).
+function shorten(s, max = 200){
+  s = (s || "").replace(/\s+/g, " ").trim();
+  return s.length <= max ? s : s.slice(0, max).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "") + "…";
+}
+
 export function sharedItem(url){
   const q = new URL(url).searchParams, kind = ["tv", "movie", "person"].find(k => q.has(k)); // same order as openFromLink
   return kind && /^\d{1,9}$/.test(q.get(kind)) ? {kind, id:q.get(kind)} : null;
@@ -20,9 +26,10 @@ export function previewTags({kind, id}, d, origin){
   const image = wide ? IMG + "w1280" + d.backdrop_path
     : d.poster_path ? IMG + "w500" + d.poster_path
     : d.profile_path ? IMG + "h632" + d.profile_path : "";
-  const text = kind === "person"
+  // The film's own description, or how a person's biography starts. Without one, a general line.
+  const text = shorten(d.overview || d.biography) || (kind === "person"
     ? [JOBS[d.known_for_department], "See where to watch their movies and shows"].filter(Boolean).join(" · ")
-    : "See where to watch this " + (kind === "tv" ? "show" : "movie");
+    : "See where to watch this " + (kind === "tv" ? "show" : "movie"));
   const tags = {
     "og:type": kind === "person" ? "profile" : kind === "tv" ? "video.tv_show" : "video.movie",
     "og:site_name": "Where to watch",
