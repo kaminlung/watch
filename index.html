@@ -289,9 +289,9 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 @keyframes up{from{opacity:0;transform:translateY(12px)}}
 #detail .about,#detail .head h2,#detail .note,#detail .rating{text-shadow:0 1px 14px rgba(0,0,0,.8)}
 #detail .mtitle .note,#detail .mtitle .rating,#detail .mtitle .rating .dot{color:#d6d1c7} /* lighter than --mut: these lines lie on the movie still */
-#detail .svc,#detail .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
+#detail .svc,#detail .tile,.svcs .tile,#detail details.others>summary{background-color:rgba(12,11,10,.5)}
 #detail .chipb:not(.on){background-color:rgba(12,11,10,.5)}
-#detail .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
+#detail .tile[aria-pressed="true"],.svcs .tile[aria-pressed="true"]{background-color:rgba(224,180,90,.2)}
 @media(min-width:700px){dialog{margin:auto;max-height:86dvh;border-radius:22px;border-bottom:1px solid rgba(255,255,255,.18)}} /* the same soft line on all four sides */
 @media(prefers-reduced-motion:no-preference){
   dialog[open]{animation:rise .22s ease-out}
@@ -304,8 +304,6 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .chips.fbar{margin-top:2px}
 /* The first control on every page sits in a 48px zone (--lead): search bar and For you tabs fill it, the Browse chips (40px, like on Home) are centred in it. */
 .chipb.dd::after{margin-left:6px;opacity:.7}
-.svcchip{display:inline-flex;align-items:center;gap:8px;padding-left:10px}
-.svcchip .slogo{flex:none;display:block;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.08)}
 .chipb svg{vertical-align:-3px;margin-right:6px}
 /* The count sits on the corner of the Filters button, so nothing next to it moves when the count appears. */
 /* Browse: "Filters" stays on the left with a separator, the chips scroll behind it. --s (set by syncFilterBtn) is how far the word has shrunk away:
@@ -343,8 +341,17 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;background:none;color:var(--fg);font-weight:400;text-align:left}
 .menu button:hover{background:rgba(255,255,255,.07)}
 .menu button[aria-checked="true"]{color:#fff3d6;font-weight:600}
-.menu i{font-style:normal;color:var(--acc);opacity:0}
+.menu i{display:flex;font-style:normal;color:var(--acc);opacity:0}
 .menu [aria-checked="true"] i{opacity:1}
+/* The menu of an interest pill: a Normal / More switch, then a page to open, then Remove, with a line between them. */
+.menu.lvl{width:216px}
+.menu.lvl .ytabs{background:rgba(255,255,255,.05);-webkit-backdrop-filter:none;backdrop-filter:none}
+.menu.lvl .seg{min-height:38px;padding:0 8px;color:var(--mut);font-weight:600;text-align:center}
+.menu.lvl .seg:hover{background:none}
+.menu.lvl .seg.on{color:#fff3d6}
+.menu.lvl hr{height:1px;margin:6px 12px;border:0;background:var(--line)}
+.menu.lvl .go i{opacity:1;color:var(--mut)}
+.menu.lvl .del{color:var(--err)}
 /* Filter drawer */
 .ftitle{margin:0}
 .dbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
@@ -377,6 +384,10 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .tile b{margin-top:auto;font-size:.95rem}
 .tile.none{opacity:.5;cursor:default}
 .tile.none .ico{filter:grayscale(1)}
+/* My streaming services (Interests): the same tiles as in the movie drawer. On = the drawer's chosen tile, off = its "not available" tile. */
+.svcs{max-width:420px;margin:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+.svcs .tile{padding:10px 4px;cursor:pointer}
+.svcs .ico{width:min(44px,100%);height:auto;aspect-ratio:1}
 .tile[aria-pressed="true"]{border-color:var(--acc);background:var(--chip);box-shadow:0 0 0 1px var(--acc),0 0 24px rgba(224,180,90,.25)}
 .panel .svch{margin-bottom:6px}
 
@@ -618,9 +629,9 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
 /* For you page */
-.ytabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-/* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS). */
-.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
+.ytabs{position:relative;display:grid;grid-template-columns:repeat(var(--n,3),1fr);margin:0;padding:3px;border:1px solid var(--line);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+/* The gold thumb slides under the chosen segment (--seg: 0, 1 or 2, set from JS; --n: how many segments, 3 by default). */
+.ytabs::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n,3));border-radius:99px;border:1px solid rgba(246,220,155,.55);background:linear-gradient(180deg,rgba(246,220,155,.34),rgba(224,180,90,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 18px rgba(224,180,90,.25);transform:translateX(calc(var(--seg,0) * 100%));transition:transform .3s cubic-bezier(.3,.7,.2,1)}
 .ytabs .seg{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:calc(var(--lead) - 8px);padding:0 8px;border-radius:99px;background:none;color:var(--mut);font-size:.92rem;font-weight:600;transition:color .2s}
 .ytabs .seg.on{color:#fff3d6}
 .ytabs .seg .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(255,255,255,.14);color:var(--fg);font-size:.72rem;font-weight:600}
@@ -634,14 +645,11 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .ygrid .card{transition:opacity .2s}
 .ygrid .card.gone{opacity:.35}
 .ygrid .note{grid-column:1/-1}
-.ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
 .isec{margin:0 0 22px}
 .isec h3{margin:0 0 10px}
 .isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
 .ipill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;font-size:.78rem;font-weight:600!important} /* small like the rating badges */ /* same weight on and off, so a pill never changes width */
-.ipill .str{display:inline-flex;gap:2px}
-.ipill .str i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35}
-.ipill .str i.f{opacity:1}
+.ipill:not(.add) svg{margin:0} /* the level arrow, after the name */
 .ipill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ipill.add{border-style:dashed;color:var(--fg)}
 .ireset[hidden]{display:none}
@@ -754,7 +762,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.11";
+const APP_VERSION = "2.4.12";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2076,7 +2084,7 @@ async function updateInterestRow(){
   try{
     const prof = await tasteProfile();
     // Anything that changes the picks changes this text, which makes the row load again (empty = no interests = row hidden).
-    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length, allIds()].join("/");
+    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length, JSON.stringify(interests.more), allIds()].join("/");
   }catch{ interestsDirty = true; return; }
   if(ids === interestGenres) return;
   interestGenres = ids;
@@ -2121,7 +2129,7 @@ async function pickedForYou(){
   const here = "&with_origin_country=" + homeRegion + "&vote_count.gte=20&vote_average.gte=6";
   const pairs = new Set(), qs = [];
   for(const c of [...prof.combos].sort((a, b) => b.w - a.w)){
-    const ids = c.g.filter(n => prof.g.has(n)).slice(0, 2).map(n => genreId(n, "movie")).filter(Boolean).join(",");
+    const ids = c.g.filter(n => prof.g.has(n)).sort((a, b) => isMore("g", b) - isMore("g", a)).slice(0, 2).map(n => genreId(n, "movie")).filter(Boolean).join(",");
     if(!ids || pairs.has(ids)) continue;
     pairs.add(ids); qs.push(base + here + "&with_genres=" + ids + without);
     if(qs.length >= 3) break;
@@ -2349,19 +2357,31 @@ const isKnown = m => seen.includes(knownKey(m)) || likes.some(b => bmKey(b) === 
 
 // ---- What you like, worked out from your likes and bookmarks, adjusted on the Interests tab ----
 // interests.add: genres / countries you added yourself (count like a strong like). interests.mute: genres, countries and people
-// you turned off ("Less of this"): they are never used for picks, and muted genres are left out of every pick.
+// you removed: they are never used for picks, and muted genres are left out of every pick.
+// interests.more: the pills you set to More (people by TMDB id).
 const cleanInterests = o => {
-  const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}};
+  const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}, more:{g:[], c:[], p:[]}};
   try{
     if(!o || typeof o !== "object") return empty;
     const strs = a => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 60) : [];
+    const more = o.more || {};
     return {add:{g:strs(o.add && o.add.g), c:strs(o.add && o.add.c)},
             mute:{g:strs(o.mute && o.mute.g), c:strs(o.mute && o.mute.c),
-                  p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []}};
+                  p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []},
+            more:{g:strs(more.g), c:strs(more.c), p:Array.isArray(more.p) ? more.p.map(Number).filter(x => Number.isInteger(x) && x > 0).slice(0, 60) : []}};
   }catch{ return empty; }
 };
 let interests = (() => { try{ return cleanInterests(JSON.parse(localStorage.getItem("interests"))); }catch{ return cleanInterests(null); } })();
-const saveInterests = () => { interestsDirty = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+const saveInterests = () => { interestsDirty = inspireStale = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+const isMore = (type, key) => interests.more[type].includes(key);
+function setMore(type, key, on){
+  const {more} = interests;
+  more[type] = more[type].filter(x => x !== key);
+  if(on) more[type].push(key);
+  saveInterests();
+}
+// More puts an item near the top, also when it was a small one. It only sets priority, nothing is hidden.
+const boosted = (w, on, extra) => on ? w * 1.5 + extra : w;
 function applyInterests(prof){
   const {add, mute} = interests;
   add.g.forEach(n => prof.g.set(n, Math.max(0, prof.g.get(n) || 0) + 1));
@@ -2369,6 +2389,15 @@ function applyInterests(prof){
   mute.g.forEach(n => prof.g.delete(n));
   mute.c.forEach(c => prof.c.delete(c));
   mute.p.forEach(([id]) => prof.p.delete(id));
+  const top = a => Math.max(0, ...a), sum = m => [...m.values()].reduce((t, o) => t + o.w, 0);
+  for(const type of ["g", "c"]){
+    const max = top(prof[type].values());
+    for(const [k, w] of prof[type]) prof[type].set(k, boosted(w, isMore(type, k), max * .75));
+  }
+  const was = sum(prof.p); // there are many people, so More has to weigh against all of them together, not against the top one
+  for(const [id, o] of prof.p) prof.p.set(id, {...o, w:boosted(o.w, isMore("p", id), was * .8)});
+  prof.pShare = was ? Math.min(2.25, sum(prof.p) / was) : 1; // how much bigger the part with your people gets
+  prof.combos = prof.combos.map(c => ({...c, w:c.g.reduce((w, n) => w * (isMore("g", n) ? 1.8 : 1), c.w)}));
   prof.n += add.g.length + add.c.length; // added interests are enough to start the taste picks
 }
 
@@ -2393,6 +2422,7 @@ function backupText(){
   add("b", ids(bookmarks)); add("l", ids(likes));
   add("ag", enc(interests.add.g)); add("ac", enc(interests.add.c)); add("mg", enc(interests.mute.g)); add("mc", enc(interests.mute.c));
   add("mp", interests.mute.p.map(([id, n]) => id + ":" + encodeURIComponent(n)).join(","));
+  add("ug", enc(interests.more.g)); add("uc", enc(interests.more.c)); add("up", interests.more.p.join(","));
   add("sk", skips.map(x => { const k = short(x.k); return k && [k, ...x.g.map(encodeURIComponent)].join(":"); }).filter(Boolean).join(","));
   return parts.join(";");
 }
@@ -2407,7 +2437,8 @@ function parseCode(text){
   const mp = (f.mp || "").split(",").map(x => { const i = x.indexOf(":"); return i > 0 ? [x.slice(0, i), dec(x.slice(i + 1))] : null; }).filter(Boolean);
   const sk = (f.sk || "").split(",").map(x => { const [k, ...g] = x.split(":"); return /^[mt]\d{1,9}$/.test(k) ? {k:kindOf(k[0]) + ":" + k.slice(1), g:g.map(dec).filter(Boolean)} : null; }).filter(Boolean);
   return {b:ids("b"), l:ids("l"), sk,
-          interests:cleanInterests({add:{g:list("ag"), c:list("ac")}, mute:{g:list("mg"), c:list("mc"), p:mp}})};
+          interests:cleanInterests({add:{g:list("ag"), c:list("ac")}, mute:{g:list("mg"), c:list("mc"), p:mp},
+            more:{g:list("ug"), c:list("uc"), p:list("up")}})};
 }
 // Merges what a backup holds (the long format: full items) into what is on the device. Never deletes. Returns the new state, the old one (for Undo) and what changed.
 function mergeData(o){
@@ -2420,7 +2451,7 @@ function mergeData(o){
   const skipIn = Array.isArray(o.skips) ? o.skips.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : [];
   const after = {
     bookmarks:items(bookmarks, o.bookmarks), likes:items(likes, o.likes),
-    interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}},
+    interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}, more:{g:strs(cur.more.g, inc.more.g), c:strs(cur.more.c, inc.more.c), p:strs(cur.more.p, inc.more.p)}},
     seen:[...new Set([...seen, ...seenIn])], skips:[...skips, ...skipIn.filter(x => !skips.some(y => y.k === x.k))]};
   const titles = after.bookmarks.length - before.bookmarks.length + after.likes.length - before.likes.length;
   return {before, after, titles, changed:JSON.stringify(after) !== JSON.stringify(before)};
@@ -2558,6 +2589,7 @@ const pickWeighted = entries => { // [[value, weight], ...]
 function activeMix(prof){
   if(!prof.n) return {local:.65, random:.35};
   const m = {taste:.5, local:.2, related:.2, random:.1};
+  m.related *= prof.pShare; // More on people means more cards with them
   if(!prof.p.size){ m.taste += m.related; delete m.related; }
   return m;
 }
@@ -2580,7 +2612,7 @@ function sourceQuery(src, prof){
     const combos = prof.combos.map(c => ({...c, g:c.g.filter(n => prof.g.has(n))})).filter(c => c.g.length);
     if(combos.length && Math.random() < .7){
       const c = pickWeighted(combos.map(c => [c, c.w]));
-      names = [...c.g].sort(() => Math.random() - .5).slice(0, 2); liked = c.title;
+      names = [...c.g].sort(() => Math.random() - .5).sort((a, b) => isMore("g", b) - isMore("g", a)).slice(0, 2); liked = c.title;
     }else if(prof.g.size){
       const pool = [...prof.g];
       names.push(pickWeighted(pool));
@@ -2591,7 +2623,7 @@ function sourceQuery(src, prof){
     ids = ids.filter(Boolean);
     if(ids.length) extra += "&with_genres=" + ids.join(",");
     const r = Math.random();
-    const cc = r < .45 ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
+    const cc = r < (interests.more.c.length ? .2 : .45) ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
     if(cc){ extra += "&with_origin_country=" + cc; votes = "&vote_count.gte=40&vote_average.gte=6"; }
     else votes = "&vote_count.gte=100&vote_average.gte=6";
     why = liked ? "Because you liked " + liked : names.length ? "Because you like " + names.join(" & ") : cc ? "Made in " + countryName(cc) : "Matches your taste";
@@ -2608,9 +2640,9 @@ async function fetchRound(prof, mix, only){ // only: fetch just these sources (a
   let failed = 0, lastErr = null, total = 0;
   await Promise.all(srcs.map(async src => {
     // A person (or genre mix) can have nothing on these services in this country, so a source tries a few different queries.
-    for(let attempt = 0, got = 0; attempt < (src === "related" ? 4 : 2) && !got; attempt++){
+    for(let attempt = 0, got = 0; attempt < (src === "related" || src === "taste" ? 4 : 2) && !got; attempt++){
       try{
-        const q = sourceQuery(src, prof), cap = st.total[q.sig] ? Math.min(st.total[q.sig], 20) : 3;
+        const q = sourceQuery(src, prof), cap = st.total[q.sig] ? Math.min(st.total[q.sig], 20) : src === "related" || (src === "taste" && q.sig.includes("origin_country")) ? 1 : 3; // these often have one page only
         const used = st.used[q.sig] ||= new Set(), free = [];
         for(let p = 1; p <= cap; p++) if(!used.has(p)) free.push(p);
         if(!free.length) continue;
@@ -2958,20 +2990,21 @@ enableDragClose(inspireDlg, deckEl, () => grab); // swiping down anywhere closes
 inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
 
 /* ================= For you: the Interests tab ================= */
-// On top a pick for you, with the reason it was picked; below, what the app has learned, as pills.
-// Tap a pill to see less of it (it moves to "Less of this", tap there to bring it back); "Add" adds genres or countries yourself.
+// Your streaming services, then what the app has learned, as pills. Tap a pill for More, Normal or Remove; "Add" adds genres or
+// countries yourself. No explanation text here (Ka-Min's wish), except at the backup buttons.
 // The pattern follows Spotify ("exclude from your taste profile"), YouTube ("Don't recommend") and Netflix ("Because you watched"):
 // say why something is shown, and make every correction one tap and easy to undo.
 let interestsReq = 0;
 
 function servicesSection(){
-  const s = el("section", "isec"), row = el("div", "fwrap");
+  const s = el("section", "isec"), row = el("div", "tiles svcs");
   HOME_SERVICES.forEach(([n, ids]) => {
-    const b = el("button", "chipb svcchip"), logo = el("img", "slogo"); b.type = "button";
-    logo.alt = ""; logo.width = logo.height = 22; // the slot is reserved, so the chip does not grow when the logo arrives
-    providerLogos().then(l => { const lg = logoOf(l, ids); if(lg) logo.src = "https://image.tmdb.org/t/p/w92" + lg; else logo.remove(); });
-    b.append(logo, n);
-    const paint = on => { b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); };
+    const b = el("button", "tile"), logo = el("img", "ico"); b.type = "button";
+    logo.alt = ""; logo.width = logo.height = 44;
+    b.setAttribute("aria-label", n); b.title = n;
+    providerLogos().then(l => { const lg = logoOf(l, ids); if(lg) logo.src = "https://image.tmdb.org/t/p/w92" + lg; else logo.replaceWith(n); });
+    b.append(logo);
+    const paint = on => { b.classList.toggle("none", !on); b.setAttribute("aria-pressed", String(on)); };
     paint(myServices.includes(n));
     b.onclick = () => {
       const on = myServices.includes(n);
@@ -2981,7 +3014,7 @@ function servicesSection(){
     };
     row.append(b);
   });
-  s.append(el("h3", "fh", "My streaming services"), row, el("p", "note", "Home, Browse and Get inspired only show titles on these."));
+  s.append(el("h3", "fh", "My streaming services"), row);
   return s;
 }
 function renderInterests(){
@@ -3008,7 +3041,6 @@ async function drawPills(box){
   const mine = ++interestsReq;
   if(!box.firstChild){ // placeholder pills in the three sections
     const sk = el("div", "skbox"); sk.setAttribute("aria-busy", "true"); sk.setAttribute("aria-label", "Working out your interests");
-    sk.append(sh("line", "width:80%;margin:2px 0 18px"));
     for(const [n, w] of [[6, 64], [4, 80], [8, 72]]){
       const row = el("div", "fwrap"); row.style.marginBottom = "22px";
       for(let i = 0; i < n; i++) row.append(sh("ipsk", "width:" + (w + (i * 29) % 46) + "px"));
@@ -3027,25 +3059,45 @@ async function drawPills(box){
   const listFor = (type, n) => {
     const out = [...L[type]].map(([k, v]) => [k, weightOf(v)]).filter(([k, w]) => w > 0 && !isMuted(type, k)).sort((a, b) => b[1] - a[1]).slice(0, n);
     if(type !== "p") for(const k of add[type]) if(!out.some(([x]) => x === k)) out.push([k, 0]);
+    for(const k of interests.more[type]) // More stays visible, also when newer likes push it down
+      if(!isMuted(type, k) && L[type].has(k) && !out.some(([x]) => x === k)) out.push([k, weightOf(L[type].get(k))]);
     return out;
   };
   const resetBtn = el("button", "ireset", "Reset my changes");
   resetBtn.type = "button";
-  const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length); };
-  // One pill. Tapping removes it and shows an Undo message.
-  const pill = (type, k, label, w, max) => {
-    const b = el("button", "chipb ipill on"), str = el("span", "str"), dots = max && w ? Math.max(1, Math.ceil(3 * w / max)) : 3;
+  const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length + ["g", "c", "p"].reduce((n, t) => n + interests.more[t].length, 0)); };
+  // One pill. Tapping opens a small menu: a Normal / More switch, View person (people only) and Remove (with an Undo message).
+  const pill = (type, k, label) => {
+    const on = isMore(type, k), b = el("button", "chipb ipill" + (on ? " on" : ""), label);
     b.type = "button";
-    for(let i = 0; i < 3; i++) str.append(el("i", i < dots ? "f" : null));
-    b.append(label, str);
-    b.setAttribute("aria-label", label + ": tap to remove");
-    const name = type === "p" ? prof.p.get(k) && prof.p.get(k).name || label : k;
-    const key = type === "p" ? [k, name] : k, learned = type === "p" ? true : L[type].has(k);
-    b.onclick = () => {
-      setInterest(type, key, false, learned);
+    if(on) b.append(svgIcon(["M12 19V5M6 11l6-6 6 6"]));
+    b.setAttribute("aria-label", label + ": " + (on ? "more" : "normal"));
+    b.setAttribute("aria-haspopup", "menu");
+    const remove = () => {
+      const before = JSON.stringify(interests);
+      setMore(type, k, false); setInterest(type, type === "p" ? [k, label] : k, false, type === "p" || L[type].has(k));
       redraw(); // a removed person adds the "Removed" chip, so the section is drawn again
-      showToast("Removed " + (type === "p" ? name : label.replace(/^\p{Regional_Indicator}{2}\s*/u, "")), () => { setInterest(type, key, true, learned); redraw(); });
+      showToast("Removed " + label.replace(/^\p{Regional_Indicator}{2}\s*/u, ""), () => { interests = JSON.parse(before); saveInterests(); redraw(); });
     };
+    b.onclick = () => openMenu(b, {fill:m => {
+      m.classList.add("lvl");
+      const item = (cls, text, role, act) => { const x = el("button", cls, text); x.type = "button"; x.setAttribute("role", role); x.onclick = act; return x; };
+      const sw = el("div", "ytabs"), segs = ["Normal", "More"].map((text, i) => item("seg", text, "menuitemradio", () => {
+        if(isMore(type, k) === !!i){ closeMenu(); return; }
+        setMore(type, k, !!i); show();
+        setTimeout(() => { if(m.isConnected) closeMenu(); redraw(); }, prefersReducedMotion() ? 0 : 260); // let the switch slide first
+      }));
+      const show = () => { const v = +isMore(type, k); sw.style.setProperty("--seg", v); segs.forEach((x, i) => { x.classList.toggle("on", i === v); x.setAttribute("aria-checked", String(i === v)); }); };
+      sw.setAttribute("role", "group"); sw.style.setProperty("--n", 2);
+      sw.append(...segs); show();
+      m.append(sw);
+      if(type === "p"){
+        const go = item("go", "View person", "menuitem", () => { closeMenu(); openPerson({id:k, name:label}); }), i = el("i");
+        i.append(lineIcon(["M9 5l7 7-7 7"], 16, 2.4)); go.append(i);
+        m.append(el("hr"), go);
+      }
+      m.append(el("hr"), item("del", "Remove", "menuitem", () => { closeMenu(); remove(); }));
+    }});
     return b;
   };
   const section = (title, nodes) => { const s = el("section", "isec"), row = el("div", "fwrap"); row.append(...nodes); s.append(el("h3", "fh", title), row); return s; };
@@ -3058,16 +3110,10 @@ async function drawPills(box){
     return b;
   };
   const gl = listFor("g", 12), cl = listFor("c", 8), pl = listFor("p", 10);
-  const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
-  const n = prof.likesN + prof.bmN;
-  const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " watchlist title" : " watchlist titles") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to remove it."
-    : "Like a few titles or add some to your watchlist and what you enjoy shows up here. You can also add genres and countries yourself.");
-  const out = [lead,
-    section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
-    section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
-  const people = pl.map(([id, w]) => [id, L.p.get(id).name, w]);
-  const peopleNodes = people.map(([id, name, w]) => pill("p", id, name, w, pMax));
+  const out = [
+    section("Genres", [...gl.map(([g]) => pill("g", g, g)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
+    section("Countries", [...cl.map(([c]) => pill("c", c, flag(c) + " " + countryName(c))), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
+  const peopleNodes = pl.map(([id]) => pill("p", id, L.p.get(id).name));
   if(mute.p.length){ // removed people come back from here
     const back = el("button", "chipb ipill add dd");
     back.type = "button";
@@ -3078,7 +3124,7 @@ async function drawPills(box){
   if(peopleNodes.length) out.push(section("People", peopleNodes));
   resetBtn.onclick = () => {
     const before = JSON.stringify(interests);
-    interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw();
+    interests = cleanInterests(null); saveInterests(); redraw();
     showToast("Interests reset", () => { interests = JSON.parse(before); saveInterests(); redraw(); });
   };
   syncReset();
@@ -3277,7 +3323,8 @@ function renderPager(page, pages, into = pagerBox, go = p => { browse.page = p; 
 
 // A small menu under a chip: one choice (menu closes) or several (stays open).
 let closeMenu = () => {};
-function openMenu(anchor, {items, isOn, multi, pick}){
+// fill: builds its own content instead of a list of choices.
+function openMenu(anchor, {items = [], isOn, multi, pick, fill}){
   const toggleOff = anchor.getAttribute("aria-expanded") === "true";
   closeMenu();
   if(toggleOff) return;
@@ -3292,7 +3339,7 @@ function openMenu(anchor, {items, isOn, multi, pick}){
     b.onclick = () => { pick(v); sync(); if(!multi) closeMenu(); };
     m.append(b);
   });
-  sync();
+  if(fill) fill(m); else sync();
   // Inside an open drawer the menu has to live in the drawer, or it would be hidden behind it.
   const host = anchor.closest("dialog") || document.body;
   host.append(m);
