@@ -139,8 +139,17 @@ a.pill{color:var(--fg)}
 .about{margin:0 0 16px;font-size:.9rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
-.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}
+.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .about .desc.open{-webkit-line-clamp:unset;display:block}
+/* A description that is cut off gets a chevron at the end of its last line; the whole text is the tap area. The text keeps 1.6em free on the right for it. */
+.about.cut{position:relative;cursor:pointer}
+.about.cut .desc{padding-right:1.6em}
+.about .unfold{display:none}
+.about.cut .unfold{position:absolute;right:0;bottom:8px;display:grid;place-items:center;width:1em;height:1.45em;min-height:0;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;color:var(--fg);font-size:1em}
+.about.cut .unfold::before{content:"";position:absolute;inset:-12px -14px} /* bigger tap area */
+.about .unfold svg{width:1em;height:1em;transition:transform .2s}
+.about .desc.open+.unfold svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.about .unfold svg{transition:none}}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
 /* Director and cast: round photos in one row that swipes sideways, above where to watch */
 .faces{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px 14px;padding:4px 16px 0}
@@ -1633,8 +1642,18 @@ function renderDetails(movie, data, info){
   const about = [];
   if(info && info.overview){
     const box = el("div", "about"), d = el("p", "desc", info.overview);
-    d.onclick = () => d.classList.toggle("open"); // tap to read the rest
-    box.append(d);
+    const more = el("button", "unfold"); more.type = "button";
+    more.append(lineIcon(["M3 8l9 9 9-9"], 24, 2.6));
+    const label = () => { const open = d.classList.contains("open"); more.setAttribute("aria-expanded", open); more.setAttribute("aria-label", open ? "Show less" : "Read the full description"); };
+    label();
+    box.onclick = () => { if(box.classList.contains("cut")){ d.classList.toggle("open"); label(); } }; // tap to read the rest
+    box.append(d, more);
+    // Only a text that does not fit gets the chevron. Checked again when the width changes (turning the phone); an opened text stays as it is.
+    new ResizeObserver(() => {
+      if(d.classList.contains("open") || !d.clientWidth) return;
+      box.classList.remove("cut");
+      box.classList.toggle("cut", d.scrollHeight > d.clientHeight + 1);
+    }).observe(box);
     about.push(box);
   }
   // Director and main cast, each opening the person drawer.
