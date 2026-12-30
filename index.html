@@ -590,7 +590,19 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #tabbar{transition:width .42s var(--ease),opacity .2s .25s,visibility 0s .25s}
 html:has(input:not([type=range]):focus) #tabbar{opacity:0;visibility:hidden;transition:none}
 }
-@media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg{transition:none!important}}
+/* ---------- Search button: gold, next to the bottom bar, whenever the search field itself is not in view ---------- */
+/* Bar and button are centred together, so the bar moves aside by half of (8px space + 56px button) when the button comes out of it. */
+#searchBtn{position:fixed;left:calc(50% + var(--barw,214px) / 2 - 24px);bottom:max(12px,env(safe-area-inset-bottom));z-index:29;display:grid;place-items:center;width:56px;height:56px;padding:0;border-radius:50%;background:linear-gradient(135deg,#f0cd83,#d4a14a);color:#1a1203;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 36px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateX(-40px) scale(.5);--ease:cubic-bezier(.3,.85,.25,1);transition:transform .42s var(--ease),opacity .2s,visibility 0s .2s}
+#searchBtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sbtn-on #searchBtn{opacity:1;visibility:visible;transform:none;transition:transform .42s var(--ease),opacity .2s,visibility 0s}
+.sbtn-on #searchBtn:active{transform:scale(.94);transition:transform .1s}
+.sbtn-on #tabbar{translate:calc(-50% - 32px) 0}
+#tabbar{transition:width .42s var(--ease),translate .42s var(--ease)}
+@media(hover:none) and (pointer:coarse){
+#tabbar{transition:width .42s var(--ease),translate .42s var(--ease),opacity .2s .25s,visibility 0s .25s}
+html:has(input:not([type=range]):focus) #searchBtn{opacity:0;visibility:hidden;transition:none}
+}
+@media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg,#searchBtn{transition:none!important}}
 body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
@@ -675,6 +687,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <button type="button" class="tab" data-p="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM15 4h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5a1 1 0 011-1zM5 14h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4a1 1 0 011-1zM15 14h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4a1 1 0 011-1z"/></svg><span>Browse</span></button>
   <button type="button" class="tab" data-p="you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 21a7.5 7.5 0 0115 0"/></svg><span>For you</span></button>
 </nav>
+<button type="button" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
 
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
   <div class="top" id="grab">
@@ -726,7 +739,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.6";
+const APP_VERSION = "2.4.7";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -3451,10 +3464,11 @@ function showPage(p){
   if(p === "browse" && !gridStarted) loadGrid(); // the grid waits until Browse is first opened
   history.replaceState(history.state, "", p === "home" ? location.pathname + location.search : "#" + p);
   scrollTo({top:pageScroll[p] || 0, behavior:"instant"});
+  syncSearchBtn();
   updateSticky();
   requestAnimationFrame(updateSticky);
 }
-document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => showPage(t.dataset.p); });
+document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => { cameFrom = null; showPage(t.dataset.p); }; });
 const startPage = location.hash.slice(1);
 $("ver").textContent = "v" + APP_VERSION;
 watchSticky($("ysent"), $("ybar"), () => statusBar());
@@ -3493,11 +3507,11 @@ function syncBar(wait = 0){
   if(!on){ root.classList.remove("closing-on"); return; }
   barTimer = setTimeout(() => { if(searching() && !(touch.matches && typing())) root.classList.add("closing-on"); }, wait);
 }
-new MutationObserver(() => syncBar(touch.matches ? 320 : 0)).observe($("home"), {attributes:true, attributeFilter:["hidden"]});
+new MutationObserver(() => { syncBar(touch.matches ? 320 : 0); syncSearchBtn(); }).observe($("home"), {attributes:true, attributeFilter:["hidden"]});
 $("q").addEventListener("focus", () => syncBar());
 $("q").addEventListener("blur", () => {
   syncBar(320); // the keyboard slides away first, then the bar shows and shrinks
-  setTimeout(() => { if(searching() && !typing() && !$("q").value.trim()) closeSearch(); }, 250); // keyboard put away with nothing typed: back to Home
+  setTimeout(() => { if(searching() && !typing() && !$("q").value.trim()) closeSearch(); }, 250); // keyboard put away with nothing typed: back to where you were
 });
 // Scrolling the results puts the keyboard away, so the ✕ can show.
 $("results").addEventListener("touchmove", () => { if(typing()) $("q").blur(); }, {passive:true});
@@ -3517,12 +3531,35 @@ function closeSearch(){
   root.classList.remove("closing-on");
   const calm = prefersReducedMotion(), done = () => {
     leaving = false; goHome(); scrollTo({top:0, behavior:"instant"});
-    if(!calm) $("home").animate([{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"none"}], {duration:280, easing:"cubic-bezier(.3,.7,.2,1)"});
+    const back = cameFrom; cameFrom = null;
+    if(back){ // opened with the gold button: the same page, at the same spot
+      if(back.page !== "home") showPage(back.page);
+      pageScroll.home = back.home;
+      scrollTo({top:back.y, behavior:"instant"});
+    }
+    if(!calm) $(back && back.page !== "home" ? PAGES[back.page] : "home").animate([{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"none"}], {duration:280, easing:"cubic-bezier(.3,.7,.2,1)"});
   };
   if(calm || !$("results").firstChild){ done(); return; }
   $("results").animate([{opacity:1}, {opacity:0}], {duration:140, fill:"none", easing:"ease-in"}).onfinish = done;
 }
 shut.onclick = closeSearch;
+
+/* ================= Search button ================= */
+// The gold button next to the bottom bar opens the one search there is (the field on Home), with the keyboard up.
+// It shows on Browse and For you, and on Home once the field has scrolled out of view. The ✕ goes back to where you were.
+let cameFrom = null, fieldInView = true; // cameFrom: page and scroll position to return to, plus the spot Home itself was at
+const syncSearchBtn = () => root.classList.toggle("sbtn-on", !searching() && (page !== "home" || !fieldInView));
+new IntersectionObserver(es => { fieldInView = es[es.length - 1].isIntersecting; syncSearchBtn(); }).observe($("f"));
+$("searchBtn").onclick = () => {
+  if(Date.now() < lockUntil || searching()) return;
+  const y = scrollY, from = page;
+  if(from !== "home") showPage("home");
+  cameFrom = {page:from, y, home:from === "home" ? y : pageScroll.home || 0};
+  clearResults();
+  $("home").hidden = true;
+  scrollTo({top:0, behavior:"instant"});
+  $("q").focus({preventScroll:true}); // in the tap itself, otherwise an iPhone does not open the keyboard
+};
 
 buildHome();
 updateInterestRow();
