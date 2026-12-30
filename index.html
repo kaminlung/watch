@@ -762,7 +762,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.12";
+const APP_VERSION = "2.4.13";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1139,11 +1139,13 @@ window.addEventListener("popstate", () => {
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
 document.addEventListener("wheel", e => {
-  if(document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody, .menu"))) e.preventDefault();
+  const menu = document.querySelector(".menu"); // an open dropdown: only its own list scrolls
+  if(menu ? !(menu.contains(e.target) && menu.scrollHeight > menu.clientHeight) : document.querySelector("dialog[open]") && !(e.target.closest && e.target.closest("#detail, .dbody, .menu"))) e.preventDefault();
 }, {passive:false, capture:true});
 // Every way of closing a drawer (✕, tap outside, Back, Esc, drag) slides it down first.
 function slideClose(dlg){
   if(!dlg.open || dlg._closing) return;
+  closeMenu(); // a dropdown inside it goes too
   if(matchMedia("(prefers-reduced-motion:reduce)").matches){ dlg.close(); return; }
   dlg._closing = true;
   dlg.style.transition = "transform .25s cubic-bezier(.4,0,1,1)";
@@ -3343,27 +3345,49 @@ function openMenu(anchor, {items = [], isOn, multi, pick, fill}){
   // Inside an open drawer the menu has to live in the drawer, or it would be hidden behind it.
   const host = anchor.closest("dialog") || document.body;
   host.append(m);
-  const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  const b = host === document.body ? {left:0, top:0, right:innerWidth, bottom:innerHeight} : host.getBoundingClientRect(); // stay inside the drawer
-  m.style.left = Math.min(Math.max(b.left + 8, r.left), b.right - w - 8) + "px";
-  m.style.top = (r.bottom + 8 + h > b.bottom - 8 ? Math.max(b.top + 8, r.top - h - 8) : r.bottom + 8) + "px";
-  const at = m.getBoundingClientRect(); // a drawer can shift "fixed" positions; move by whatever the difference is
-  m.style.left = (parseFloat(m.style.left) + (parseFloat(m.style.left) - at.left)) + "px";
-  m.style.top = (parseFloat(m.style.top) + (parseFloat(m.style.top) - at.top)) + "px";
+  let above = null, width = innerWidth;
+  const place = () => {
+    if(!anchor.isConnected || !anchor.offsetWidth) return; // the chip was redrawn or hidden: stay where it is
+    const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    const b = host === document.body ? {left:0, top:0, right:innerWidth, bottom:innerHeight} : host.getBoundingClientRect(); // stay inside the drawer
+    if(above === null || width !== innerWidth){ above = r.bottom + 8 + h > b.bottom - 8; width = innerWidth; } // never jumps to the other side while open, except when the phone is turned
+    const left = Math.min(Math.max(b.left + 8, r.left), b.right - w - 8);
+    const top = Math.max(b.top + 8, Math.min(above ? r.top - h - 8 : r.bottom + 8, b.bottom - h - 8));
+    m.style.left = left + "px"; m.style.top = top + "px";
+    const at = m.getBoundingClientRect(); // a drawer can shift "fixed" positions; move by whatever the difference is
+    m.style.left = (2 * left - at.left) + "px"; m.style.top = (2 * top - at.top) + "px";
+  };
+  place();
   anchor.setAttribute("aria-expanded", "true");
-  const outside = e => { if(!m.contains(e.target) && !anchor.contains(e.target)) close(); };
+  // Scrolling never closes the menu, only a tap outside it, a choice or Esc. While it is open, a finger moves nothing but the menu's own list.
+  // If the page moves anyway (still rolling, Safari's bars sliding away, content that changes), the menu follows its chip.
+  const inMenu = e => m.contains(e.target);
+  let tap = null; // where a finger went down outside the menu; null once it has moved
+  const down = e => {
+    if(inMenu(e)) { tap = null; return; }
+    tap = {x:e.clientX, y:e.clientY};
+    if(!anchor.contains(e.target)) e.stopPropagation(); // so the swipe card behind it does not pick up the drag
+  };
+  const moved = e => { if(tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null; };
+  const up = e => { const t = tap; tap = null; if(t && !anchor.contains(e.target)) close(); };
+  const cancel = () => { tap = null; };
+  const hold = e => {
+    if(inMenu(e) && m.scrollHeight > m.clientHeight) return; // a long list scrolls; at its end, overscroll-behavior stops it there
+    if(e.cancelable) e.preventDefault();
+    e.stopPropagation(); // the drawer behind it does not move either
+  };
   const esc = e => { if(e.key === "Escape") close(); };
-  const onScroll = e => { if(!m.contains(e.target)) close(); }; // the page or drawer moving closes it; the menu's own scrolling must not
+  const onScroll = e => { if(!inMenu(e)) place(); };
+  const heard = [["pointerdown", down], ["pointermove", moved], ["pointerup", up], ["pointercancel", cancel], ["touchmove", hold, {capture:true, passive:false}], ["scroll", onScroll, {capture:true, passive:true}]];
   const close = () => {
     m.remove(); anchor.removeAttribute("aria-expanded");
-    document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc);
-    removeEventListener("scroll", onScroll, true); removeEventListener("resize", close);
+    for(const [type, fn] of heard) document.removeEventListener(type, fn, true);
+    document.removeEventListener("keydown", esc); removeEventListener("resize", place);
     closeMenu = () => {};
   };
-  document.addEventListener("pointerdown", outside, true);
+  for(const [type, fn, opt] of heard) document.addEventListener(type, fn, opt || true);
   document.addEventListener("keydown", esc);
-  addEventListener("scroll", onScroll, {passive:true, capture:true}); // also when a drawer scrolls
-  addEventListener("resize", close);
+  addEventListener("resize", place);
   closeMenu = close;
 }
 
