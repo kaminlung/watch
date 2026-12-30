@@ -1,7 +1,8 @@
 // Saves the app shell for offline use. Network first, so new pushes show up right away.
 // API calls (TMDB, RapidAPI) are never cached here.
-const CACHE = 'watch-shell-v2';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/bricolage-latin.woff2', 'fonts/bricolage-latin-ext.woff2', 'fonts/bricolage-vietnamese.woff2'];
+const CACHE = 'watch-shell-v3';
+// './' and not 'index.html': Cloudflare redirects index.html to './', and a redirected copy cannot be used as an offline page.
+const SHELL = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/bricolage-latin.woff2', 'fonts/bricolage-latin-ext.woff2', 'fonts/bricolage-vietnamese.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
@@ -25,6 +26,6 @@ self.addEventListener('fetch', e => {
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+      .catch(() => caches.match(e.request).then(r => r || caches.match('./')))
   );
 });

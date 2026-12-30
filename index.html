@@ -117,6 +117,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .pill.icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #detail .actions{flex-direction:column;align-items:flex-start;margin-top:10px}
 .iconrow{display:flex;gap:8px}
+#pbody .iconrow{margin-top:12px}
 /* Movie drawer header as a grid: poster | text; the description block goes under both on phones and under the text (beside the poster) from 700px */
 #detail .mhead{row-gap:0;margin-bottom:14px}
 .mhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 16px;align-items:start}
@@ -716,7 +717,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.1";
+const APP_VERSION = "2.4.2";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1232,6 +1233,7 @@ function skeletonRows(n){
 function personSkeleton(p){
   const txt = el("div");
   txt.append(el("h2", null, p.name), sh("line", "width:45%;margin-top:8px"), sh("line", "width:75%"));
+  const icons = el("div", "iconrow"); icons.append(sh("pillsk", "width:40px")); txt.append(icons);
   const head = el("div", "head");
   head.append(sh("poster"), txt);
   const list = skeletonRows(6);
@@ -1269,6 +1271,7 @@ async function showPerson(p){
     const born = [d.birthday ? new Date(d.birthday + "T00:00").toLocaleDateString("en", {year:"numeric", month:"long", day:"numeric"}) : "", d.place_of_birth].filter(Boolean).join(" · ");
     txt.append(el("h2", null, d.name), el("p", "note", JOB[d.known_for_department] || d.known_for_department || ""));
     if(born) txt.append(el("p", "rating", "Born " + born));
+    const icons = el("div", "iconrow"); icons.append(shareButton({kind:"person", id:d.id})); txt.append(icons);
     head.append(txt);
     // One list, newest first. A title they both acted in and directed is one row with both roles (main job first).
     const mainFirst = d.known_for_department === "Directing" ? ["Director", "Actor"] : ["Actor", "Director"];
@@ -1371,8 +1374,9 @@ function setBackdrop(path, mine){
   img.src = url;
 }
 
-// A link that opens this title straight in the drawer (see openFromLink at the bottom).
-const shareUrl = m => location.origin + location.pathname + "?" + (m.kind === "tv" ? "tv" : "movie") + "=" + m.id;
+// A link that opens this title or person straight in the drawer (see openFromLink at the bottom).
+// functions/index.js adds the picture and name that WhatsApp shows for it.
+const shareUrl = m => location.origin + location.pathname + "?" + (["tv", "person"].includes(m.kind) ? m.kind : "movie") + "=" + m.id;
 // Same size, stroke and position for every pill icon.
 const ICONS = {
   play:  "M8 5l11 7-11 7z",
@@ -3399,15 +3403,16 @@ watchSticky($("ysent"), $("ybar"), () => statusBar());
 
 
 
-// A shared link (?movie=123 or ?tv=123) opens that title in the drawer.
+// A shared link (?movie=123, ?tv=123 or ?person=123) opens that drawer on top of Home, so closing it shows Home.
 (async function openFromLink(){
-  const q = new URLSearchParams(location.search), kind = q.has("tv") ? "tv" : q.has("movie") ? "movie" : null;
+  const q = new URLSearchParams(location.search), kind = ["tv", "movie", "person"].find(k => q.has(k));
   if(!kind) return;
   const id = q.get(kind);
   history.replaceState(history.state, "", location.pathname); // tidy address; refreshing won't reopen it
   if(!/^\d{1,9}$/.test(id)) return;
   try{
     const x = await tmdb("/" + kind + "/" + id);
+    if(kind === "person"){ openPerson({id:x.id, name:x.name}); return; }
     openSheet({id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
   }catch{}
 })();
