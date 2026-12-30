@@ -552,8 +552,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .first .start{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:18px;padding:0 22px;border:0;border-radius:99px;background:#1a1203;color:#f8e2a8;font-size:.95rem;font-weight:800;box-shadow:0 6px 16px rgba(70,40,5,.35)}
 .first .start svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .bk{margin:32px 0 0;text-align:center}
-.bk .note{margin:0 auto;max-width:34ch;font-size:.85rem}
-.bkrow{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.bkrow{display:flex;justify-content:center;gap:8px}
 /* Recent searches: a panel that floats under the search bar (no layout shift) while the empty bar has focus. */
 .sbox{position:relative}
 .recent{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 8px);padding:6px;border-radius:18px;background:rgba(18,17,16,.92);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -634,14 +633,12 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 .ygrid .card{transition:opacity .2s}
 .ygrid .card.gone{opacity:.35}
 .ygrid .note{grid-column:1/-1}
-.ylead{margin:0 0 14px;color:var(--mut);font-size:.9rem}
 .isec{margin:0 0 22px}
 .isec h3{margin:0 0 10px}
 .isec .fwrap{display:flex;flex-wrap:wrap;gap:8px}
 .ipill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;font-size:.78rem;font-weight:600!important} /* small like the rating badges */ /* same weight on and off, so a pill never changes width */
-.ipill .str{display:inline-flex;gap:2px}
-.ipill .str i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.35}
-.ipill .str i.f{opacity:1}
+.ipill.less{color:var(--mut)}
+.ipill:not(.add) svg{margin:0} /* the level arrow, after the name */
 .ipill svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ipill.add{border-style:dashed;color:var(--fg)}
 .ireset[hidden]{display:none}
@@ -689,7 +686,6 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     </div>
     <div id="ybody"></div>
     <div class="bk" id="ybk">
-      <p class="note">Your lists are saved on this device only. Copy a backup to keep them safe, or to move them to another device or app.</p>
       <div class="bkrow"><button type="button" class="chipb" id="bkCopy">Copy backup</button><button type="button" class="chipb" id="bkRestore">Restore backup</button></div>
     </div>
   </section>
@@ -754,7 +750,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.11";
+const APP_VERSION = "2.4.12";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2076,7 +2072,7 @@ async function updateInterestRow(){
   try{
     const prof = await tasteProfile();
     // Anything that changes the picks changes this text, which makes the row load again (empty = no interests = row hidden).
-    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length, allIds()].join("/");
+    if(prof.g.size) ids = [[...prof.g].sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]), prof.combos.map(c => c.title).sort().slice(0, 6), [...prof.p.keys()].slice(0, 3), seen.length, JSON.stringify([interests.more, interests.less]), allIds()].join("/");
   }catch{ interestsDirty = true; return; }
   if(ids === interestGenres) return;
   interestGenres = ids;
@@ -2121,7 +2117,7 @@ async function pickedForYou(){
   const here = "&with_origin_country=" + homeRegion + "&vote_count.gte=20&vote_average.gte=6";
   const pairs = new Set(), qs = [];
   for(const c of [...prof.combos].sort((a, b) => b.w - a.w)){
-    const ids = c.g.filter(n => prof.g.has(n)).slice(0, 2).map(n => genreId(n, "movie")).filter(Boolean).join(",");
+    const ids = c.g.filter(n => prof.g.has(n)).sort((a, b) => levelOf("g", b) - levelOf("g", a)).slice(0, 2).map(n => genreId(n, "movie")).filter(Boolean).join(",");
     if(!ids || pairs.has(ids)) continue;
     pairs.add(ids); qs.push(base + here + "&with_genres=" + ids + without);
     if(qs.length >= 3) break;
@@ -2349,19 +2345,33 @@ const isKnown = m => seen.includes(knownKey(m)) || likes.some(b => bmKey(b) === 
 
 // ---- What you like, worked out from your likes and bookmarks, adjusted on the Interests tab ----
 // interests.add: genres / countries you added yourself (count like a strong like). interests.mute: genres, countries and people
-// you turned off ("Less of this"): they are never used for picks, and muted genres are left out of every pick.
+// you removed: they are never used for picks, and muted genres are left out of every pick.
+// interests.more / interests.less: the level you set on a pill (people by TMDB id). In neither list = normal.
+const levelLists = o => ({g:[], c:[], p:[], ...o});
 const cleanInterests = o => {
-  const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}};
+  const empty = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}, more:levelLists(), less:levelLists()};
   try{
     if(!o || typeof o !== "object") return empty;
     const strs = a => Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0, 60) : [];
+    const level = l => ({g:strs(l && l.g), c:strs(l && l.c), p:l && Array.isArray(l.p) ? l.p.map(Number).filter(x => Number.isInteger(x) && x > 0).slice(0, 60) : []});
     return {add:{g:strs(o.add && o.add.g), c:strs(o.add && o.add.c)},
             mute:{g:strs(o.mute && o.mute.g), c:strs(o.mute && o.mute.c),
-                  p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []}};
+                  p:Array.isArray(o.mute && o.mute.p) ? o.mute.p.filter(x => Array.isArray(x) && /^\d{1,9}$/.test(String(x[0])) && typeof x[1] === "string").map(x => [Number(x[0]), x[1]]) : []},
+            more:level(o.more), less:level(o.less)};
   }catch{ return empty; }
 };
 let interests = (() => { try{ return cleanInterests(JSON.parse(localStorage.getItem("interests"))); }catch{ return cleanInterests(null); } })();
-const saveInterests = () => { interestsDirty = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+const saveInterests = () => { interestsDirty = inspireStale = true; try{ localStorage.setItem("interests", JSON.stringify(interests)); }catch{} };
+// The level of a genre, country or person: 1 = More, -1 = Less, 0 = Normal.
+const levelOf = (type, key) => interests.more[type].includes(key) ? 1 : interests.less[type].includes(key) ? -1 : 0;
+function setLevel(type, key, lv){
+  const {more, less} = interests;
+  more[type] = more[type].filter(x => x !== key); less[type] = less[type].filter(x => x !== key);
+  if(lv) (lv > 0 ? more : less)[type].push(key);
+  saveInterests();
+}
+// More puts an item near the top, also when it was a small one; Less keeps a fifth of it. It only sets priority, nothing is hidden.
+const levelled = (w, lv, max) => lv > 0 ? w * 1.5 + max * .75 : lv < 0 ? w * .2 : w;
 function applyInterests(prof){
   const {add, mute} = interests;
   add.g.forEach(n => prof.g.set(n, Math.max(0, prof.g.get(n) || 0) + 1));
@@ -2369,6 +2379,15 @@ function applyInterests(prof){
   mute.g.forEach(n => prof.g.delete(n));
   mute.c.forEach(c => prof.c.delete(c));
   mute.p.forEach(([id]) => prof.p.delete(id));
+  const top = a => Math.max(0, ...a), sum = m => [...m.values()].reduce((t, o) => t + o.w, 0);
+  for(const type of ["g", "c"]){
+    const max = top(prof[type].values());
+    for(const [k, w] of prof[type]) prof[type].set(k, levelled(w, levelOf(type, k), max));
+  }
+  const was = sum(prof.p); // there are many people, so More has to weigh against all of them together, not against the top one
+  for(const [id, o] of prof.p) prof.p.set(id, {...o, w:levelled(o.w, levelOf("p", id), was * .8)});
+  prof.pShare = was ? Math.min(2.25, Math.max(.3, sum(prof.p) / was)) : 1; // how much bigger or smaller the part with your people gets
+  prof.combos = prof.combos.map(c => ({...c, w:c.g.reduce((w, n) => w * [.3, 1, 1.8][levelOf("g", n) + 1], c.w)}));
   prof.n += add.g.length + add.c.length; // added interests are enough to start the taste picks
 }
 
@@ -2393,6 +2412,7 @@ function backupText(){
   add("b", ids(bookmarks)); add("l", ids(likes));
   add("ag", enc(interests.add.g)); add("ac", enc(interests.add.c)); add("mg", enc(interests.mute.g)); add("mc", enc(interests.mute.c));
   add("mp", interests.mute.p.map(([id, n]) => id + ":" + encodeURIComponent(n)).join(","));
+  for(const [c, l] of [["u", interests.more], ["d", interests.less]]){ add(c + "g", enc(l.g)); add(c + "c", enc(l.c)); add(c + "p", l.p.join(",")); }
   add("sk", skips.map(x => { const k = short(x.k); return k && [k, ...x.g.map(encodeURIComponent)].join(":"); }).filter(Boolean).join(","));
   return parts.join(";");
 }
@@ -2407,7 +2427,8 @@ function parseCode(text){
   const mp = (f.mp || "").split(",").map(x => { const i = x.indexOf(":"); return i > 0 ? [x.slice(0, i), dec(x.slice(i + 1))] : null; }).filter(Boolean);
   const sk = (f.sk || "").split(",").map(x => { const [k, ...g] = x.split(":"); return /^[mt]\d{1,9}$/.test(k) ? {k:kindOf(k[0]) + ":" + k.slice(1), g:g.map(dec).filter(Boolean)} : null; }).filter(Boolean);
   return {b:ids("b"), l:ids("l"), sk,
-          interests:cleanInterests({add:{g:list("ag"), c:list("ac")}, mute:{g:list("mg"), c:list("mc"), p:mp}})};
+          interests:cleanInterests({add:{g:list("ag"), c:list("ac")}, mute:{g:list("mg"), c:list("mc"), p:mp},
+            more:{g:list("ug"), c:list("uc"), p:list("up")}, less:{g:list("dg"), c:list("dc"), p:list("dp")}})};
 }
 // Merges what a backup holds (the long format: full items) into what is on the device. Never deletes. Returns the new state, the old one (for Undo) and what changed.
 function mergeData(o){
@@ -2416,11 +2437,13 @@ function mergeData(o){
   const strs = (a, b) => [...new Set([...a, ...b])].slice(0, 60);
   const inc = cleanInterests(o.interests), cur = before.interests;
   const people = [...cur.mute.p, ...inc.mute.p.filter(([id]) => !cur.mute.p.some(([x]) => x === id))];
+  // Levels: what you set on this device wins over the backup.
+  const level = k => Object.fromEntries(["g", "c", "p"].map(t => [t, [...cur[k][t], ...inc[k][t].filter(x => !cur.more[t].includes(x) && !cur.less[t].includes(x))]]));
   const seenIn = Array.isArray(o.seen) ? o.seen.filter(k => /^(movie|tv):\d{1,9}$/.test(k)) : [];
   const skipIn = Array.isArray(o.skips) ? o.skips.filter(x => x && typeof x.k === "string" && Array.isArray(x.g)) : [];
   const after = {
     bookmarks:items(bookmarks, o.bookmarks), likes:items(likes, o.likes),
-    interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}},
+    interests:{add:{g:strs(cur.add.g, inc.add.g), c:strs(cur.add.c, inc.add.c)}, mute:{g:strs(cur.mute.g, inc.mute.g), c:strs(cur.mute.c, inc.mute.c), p:people}, more:level("more"), less:level("less")},
     seen:[...new Set([...seen, ...seenIn])], skips:[...skips, ...skipIn.filter(x => !skips.some(y => y.k === x.k))]};
   const titles = after.bookmarks.length - before.bookmarks.length + after.likes.length - before.likes.length;
   return {before, after, titles, changed:JSON.stringify(after) !== JSON.stringify(before)};
@@ -2537,6 +2560,7 @@ function tasteScore(m, prof, jitter = .25){
   let s = gs.length ? gs.reduce((t, n) => t + (prof.g.get(n) || 0), 0) / maxG / Math.sqrt(gs.length) : 0;
   s += .6 * Math.max(0, ...prof.combos.filter(c => pairHit(gs, c.g)).map(c => c.w / maxC));
   s -= .8 * (prof.neg || []).filter(x => pairHit(gs, x.g)).reduce((t, x) => t + x.w / .3, 0) / 3;
+  s -= .3 * gs.filter(n => levelOf("g", n) < 0).length;
   const v = m.votes || 0, q = (v * (m.rating || 0) + 200 * 6.5) / (v + 200); // rating with few votes pulled toward 6.5
   return s + .15 * (q - 6.5) + Math.random() * jitter;
 }
@@ -2558,6 +2582,7 @@ const pickWeighted = entries => { // [[value, weight], ...]
 function activeMix(prof){
   if(!prof.n) return {local:.65, random:.35};
   const m = {taste:.5, local:.2, related:.2, random:.1};
+  m.related *= prof.pShare; // More or Less on people changes how many cards have them
   if(!prof.p.size){ m.taste += m.related; delete m.related; }
   return m;
 }
@@ -2580,7 +2605,7 @@ function sourceQuery(src, prof){
     const combos = prof.combos.map(c => ({...c, g:c.g.filter(n => prof.g.has(n))})).filter(c => c.g.length);
     if(combos.length && Math.random() < .7){
       const c = pickWeighted(combos.map(c => [c, c.w]));
-      names = [...c.g].sort(() => Math.random() - .5).slice(0, 2); liked = c.title;
+      names = [...c.g].sort(() => Math.random() - .5).sort((a, b) => levelOf("g", b) - levelOf("g", a)).slice(0, 2); liked = c.title;
     }else if(prof.g.size){
       const pool = [...prof.g];
       names.push(pickWeighted(pool));
@@ -2591,7 +2616,7 @@ function sourceQuery(src, prof){
     ids = ids.filter(Boolean);
     if(ids.length) extra += "&with_genres=" + ids.join(",");
     const r = Math.random();
-    const cc = r < .45 ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
+    const cc = r < (interests.more.c.length ? .2 : .45) ? region : r < .8 && prof.c.size ? pickWeighted([...prof.c]) : "";
     if(cc){ extra += "&with_origin_country=" + cc; votes = "&vote_count.gte=40&vote_average.gte=6"; }
     else votes = "&vote_count.gte=100&vote_average.gte=6";
     why = liked ? "Because you liked " + liked : names.length ? "Because you like " + names.join(" & ") : cc ? "Made in " + countryName(cc) : "Matches your taste";
@@ -2608,9 +2633,9 @@ async function fetchRound(prof, mix, only){ // only: fetch just these sources (a
   let failed = 0, lastErr = null, total = 0;
   await Promise.all(srcs.map(async src => {
     // A person (or genre mix) can have nothing on these services in this country, so a source tries a few different queries.
-    for(let attempt = 0, got = 0; attempt < (src === "related" ? 4 : 2) && !got; attempt++){
+    for(let attempt = 0, got = 0; attempt < (src === "related" || src === "taste" ? 4 : 2) && !got; attempt++){
       try{
-        const q = sourceQuery(src, prof), cap = st.total[q.sig] ? Math.min(st.total[q.sig], 20) : 3;
+        const q = sourceQuery(src, prof), cap = st.total[q.sig] ? Math.min(st.total[q.sig], 20) : src === "related" || (src === "taste" && q.sig.includes("origin_country")) ? 1 : 3; // these often have one page only
         const used = st.used[q.sig] ||= new Set(), free = [];
         for(let p = 1; p <= cap; p++) if(!used.has(p)) free.push(p);
         if(!free.length) continue;
@@ -2958,8 +2983,8 @@ enableDragClose(inspireDlg, deckEl, () => grab); // swiping down anywhere closes
 inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
 
 /* ================= For you: the Interests tab ================= */
-// On top a pick for you, with the reason it was picked; below, what the app has learned, as pills.
-// Tap a pill to see less of it (it moves to "Less of this", tap there to bring it back); "Add" adds genres or countries yourself.
+// Your streaming services, then what the app has learned, as pills. Tap a pill for More, Normal, Less or Remove; "Add" adds genres or
+// countries yourself. No explanation text here (Ka-Min's wish).
 // The pattern follows Spotify ("exclude from your taste profile"), YouTube ("Don't recommend") and Netflix ("Because you watched"):
 // say why something is shown, and make every correction one tap and easy to undo.
 let interestsReq = 0;
@@ -2981,7 +3006,7 @@ function servicesSection(){
     };
     row.append(b);
   });
-  s.append(el("h3", "fh", "My streaming services"), row, el("p", "note", "Home, Browse and Get inspired only show titles on these."));
+  s.append(el("h3", "fh", "My streaming services"), row);
   return s;
 }
 function renderInterests(){
@@ -3008,7 +3033,6 @@ async function drawPills(box){
   const mine = ++interestsReq;
   if(!box.firstChild){ // placeholder pills in the three sections
     const sk = el("div", "skbox"); sk.setAttribute("aria-busy", "true"); sk.setAttribute("aria-label", "Working out your interests");
-    sk.append(sh("line", "width:80%;margin:2px 0 18px"));
     for(const [n, w] of [[6, 64], [4, 80], [8, 72]]){
       const row = el("div", "fwrap"); row.style.marginBottom = "22px";
       for(let i = 0; i < n; i++) row.append(sh("ipsk", "width:" + (w + (i * 29) % 46) + "px"));
@@ -3027,25 +3051,28 @@ async function drawPills(box){
   const listFor = (type, n) => {
     const out = [...L[type]].map(([k, v]) => [k, weightOf(v)]).filter(([k, w]) => w > 0 && !isMuted(type, k)).sort((a, b) => b[1] - a[1]).slice(0, n);
     if(type !== "p") for(const k of add[type]) if(!out.some(([x]) => x === k)) out.push([k, 0]);
+    for(const k of [...interests.more[type], ...interests.less[type]]) // a level you set stays visible, also when newer likes push it down
+      if(!isMuted(type, k) && L[type].has(k) && !out.some(([x]) => x === k)) out.push([k, weightOf(L[type].get(k))]);
     return out;
   };
   const resetBtn = el("button", "ireset", "Reset my changes");
   resetBtn.type = "button";
-  const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length); };
-  // One pill. Tapping removes it and shows an Undo message.
-  const pill = (type, k, label, w, max) => {
-    const b = el("button", "chipb ipill on"), str = el("span", "str"), dots = max && w ? Math.max(1, Math.ceil(3 * w / max)) : 3;
+  const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length + ["g", "c", "p"].reduce((n, t) => n + interests.more[t].length + interests.less[t].length, 0)); };
+  // One pill. Tapping opens a small menu: More, Normal, Less or Remove (Remove shows an Undo message).
+  const pill = (type, k, label) => {
+    const lv = levelOf(type, k), b = el("button", "chipb ipill" + (lv > 0 ? " on" : lv < 0 ? " less" : ""), label);
     b.type = "button";
-    for(let i = 0; i < 3; i++) str.append(el("i", i < dots ? "f" : null));
-    b.append(label, str);
-    b.setAttribute("aria-label", label + ": tap to remove");
-    const name = type === "p" ? prof.p.get(k) && prof.p.get(k).name || label : k;
-    const key = type === "p" ? [k, name] : k, learned = type === "p" ? true : L[type].has(k);
-    b.onclick = () => {
-      setInterest(type, key, false, learned);
+    if(lv) b.append(svgIcon([lv > 0 ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"]));
+    b.setAttribute("aria-label", label + ": " + (lv > 0 ? "more" : lv < 0 ? "less" : "normal"));
+    b.setAttribute("aria-haspopup", "menu");
+    const key = type === "p" ? [k, label] : k, learned = type === "p" ? true : L[type].has(k);
+    b.onclick = () => openMenu(b, {items:[[1, "More"], [0, "Normal"], [-1, "Less"], ["x", "Remove"]], multi:false, isOn:v => v === levelOf(type, k), pick:v => {
+      if(v !== "x"){ setLevel(type, k, v); redraw(); return; }
+      const before = JSON.stringify(interests);
+      setLevel(type, k, 0); setInterest(type, key, false, learned);
       redraw(); // a removed person adds the "Removed" chip, so the section is drawn again
-      showToast("Removed " + (type === "p" ? name : label.replace(/^\p{Regional_Indicator}{2}\s*/u, "")), () => { setInterest(type, key, true, learned); redraw(); });
-    };
+      showToast("Removed " + label.replace(/^\p{Regional_Indicator}{2}\s*/u, ""), () => { interests = JSON.parse(before); saveInterests(); redraw(); });
+    }});
     return b;
   };
   const section = (title, nodes) => { const s = el("section", "isec"), row = el("div", "fwrap"); row.append(...nodes); s.append(el("h3", "fh", title), row); return s; };
@@ -3058,16 +3085,10 @@ async function drawPills(box){
     return b;
   };
   const gl = listFor("g", 12), cl = listFor("c", 8), pl = listFor("p", 10);
-  const gMax = gl.length ? gl[0][1] : 0, cMax = cl.length ? cl[0][1] : 0, pMax = pl.length ? pl[0][1] : 0;
-  const n = prof.likesN + prof.bmN;
-  const lead = el("p", "ylead", n
-    ? "Based on your " + [prof.likesN ? prof.likesN + (prof.likesN === 1 ? " like" : " likes") : "", prof.bmN ? prof.bmN + (prof.bmN === 1 ? " watchlist title" : " watchlist titles") : ""].filter(Boolean).join(" and ") + ". These shape your Get inspired picks. Tap a pill to remove it."
-    : "Like a few titles or add some to your watchlist and what you enjoy shows up here. You can also add genres and countries yourself.");
-  const out = [lead,
-    section("Genres", [...gl.map(([g, w]) => pill("g", g, g, w, gMax)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
-    section("Countries", [...cl.map(([c, w]) => pill("c", c, flag(c) + " " + countryName(c), w, cMax)), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
-  const people = pl.map(([id, w]) => [id, L.p.get(id).name, w]);
-  const peopleNodes = people.map(([id, name, w]) => pill("p", id, name, w, pMax));
+  const out = [
+    section("Genres", [...gl.map(([g]) => pill("g", g, g)), addChip("Add genre", GENRES.map(([g]) => [g, g]), "g")]),
+    section("Countries", [...cl.map(([c]) => pill("c", c, flag(c) + " " + countryName(c))), addChip("Add country", HOME_COUNTRIES.map(cc => [cc, flag(cc) + " " + countryName(cc)]), "c")])];
+  const peopleNodes = pl.map(([id]) => pill("p", id, L.p.get(id).name));
   if(mute.p.length){ // removed people come back from here
     const back = el("button", "chipb ipill add dd");
     back.type = "button";
@@ -3078,7 +3099,7 @@ async function drawPills(box){
   if(peopleNodes.length) out.push(section("People", peopleNodes));
   resetBtn.onclick = () => {
     const before = JSON.stringify(interests);
-    interests = {add:{g:[], c:[]}, mute:{g:[], c:[], p:[]}}; saveInterests(); redraw();
+    interests = cleanInterests(null); saveInterests(); redraw();
     showToast("Interests reset", () => { interests = JSON.parse(before); saveInterests(); redraw(); });
   };
   syncReset();
