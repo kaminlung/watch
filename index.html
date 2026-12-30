@@ -567,10 +567,20 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #tabbar .tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .tab[aria-current="page"]{color:#fff3d6;background:linear-gradient(180deg,rgba(246,220,155,.3),rgba(224,180,90,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 18px rgba(224,180,90,.22)}
 #tabbar .tab[aria-current="page"] svg{color:#f6dc9b}
+/* ---------- Closing search: the bottom bar shrinks into a round close button ---------- */
+#tabbar{justify-content:center;overflow:hidden;width:var(--barw,max-content);height:56px;--ease:cubic-bezier(.3,.85,.25,1);transition:width .42s var(--ease)}
+#tabbar .tab{transition:color .2s,background-color .25s,box-shadow .25s,opacity .24s .12s,transform .42s var(--ease),visibility 0s}
+#tabbar .shut{position:absolute;inset:0;display:grid;place-items:center;min-height:0;padding:0;border-radius:50%;background:none;color:var(--fg);opacity:0;visibility:hidden;transition:opacity .14s,visibility 0s .14s}
+#tabbar .shut svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;transform:rotate(-90deg) scale(.5);transition:transform .42s var(--ease)}
+.closing-on #tabbar{width:56px}
+.closing-on #tabbar .tab{opacity:0;visibility:hidden;transform:scale(.7);transition:opacity .16s,transform .42s var(--ease),visibility 0s .16s}
+.closing-on #tabbar .shut{opacity:1;visibility:visible;transition:opacity .22s .14s,visibility 0s}
+.closing-on #tabbar .shut svg{transform:none}
 @media(hover:none) and (pointer:coarse){ /* phones and tablets: no bar above the keyboard; it returns once the keyboard has slid away */
-#tabbar{transition:opacity .2s .25s,visibility 0s .25s}
+#tabbar{transition:width .42s var(--ease),opacity .2s .25s,visibility 0s .25s}
 html:has(input:not([type=range]):focus) #tabbar{opacity:0;visibility:hidden;transition:none}
 }
+@media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg{transition:none!important}}
 body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
@@ -706,7 +716,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4";
+const APP_VERSION = "2.4.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -871,11 +881,11 @@ async function runSearch(q){
 $("q").addEventListener("input", () => {
   clearTimeout(searchTimer);
   const q = $("q").value.trim();
-  if(!q){ if($("home").hidden) goHome(); return; }
+  if(!q){ if($("home").hidden) clearResults(); return; }
   if(q.length < 2) return;
   searchTimer = setTimeout(() => runSearch(q), 250);
 });
-// × empties the field, keeps the keyboard open and returns to the home screen.
+// × only empties the field and keeps the keyboard open. The round ✕ at the bottom closes search (see "Closing search").
 $("clearQ").addEventListener("mousedown", e => e.preventDefault()); // keeps focus in the field
 $("clearQ").addEventListener("click", () => {
   const q = $("q"); q.value = "";
@@ -3401,6 +3411,56 @@ watchSticky($("ysent"), $("ybar"), () => statusBar());
     openSheet({id:x.id, kind, title:x.title || x.name, year:(x.release_date || x.first_air_date || "").slice(0, 4), poster:x.poster_path ? POSTER + x.poster_path : null});
   }catch{}
 })();
+/* ================= Closing search ================= */
+// While results show and the keyboard is down, the bottom bar is a round ✕. It closes search and turns back into the bar.
+const root = document.documentElement, bar = $("tabbar"), touch = matchMedia("(hover:none) and (pointer:coarse)");
+const shut = el("button", "shut"); shut.type = "button"; shut.setAttribute("aria-label", "Close search"); shut.append(svgIcon(["M5 5l14 14M19 5L5 19"])); bar.append(shut);
+function measureBar(){ // the bar's own width, so it can shrink from it and grow back to it
+  const on = root.classList.contains("closing-on"); if(on) return;
+  bar.style.transition = "none"; root.style.removeProperty("--barw");
+  root.style.setProperty("--barw", Math.ceil(bar.getBoundingClientRect().width) + "px"); bar.offsetWidth; bar.style.transition = "";
+}
+measureBar(); document.fonts?.ready.then(measureBar);
+const typing = () => document.activeElement === $("q");
+const searching = () => page === "home" && $("home").hidden;
+let barTimer = 0;
+function syncBar(wait = 0){
+  clearTimeout(barTimer);
+  const on = searching() && !(touch.matches && typing()); // on a phone the keyboard covers this spot while typing
+  if(!on){ root.classList.remove("closing-on"); return; }
+  barTimer = setTimeout(() => { if(searching() && !(touch.matches && typing())) root.classList.add("closing-on"); }, wait);
+}
+new MutationObserver(() => syncBar(touch.matches ? 320 : 0)).observe($("home"), {attributes:true, attributeFilter:["hidden"]});
+$("q").addEventListener("focus", () => syncBar());
+$("q").addEventListener("blur", () => {
+  syncBar(320); // the keyboard slides away first, then the bar shows and shrinks
+  setTimeout(() => { if(searching() && !typing() && !$("q").value.trim()) closeSearch(); }, 250); // keyboard put away with nothing typed: back to Home
+});
+// Scrolling the results puts the keyboard away, so the ✕ can show.
+$("results").addEventListener("touchmove", () => { if(typing()) $("q").blur(); }, {passive:true});
+// The small × in the field only empties it: the results go, the keyboard stays, recent searches show.
+function clearResults(){
+  clearTimeout(searchTimer); searchRun++; if(searchAbort) searchAbort.abort();
+  $("results").replaceChildren();
+}
+let leaving = false, lockUntil = 0;
+// A double tap on ✕ must not land on Browse, which appears in the same spot (nor on a poster behind the bar).
+bar.addEventListener("click", e => { if(Date.now() < lockUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
+function closeSearch(){
+  if(leaving || !searching()) return;
+  leaving = true;
+  clearTimeout(barTimer); clearTimeout(searchTimer); searchRun++; if(searchAbort) searchAbort.abort();
+  lockUntil = Date.now() + 450;
+  root.classList.remove("closing-on");
+  const calm = prefersReducedMotion(), done = () => {
+    leaving = false; goHome(); scrollTo({top:0, behavior:"instant"});
+    if(!calm) $("home").animate([{opacity:0, transform:"translateY(10px)"}, {opacity:1, transform:"none"}], {duration:280, easing:"cubic-bezier(.3,.7,.2,1)"});
+  };
+  if(calm || !$("results").firstChild){ done(); return; }
+  $("results").animate([{opacity:1}, {opacity:0}], {duration:140, fill:"none", easing:"ease-in"}).onfinish = done;
+}
+shut.onclick = closeSearch;
+
 buildHome();
 updateInterestRow();
 if(startPage) showPage(startPage);
