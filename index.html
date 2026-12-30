@@ -126,7 +126,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display
 .mhead .mtitle{grid-column:2;grid-row:1;min-width:0}
 .mhead .actions{grid-column:2;grid-row:2;align-self:end;margin:10px 0 0} /* bottom aligned with the poster */
 .mhead>.about{grid-column:1/-1;grid-row:3;margin:14px 0 0}
-@media(min-width:700px){.mhead{grid-template-rows:auto auto 1fr}.mhead>.pwrap{grid-row:1/span 3}.mhead>.about{grid-column:2;grid-row:2;margin-top:12px}.mhead .actions{grid-row:3}.mhead .about .desc{-webkit-line-clamp:5}}
+@media(min-width:700px){.mhead{grid-template-rows:auto auto 1fr}.mhead>.pwrap{grid-row:1/span 3}.mhead>.about{grid-column:2;grid-row:2;margin-top:12px}.mhead .actions{grid-row:3}.mhead .about .desc{--lines:5}}
 .dlogos{position:absolute;left:6px;bottom:6px;display:flex;align-items:center;z-index:2}
 .dlogos img{position:relative;display:block;width:34px;height:34px;border-radius:9px}
 .dlogos img+img,.dlogos small+img{margin-left:-11px}
@@ -139,8 +139,14 @@ a.pill{color:var(--fg)}
 .about{margin:0 0 16px;font-size:.9rem;font-weight:400;line-height:1.45}
 .about p{margin:0 0 8px}
 .about .lab{color:var(--mut)}
-.about .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}
-.about .desc.open{-webkit-line-clamp:unset;display:block}
+.about .desc{--lines:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+.about .desc.fit{display:block;overflow:visible} /* cut to size by foldText: the chevron is the last character of the last line */
+.about.cut{cursor:pointer}
+.about .tail{white-space:nowrap} /* the end of the text and the chevron never part */
+.about .unfold{position:relative;display:inline-block;width:1em;height:1em;min-height:0;margin-left:.3em;padding:0;border:0;border-radius:4px;background:none;box-shadow:none;color:var(--fg);font-size:1em;line-height:1;vertical-align:-.18em}
+.about .unfold::before{content:"";position:absolute;inset:-14px} /* bigger tap area */
+.about .unfold svg{display:block;width:1em;height:1em}
+.about .unfold[aria-expanded=true] svg{transform:rotate(180deg)}
 .about a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
 /* Director and cast: round photos in one row that swipes sideways, above where to watch */
 .faces{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px 14px;padding:4px 16px 0}
@@ -150,10 +156,6 @@ a.pill{color:var(--fg)}
 .face span:not(.pic){width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .face small{color:var(--mut);font-size:.72rem}
 @media(hover:hover){.face:hover{color:var(--acc)}}
-/* The description: under where to watch on phones, beside the poster on wider screens */
-#detail>.about{margin:18px 0 0}
-.mhead>.about{display:none}
-@media(min-width:700px){.mhead>.about{display:block}#detail>.about,.skbox>.about{display:none}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 
 /* ---------- Services ---------- */
@@ -754,7 +756,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.7";
+const APP_VERSION = "2.4.8";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1367,13 +1369,47 @@ function detailSkeleton(m){
   actions.append(sh("pillsk", "width:108px"), sh("pillsk", "width:112px"));
   mtitle.append(el("h2", null, m.title), el("p", "note", m.year || "\u00a0"), sh("line", "width:55%;margin-top:6px"), skIcons);
   text.append(mtitle, actions);
-  const about = () => { const a = el("div", "about"); a.append(sh("line"), sh("line")); return a; };
-  const head = el("div", "head mhead"); head.append(pwrap, text, about());
+  const about = el("div", "about"); about.append(sh("line"), sh("line"));
+  const head = el("div", "head mhead"); head.append(pwrap, text, about);
   const faces = el("div", "faces");
   for(let i = 0; i < 6; i++){ const f = el("div", "face"); f.append(sh("pic"), sh("line", "width:80%"), sh("line", "width:60%")); faces.append(f); }
   const box = el("div", "skbox"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Loading");
-  box.append(head, faces, sh("tilesk"), sh("svcsk"), about());
+  box.append(head, faces, sh("tilesk"), sh("svcsk"));
   return box;
+}
+// The description, cut so that "… ⌄" ends exactly on its last allowed line (--lines). A tap anywhere on it shows all of it, with the chevron after the last word.
+// A text that fits gets no chevron. CSS cannot put anything behind its own "…", so the cut is measured here.
+function foldText(box, full){
+  const d = el("p", "desc", full), more = el("button", "unfold"), chars = [...full.trim()];
+  more.type = "button"; more.append(lineIcon(["M3 8l9 9 9-9"], 24, 2.6));
+  let open = false, width = 0;
+  const put = (text, end) => { // the last word (or, in languages without spaces, the last two characters) stays on one line with the chevron
+    const word = text.slice(text.lastIndexOf(" ") + 1), keep = word.length > 24 ? [...word].slice(-2).join("") : word;
+    const tail = el("span", "tail", keep + end); tail.append(more);
+    d.replaceChildren(text.slice(0, text.length - keep.length), tail);
+  };
+  const draw = () => {
+    const focused = document.activeElement === more, css = getComputedStyle(d);
+    const max = parseFloat(css.lineHeight) * (parseInt(css.getPropertyValue("--lines")) || 2) + 2;
+    d.classList.add("fit");
+    d.textContent = full;
+    const cut = d.offsetHeight > max;
+    box.classList.toggle("cut", cut);
+    if(!cut) return;
+    more.setAttribute("aria-expanded", open); more.setAttribute("aria-label", open ? "Show less" : "Read the full description");
+    if(open) put(chars.join(""), "");
+    else {
+      const upTo = n => put(chars.slice(0, n).join("").replace(/[\s.,;:!?…–—-]+$/, ""), "…");
+      let lo = 0, hi = chars.length; // the longest piece that still fits
+      while(lo < hi){ const mid = (lo + hi + 1) >> 1; upTo(mid); if(d.offsetHeight > max) hi = mid - 1; else lo = mid; }
+      upTo(lo);
+    }
+    if(focused) more.focus({preventScroll:true});
+  };
+  box.onclick = () => { if(box.classList.contains("cut")){ open = !open; draw(); } };
+  new ResizeObserver(() => { if(d.clientWidth && d.clientWidth !== width){ width = d.clientWidth; draw(); } }).observe(box); // also when the phone is turned
+  document.fonts.ready.then(() => { if(d.clientWidth) draw(); }); // the letters are wider or narrower once the font is there
+  return d;
 }
 async function showMovie(m){
   const mine = ++currentMovie;
@@ -1661,14 +1697,13 @@ function renderDetails(movie, data, info){
   if(r.firstChild) mtitle.append(r);
   mtitle.append(icons); // Trailer and Share under the rating
   text.append(mtitle, actions);
-  // Short summary. Made twice: beside the poster on wider screens, under where to watch on phones (CSS shows one of them).
-  const about = () => {
-    if(!info || !info.overview) return [];
-    const box = el("div", "about"), d = el("p", "desc", info.overview);
-    d.onclick = () => d.classList.toggle("open"); // tap to read the rest
-    box.append(d);
-    return [box];
-  };
+  // Short summary: under the poster on phones, beside it on wider screens.
+  const about = [];
+  if(info && info.overview){
+    const box = el("div", "about");
+    box.append(foldText(box, info.overview));
+    about.push(box);
+  }
   // Director and main cast, each opening the person drawer.
   const faces = (() => {
     const credits = (info && info.credits) || {}, tv = movie.kind === "tv";
@@ -1691,8 +1726,8 @@ function renderDetails(movie, data, info){
     return row.childNodes.length ? [row] : [];
   })();
   const head = el("div", "head mhead");
-  head.append(pwrap, text, ...about());
-  $("detail").replaceChildren(head, ...faces, results, ...about());
+  head.append(pwrap, text, ...about);
+  $("detail").replaceChildren(head, ...faces, results);
   draw();
 }
 
