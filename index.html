@@ -497,7 +497,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 .scard .info .meta{margin:4px 0 0;color:rgba(244,241,234,.85);font-size:.92rem}
 .scard .info .meta .score{color:#f6dc9b;font-weight:600}
 .scard .info .ov{margin:8px 0 0;font-size:.9rem;line-height:1.4;color:rgba(244,241,234,.78);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.scard .tag{position:absolute;top:62px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.scard .tag{position:absolute;white-space:nowrap;top:62px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;font-weight:800;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;opacity:0;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scard .tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .scard .tag.no{left:18px;color:#e9e6df;border:2px solid rgba(233,230,223,.8);background:rgba(20,18,16,.45);rotate:-10deg}
 .scard .tag.seen{left:50%;translate:-50% 0;color:#d6ecdc;border:2px solid rgba(214,236,220,.8);background:rgba(16,24,18,.5)}
@@ -520,7 +520,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .mrow{flex:none;display:flex;gap:10px;justify-content:center;margin-top:27px}
 #inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 #inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#inspire .markbtn.hot{color:#f6dc9b;border-color:rgba(246,220,155,.7);background:rgba(246,220,155,.2)}
 #inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
 #inspire .markbtn.on svg{fill:currentColor}
 #inspire .markbtn:disabled{opacity:.35}
@@ -539,7 +538,6 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act.small i{width:44px;height:44px;margin-top:10px}
 #inspire .act.small svg{width:20px;height:20px}
 #inspire .act.small{color:var(--mut)}
-#inspire .act.seen.hot i{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5);color:var(--fg)}
 #inspire .act:disabled{opacity:.35}
 @media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
 /* For you, first state: nothing saved yet. Same gold panel as the Get inspired button, with two posters peeking over the top edge. */
@@ -746,7 +744,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Not interested</span></button><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button></div></div>
   <div class="acts">
     <button type="button" class="act skip" id="actSkip" aria-label="Skip"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></i>Skip</button>
-    <button type="button" class="act small undo" id="actUndo" aria-label="Undo last swipe" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
+    <button type="button" class="act small undo" id="actUndo" aria-label="Undo the last choice" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
     <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg></i>Liked it</button>
   </div>
 </dialog>
@@ -756,7 +754,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.8";
+const APP_VERSION = "2.4.9";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1154,8 +1152,9 @@ wireDrawer(sheet, $("closeSheet"));
 // Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only `scroller` scrolls.
 // A downward drag that starts in the upper part of the drawer (or any downward drag while the content is at its top)
 // moves the drawer. It closes after being dragged down 20% of its height, or on a quick flick down; otherwise it springs back.
-function enableDragClose(dlg, scroller, topOnly){ // topOnly: only a drag that starts in the top bar closes it (the swipe overlay uses the rest)
-  const ZONE = topOnly ? 56 : 150, CLOSE_SHARE = 0.2;
+// cardGrab (swipe overlay only): the drag on the swipe card, if there is one. That card decides if the drag is sideways (its own) or down (this drawer).
+function enableDragClose(dlg, scroller, cardGrab){
+  const ZONE = 150, CLOSE_SHARE = 0.2;
   let startX = 0, startY = null, mode = null, inZone = false, outside = false, scroll0 = 0, lastY = 0, lastT = 0, speed = 0, dragY = 0; // speed: px/ms, down is positive
   const move = dy => { dragY = Math.max(0, dy); dlg.style.transform = "translateY(" + dragY + "px)"; };
   dlg.addEventListener("touchstart", e => {
@@ -1165,17 +1164,21 @@ function enableDragClose(dlg, scroller, topOnly){ // topOnly: only a drag that s
     startX = t.clientX; startY = lastY = t.clientY; lastT = e.timeStamp; speed = 0; dragY = 0;
     scroll0 = scroller.scrollTop;
     outside = t.clientY < r.top || t.clientX < r.left || t.clientX > r.right; // on the dimmed area behind the drawer
-    inZone = startY - r.top < (topOnly ? dlg.querySelector(".top").offsetHeight + 4 : ZONE);
+    inZone = startY - r.top < ZONE;
   }, {passive:true});
   dlg.addEventListener("touchmove", e => {
     if(startY == null) return;
     if(outside){ e.preventDefault(); return; } // never scroll the page behind
     const y = e.touches[0].clientY, dy = y - startY;
     if(e.timeStamp > lastT){ speed = 0.6 * (y - lastY) / (e.timeStamp - lastT) + 0.4 * speed; lastY = y; lastT = e.timeStamp; }
-    const dx = Math.abs(e.touches[0].clientX - startX);
+    const dx = Math.abs(e.touches[0].clientX - startX), card = cardGrab && cardGrab();
+    if(mode == null && card){
+      if(!card.axis) return; // not clear yet
+      if(card.axis === "x") mode = "side";
+    }
     if(mode == null && dx > 4 && dx > Math.abs(dy)) mode = "side"; // swiping a row sideways (the faces) never moves the drawer
     if(mode == null && Math.abs(dy) > 4){
-      mode = dy > 0 && (inZone || (!topOnly && scroll0 <= 0)) ? "drag" : "scroll";
+      mode = dy > 0 && (inZone || scroll0 <= 0) ? "drag" : "scroll";
       if(mode === "drag") dlg.style.transition = "none";
     }
     if(mode === "drag"){ e.preventDefault(); move(dy); }
@@ -2745,27 +2748,27 @@ function paintStatus(){
 function updateInspireUI(){
   $("actUndo").disabled = !inspire.trail.length;
 }
-// p goes from -1 (fully left) to 1 (fully right), u from 0 to 1 (swiped up), d from 0 to 1 (swiped down = Watchlist): the tags, the buttons and the cards behind react to the drag.
-function dragProgress(p, u = 0, d = 0){ // d: 0 to 1, swiped down (Watchlist)
-  const [a, b, c] = inspire.deck.map(x => x.node), m = Math.max(Math.abs(p), u, d);
-  if(a){
-    a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p);
-    a.querySelector(".tag.seen").style.opacity = u; a.querySelector(".tag.mark").style.opacity = d;
-  }
+// p goes from -1 (fully left) to 1 (fully right): the tags, the buttons and the cards behind react to the drag.
+function dragProgress(p){
+  const [a, b, c] = inspire.deck.map(x => x.node), m = Math.abs(p);
+  if(a){ a.querySelector(".tag.yes").style.opacity = Math.max(0, p); a.querySelector(".tag.no").style.opacity = Math.max(0, -p); }
   if(b) b.style.setProperty("--i", 1 - m * .8);
   if(c) c.style.setProperty("--i", 2 - m * .6);
-  $("actMark").classList.toggle("hot", d > .6);
-  for(const [id, on, amount] of [["actLike", p > .6, Math.max(0, p)], ["actSkip", p < -.6, Math.max(0, -p)], ["actSeen", u > .6, u]]){
+  for(const [id, amount] of [["actLike", Math.max(0, p)], ["actSkip", Math.max(0, -p)]]){
     const btn = $(id);
-    btn.classList.toggle("hot", on);
+    btn.classList.toggle("hot", amount > .6);
     btn.firstElementChild.style.setProperty("--s", 1 + amount * .14);
   }
 }
-// Where a card goes when it leaves: kind "pass" = left, "like" = right, "seen" = up, "mark" = down (Watchlist). dx/dy: where the finger left it.
+// Where a card goes when it leaves: "like" = right, "seen" (Skip) = left. dx/dy: where the finger left it.
+// The two that are buttons only never leave up or down, because that would look like a swipe: "mark" shrinks into the Watchlist button, "pass" (Not interested) fades where it is.
 function exitTransform(kind, dx = 0, dy = 0){
-  if(kind === "mark") return "translate(" + dx * .5 + "px," + innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)"; // Watchlist leaves downward, so it never looks like Skip (up)
-  if(kind === "pass") return "translate(" + dx * .5 + "px," + -innerHeight * .9 + "px) rotate(" + dx * .02 + "deg)";
-  const dir = kind === "like" ? 1 : -1; // "seen" (Skip) leaves to the left
+  if(kind === "pass") return "scale(.8)";
+  if(kind === "mark"){
+    const a = deckEl.getBoundingClientRect(), b = $("actMark").getBoundingClientRect();
+    return "translate(" + (b.left + b.width / 2 - a.left - a.width / 2) + "px," + (b.top + b.height / 2 - a.top - a.height / 2) + "px) scale(.12)";
+  }
+  const dir = kind === "like" ? 1 : -1;
   return "translate(" + dir * innerWidth * .9 + "px," + (dy * .4 + (dx ? 0 : -24)) + "px) rotate(" + dir * 24 + "deg)";
 }
 
@@ -2804,13 +2807,14 @@ function refreshTaste(){
   st.fresh = new Set(["taste", "related"]);
 }
 
-// Sends the top card away. kind: "pass" (Not for me), "like" or "seen" (Seen it). All three hide the title from the stack for good;
-// only Like and Not for me teach your interests, and the line under the cards says what changed.
+// Sends the top card away. kind: "like", "seen" (Skip), "pass" (Not interested) or "mark" (Watchlist). All hide the title from the stack for good;
+// only Liked it and Not interested teach your interests, and the line under the cards says what changed.
 function commit(kind, dx = 0, dy = 0){
   const st = inspire, top = st.deck.shift();
   if(!top) return;
   const node = top.node, key = knownKey(top.m);
-  node.classList.remove("drag", "back"); node.classList.add("out");
+  node.classList.remove("back", "deal"); void node.offsetWidth; // "deal" holds the opacity: without this the card vanishes instead of fading
+  node.classList.remove("drag"); node.classList.add("out");
   node.querySelector(".tag." + {seen:"no", like:"yes", pass:"seen", mark:"mark"}[kind]).style.opacity = 1;
   node.style.transform = exitTransform(kind, dx, dy);
   setTimeout(() => node.remove(), 420);
@@ -2855,14 +2859,15 @@ function undoSwipe(){
   updateInspireUI();
 }
 
-// Dragging the top card (pointer events: finger or mouse).
+// Dragging the top card (pointer events: finger or mouse). Only sideways moves the card: left = Skip, right = Liked it.
+// The first 10px decide the direction and it stays that way: a drag down belongs to the drawer (it closes), up does nothing.
 let grab = null;
 deckEl.addEventListener("pointerdown", e => {
   const top = inspire.deck[0];
   if(!top || e.button > 0 || !top.node.contains(e.target)) return;
   top.node.classList.remove("back");
   top.node.classList.add("drag"); deckEl.classList.add("dragging");
-  grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, lt:e.timeStamp, v:0, vy:0, dx:0, dy:0, moved:false, w:top.node.offsetWidth, node:top.node};
+  grab = {id:e.pointerId, x:e.clientX, y:e.clientY, lx:e.clientX, lt:e.timeStamp, v:0, dx:0, dy:0, axis:null, moved:false, w:top.node.offsetWidth, node:top.node};
   try{ deckEl.setPointerCapture(e.pointerId); }catch{}
 });
 deckEl.addEventListener("pointermove", e => {
@@ -2871,28 +2876,22 @@ deckEl.addEventListener("pointermove", e => {
   if(!g.moved && Math.hypot(g.dx, g.dy) > 6) g.moved = true;
   if(e.timeStamp > g.lt){
     const dt = e.timeStamp - g.lt;
-    g.v = .6 * (e.clientX - g.lx) / dt + .4 * g.v; g.vy = .6 * (e.clientY - g.ly) / dt + .4 * g.vy; // px per ms
-    g.lx = e.clientX; g.ly = e.clientY; g.lt = e.timeStamp;
+    g.v = .6 * (e.clientX - g.lx) / dt + .4 * g.v; // px per ms
+    g.lx = e.clientX; g.lt = e.timeStamp;
   }
-  if(!g.moved) return;
-  // Up and down follow the finger fully; sideways also tilts. How "up" (u) or "down" (dn) it is fades the sideways tags out, so they never show together.
-  g.node.style.transform = "translate(" + g.dx + "px," + g.dy + "px) rotate(" + g.dx / g.w * 16 + "deg)";
+  if(!g.axis && Math.hypot(g.dx, g.dy) > 10) g.axis = Math.abs(g.dx) >= Math.abs(g.dy) ? "x" : "y";
+  if(g.axis !== "x") return;
+  g.node.style.transform = "translate(" + g.dx + "px," + g.dy * .4 + "px) rotate(" + g.dx / g.w * 16 + "deg)";
   g.node.style.setProperty("--gx", 50 - g.dx / g.w * 70 + "%");
-  const u = Math.max(0, Math.min(1, (-g.dy - Math.abs(g.dx) * .6) / (g.node.offsetHeight * .25)));
-  const dn = Math.max(0, Math.min(1, (g.dy - Math.abs(g.dx) * .6) / (g.node.offsetHeight * .25)));
-  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))) * (1 - u - dn), u, dn);
+  dragProgress(Math.max(-1, Math.min(1, g.dx / (g.w * .35))));
 });
 function releaseGrab(e, cancelled){
   if(!grab || e.pointerId !== grab.id) return;
   const g = grab; grab = null;
   g.node.classList.remove("drag"); deckEl.classList.remove("dragging");
   if(!cancelled && !g.moved){ const top = inspire.deck[0]; if(top && top.node === g.node) openSheet(top.m); return; } // a tap opens the details
-  const h = g.node.offsetHeight, mostlyUp = g.dy < 0 && -g.dy > Math.abs(g.dx) * 1.2;
-  const goUp = !cancelled && mostlyUp && (-g.dy > h * .25 || (g.vy < -.6 && -g.dy > 30));
-  const mostlyDown = g.dy > 0 && g.dy > Math.abs(g.dx) * 1.2;
-  const goDown = !cancelled && mostlyDown && (g.dy > h * .25 || (g.vy > .6 && g.dy > 30));
-  const goSide = !cancelled && !mostlyUp && !mostlyDown && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
-  if((goUp || goDown || goSide) && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(goUp ? "pass" : goDown ? "mark" : g.dx > 0 ? "like" : "seen", g.dx, g.dy); return; }
+  const go = !cancelled && g.axis === "x" && (Math.abs(g.dx) > g.w * .32 || (Math.abs(g.v) > .6 && Math.abs(g.dx) > 30));
+  if(go && inspire.deck[0] && inspire.deck[0].node === g.node){ commit(g.dx > 0 ? "like" : "seen", g.dx, g.dy); return; }
   g.node.classList.add("back"); g.node.style.transform = ""; g.node.style.removeProperty("--gx");
   dragProgress(0);
   setTimeout(() => g.node.classList.remove("back"), 520);
@@ -2902,15 +2901,13 @@ deckEl.addEventListener("pointercancel", e => releaseGrab(e, true));
 deckEl.addEventListener("lostpointercapture", e => releaseGrab(e, true));
 $("actSkip").onclick = () => commit("seen"); // left: Skip
 $("actSeen").onclick = () => commit("pass"); // Not interested
-$("actMark").onclick = () => commit("mark"); // saves it to the watchlist and moves on (the card leaves downward)
+$("actMark").onclick = () => commit("mark"); // saves it to the watchlist and moves on (the card shrinks into this button)
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
   if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
   if(e.key === "ArrowLeft"){ e.preventDefault(); commit("seen"); }
   else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
-  else if(e.key === "ArrowUp"){ e.preventDefault(); commit("pass"); }
-  else if(e.key === "ArrowDown"){ e.preventDefault(); commit("mark"); }
 });
 
 // The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
@@ -2957,7 +2954,7 @@ inspireDlg.addEventListener("close", () => {
   if(history.state && history.state.insp) history.back();
 });
 wireDrawer(inspireDlg, $("closeInspire"));
-enableDragClose(inspireDlg, deckEl, true);
+enableDragClose(inspireDlg, deckEl, () => grab); // swiping down anywhere closes it, like the other drawers
 // Nothing in this overlay scrolls, so a touch never scrolls the page behind it (the country menu may scroll itself).
 inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
 
