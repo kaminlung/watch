@@ -1,0 +1,58 @@
+// Link previews (WhatsApp, iMessage and so on). Runs on Cloudflare Pages, only for the start page "/".
+// Chat apps read the page but do not run its JavaScript, so for a shared link (?movie=ID, ?tv=ID or ?person=ID)
+// this puts the title and picture into the page before it is sent. Everything else is the normal index.html.
+// If TMDB is slow or fails, the normal page is sent without a preview.
+const IMG = "https://image.tmdb.org/t/p/";
+const JOBS = {Acting:"Actor", Directing:"Director", Writing:"Writer", Production:"Producer"};
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+
+export function sharedItem(url){
+  const q = new URL(url).searchParams, kind = ["tv", "movie", "person"].find(k => q.has(k)); // same order as openFromLink
+  return kind && /^\d{1,9}$/.test(q.get(kind)) ? {kind, id:q.get(kind)} : null;
+}
+
+export function previewTags({kind, id}, d, origin){
+  const name = d.title || d.name;
+  if(!name) return "";
+  const year = (d.release_date || d.first_air_date || "").slice(0, 4);
+  // The wide picture gives a big preview in WhatsApp; a poster or a portrait photo gives a small one next to the text.
+  const wide = kind !== "person" && d.backdrop_path;
+  const image = wide ? IMG + "w1280" + d.backdrop_path
+    : d.poster_path ? IMG + "w500" + d.poster_path
+    : d.profile_path ? IMG + "h632" + d.profile_path : "";
+  const text = kind === "person"
+    ? [JOBS[d.known_for_department], "See where to watch their movies and shows"].filter(Boolean).join(" · ")
+    : "See where to watch this " + (kind === "tv" ? "show" : "movie");
+  const tags = {
+    "og:type": kind === "person" ? "profile" : kind === "tv" ? "video.tv_show" : "video.movie",
+    "og:site_name": "Where to watch",
+    "og:url": origin + "/?" + kind + "=" + id,
+    "og:title": name + (year ? " (" + year + ")" : ""),
+    "og:description": text,
+  };
+  if(image) tags["og:image"] = image;
+  if(wide){ tags["og:image:width"] = "1280"; tags["og:image:height"] = "720"; }
+  return Object.entries(tags).map(([k, v]) => '\n<meta property="' + k + '" content="' + esc(v) + '">').join("")
+    + '\n<meta name="twitter:card" content="' + (wide ? "summary_large_image" : "summary") + '">';
+}
+
+export async function onRequestGet({request, env, next}){
+  const item = sharedItem(request.url);
+  if(!item) return next();
+  const {origin} = new URL(request.url);
+  const page = await env.ASSETS.fetch(new Request(origin + "/")); // a fresh request, so it never answers "304 not changed" without a page
+  if(!page.ok) return page;
+  let html = await page.text();
+  try{
+    const key = html.match(/TMDB_KEY = "(\w+)"/)[1]; // the same key the app uses, so it is changed in one place
+    const r = await fetch("https://api.themoviedb.org/3/" + item.kind + "/" + item.id + "?api_key=" + key,
+      {signal:AbortSignal.timeout(2500), cf:{cacheTtl:86400, cacheEverything:true}});
+    if(r.ok){
+      const tags = previewTags(item, await r.json(), origin);
+      html = html.replace("</title>", m => m + tags);
+    }
+  }catch{}
+  const headers = new Headers(page.headers);
+  headers.delete("etag"); headers.delete("content-length"); // they belong to the unchanged file
+  return new Response(html, {status:200, headers});
+}
