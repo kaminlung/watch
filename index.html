@@ -595,7 +595,30 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 #tabbar{transition:width .42s var(--ease),opacity .2s .25s,visibility 0s .25s}
 html:has(input:not([type=range]):focus) #tabbar{opacity:0;visibility:hidden;transition:none}
 }
-@media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg{transition:none!important}}
+/* ---------- Search button: gold, next to the bottom bar, whenever the search field itself is not in view ---------- */
+/* Bar and button are centred together, so the bar moves aside by half of (8px space + 56px button) when the button comes out of it. */
+#searchBtn{position:fixed;left:calc(50% + var(--barw,214px) / 2 - 24px);bottom:max(12px,env(safe-area-inset-bottom));z-index:29;display:grid;place-items:center;width:56px;height:56px;padding:0;border-radius:50%;background:linear-gradient(135deg,#f0cd83,#d4a14a);color:#1a1203;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 36px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateX(-40px) scale(.5);--ease:cubic-bezier(.3,.85,.25,1);transition:transform .42s var(--ease),opacity .2s,visibility 0s .2s}
+#searchBtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* It opens search as a layer over the page you are on (under the bottom bar). The page stays visible, blurred, until there are results. */
+.flyer{position:fixed;left:0;top:0;z-index:31;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#f0cd83,#d4a14a);color:#1a1203;pointer-events:none}
+.flyer svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.flying #searchBtn{opacity:0!important;transition:none!important}
+.flying #slayer form button:not(.clear){opacity:0}
+#sback{position:fixed;inset:0;z-index:27;background:rgba(9,9,11,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#sback::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:0;transition:opacity .25s}
+#slayer.has+#sback::after{opacity:.86}
+#slayer{position:fixed;inset:0;z-index:28;overflow-y:auto;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
+#slayer .sin{max-width:640px;min-height:calc(100% + 1px);margin:0 auto;padding:max(20px,calc(var(--clear) + 8px)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))} /* always 1px to scroll, so a swipe never moves the page behind it */
+.sbtn-on #searchBtn{opacity:1;visibility:visible;transform:none;transition:transform .42s var(--ease),opacity .2s,visibility 0s}
+.sbtn-on #searchBtn:active{transform:scale(.94);transition:transform .1s}
+.sbtn-on #tabbar{translate:calc(-50% - 32px) 0}
+#tabbar{transition:width .42s var(--ease),translate .42s var(--ease)}
+@media(hover:none) and (pointer:coarse){
+#tabbar{transition:width .42s var(--ease),translate .42s var(--ease),opacity .2s .25s,visibility 0s .25s}
+html:has(input:not([type=range]):focus) #searchBtn{opacity:0;visibility:hidden;transition:none}
+html.layer-on:has(input:focus) #tabbar{transition:opacity .16s,visibility 0s .16s}
+}
+@media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg,#searchBtn{transition:none!important}}
 body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
@@ -640,6 +663,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
     <h1>Where to <span>watch</span></h1>
   </div>
   <section class="page" id="pgHome">
+  <div id="sslot">
   <div class="sbox">
   <form id="f" role="search" autocomplete="off">
     <input id="q" name="movie-search" type="search" inputmode="search" placeholder="Search movies, shows or people" aria-label="Search movies, shows, people or an IMDb link"
@@ -655,6 +679,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div class="recent" id="recent" hidden></div>
   </div>
   <div id="results"></div>
+  </div>
   <div id="home" class="home"></div>
   </section>
   <section class="page" id="pgBrowse" hidden></section>
@@ -680,6 +705,9 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <button type="button" class="tab" data-p="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM15 4h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5a1 1 0 011-1zM5 14h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4a1 1 0 011-1zM15 14h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4a1 1 0 011-1z"/></svg><span>Browse</span></button>
   <button type="button" class="tab" data-p="you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 21a7.5 7.5 0 0115 0"/></svg><span>For you</span></button>
 </nav>
+<button type="button" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<div id="slayer" hidden><div class="sin"></div></div>
+<div id="sback" hidden></div>
 
 <dialog id="sheet" tabindex="-1" aria-label="Where to watch this movie">
   <div class="top" id="grab">
@@ -869,10 +897,10 @@ let currentMovie = 0; // ignores slow answers for a movie the person has already
 let searchRun = 0, searchTimer = 0, searchAbort = null;
 async function runSearch(q){
   const mine = ++searchRun;
-  if(!$("results").firstChild || !$("home").hidden){ // first answer: placeholder rows, so the page does not jump when it arrives (older results stay until the new ones are in)
+  if(!$("results").firstChild || !searching()){ // first answer: placeholder rows, so the page does not jump when it arrives (older results stay until the new ones are in)
     const box = el("div", "groups"); box.setAttribute("aria-busy", "true"); box.setAttribute("aria-label", "Searching");
     box.append(sh("line", "width:90px;height:12px;margin:6px 0 4px"), skeletonRows(5));
-    $("home").hidden = true;
+    hideHome();
     $("results").replaceChildren(box);
   }
   if(searchAbort) searchAbort.abort();
@@ -880,7 +908,7 @@ async function runSearch(q){
   try{
     const found = await searchAll(q, searchAbort.signal);
     if(mine !== searchRun) return;
-    $("home").hidden = true;
+    hideHome();
     if(!found.movies.length && !found.people.length){ $("results").replaceChildren(el("p", "note", imdbIdIn(q) ? "That IMDb link wasn't found." : "Nothing found. Try another title or name.")); return; }
     const check = onYourServices(found.movies); // which results stream on your services
     const lines = await Promise.race([check, new Promise(res => setTimeout(() => res(null), 2000))]); // slow: show the results now, sort them when the answer is in
@@ -889,14 +917,14 @@ async function runSearch(q){
     if(imdbIdIn(q)) openSheet(found.movies[0]); // an exact link: open the title straight away
   }catch(err){
     if(err.name === "AbortError" || mine !== searchRun) return;
-    $("home").hidden = true;
+    hideHome();
     $("results").replaceChildren(el("p", "note err", errorMessage(err)));
   }
 }
 $("q").addEventListener("input", () => {
   clearTimeout(searchTimer);
   const q = $("q").value.trim();
-  if(!q){ if($("home").hidden) clearResults(); return; }
+  if(!q){ if(searching()) clearResults(); return; }
   if(q.length < 2) return;
   searchTimer = setTimeout(() => runSearch(q), 250);
 });
@@ -3466,10 +3494,11 @@ function showPage(p){
   if(p === "browse" && !gridStarted) loadGrid(); // the grid waits until Browse is first opened
   history.replaceState(history.state, "", p === "home" ? location.pathname + location.search : "#" + p);
   scrollTo({top:pageScroll[p] || 0, behavior:"instant"});
+  syncSearchBtn();
   updateSticky();
   requestAnimationFrame(updateSticky);
 }
-document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => showPage(t.dataset.p); });
+document.querySelectorAll("#tabbar .tab").forEach(t => { t.onclick = () => { if(layerOn) closeLayer(true); showPage(t.dataset.p); }; });
 const startPage = location.hash.slice(1);
 $("ver").textContent = "v" + APP_VERSION;
 watchSticky($("ysent"), $("ybar"), () => statusBar());
@@ -3500,7 +3529,8 @@ function measureBar(){ // the bar's own width, so it can shrink from it and grow
 }
 measureBar(); document.fonts?.ready.then(measureBar);
 const typing = () => document.activeElement === $("q");
-const searching = () => page === "home" && $("home").hidden;
+const searching = () => layerOn || (page === "home" && $("home").hidden);
+const hideHome = () => { if(!layerOn) $("home").hidden = true; }; // in the layer the page behind it stays as it is
 let barTimer = 0;
 function syncBar(wait = 0){
   clearTimeout(barTimer);
@@ -3508,11 +3538,11 @@ function syncBar(wait = 0){
   if(!on){ root.classList.remove("closing-on"); return; }
   barTimer = setTimeout(() => { if(searching() && !(touch.matches && typing())) root.classList.add("closing-on"); }, wait);
 }
-new MutationObserver(() => syncBar(touch.matches ? 320 : 0)).observe($("home"), {attributes:true, attributeFilter:["hidden"]});
+new MutationObserver(() => { syncBar(touch.matches ? 320 : 0); syncSearchBtn(); }).observe($("home"), {attributes:true, attributeFilter:["hidden"]});
 $("q").addEventListener("focus", () => syncBar());
 $("q").addEventListener("blur", () => {
   syncBar(320); // the keyboard slides away first, then the bar shows and shrinks
-  setTimeout(() => { if(searching() && !typing() && !$("q").value.trim()) closeSearch(); }, 250); // keyboard put away with nothing typed: back to Home
+  setTimeout(() => { if(searching() && !typing() && !$("q").value.trim()) closeSearch(); }, 250); // keyboard put away with nothing typed: back to where you were
 });
 // Scrolling the results puts the keyboard away, so the ✕ can show.
 $("results").addEventListener("touchmove", () => { if(typing()) $("q").blur(); }, {passive:true});
@@ -3526,6 +3556,7 @@ let leaving = false, lockUntil = 0;
 bar.addEventListener("click", e => { if(Date.now() < lockUntil){ e.stopPropagation(); e.preventDefault(); } }, true);
 function closeSearch(){
   if(leaving || !searching()) return;
+  if(layerOn){ closeLayer(); return; }
   leaving = true;
   clearTimeout(barTimer); clearTimeout(searchTimer); searchRun++; if(searchAbort) searchAbort.abort();
   lockUntil = Date.now() + 450;
@@ -3538,6 +3569,79 @@ function closeSearch(){
   $("results").animate([{opacity:1}, {opacity:0}], {duration:140, fill:"none", easing:"ease-in"}).onfinish = done;
 }
 shut.onclick = closeSearch;
+
+/* ================= Search button ================= */
+// The gold button next to the bottom bar opens search as a layer over the page you are on. There is one search: the field and its
+// results move from Home into the layer and back. The button shows on Browse and For you, and on Home once the field is out of view.
+let layerOn = false, fieldInView = true, layerEnd = null;
+const layer = $("slayer"), layerIn = layer.firstChild, sback = $("sback"), sslot = $("sslot"), sbox = sslot.querySelector(".sbox"), mainEl = document.querySelector("main");
+const EASE = "cubic-bezier(.3,.85,.25,1)";
+const syncSearchBtn = () => root.classList.toggle("sbtn-on", !searching() && (page !== "home" || !fieldInView));
+new IntersectionObserver(es => { if(layerOn || sbox.parentNode !== sslot) return; fieldInView = es[es.length - 1].isIntersecting; syncSearchBtn(); }).observe($("f"));
+new MutationObserver(() => layer.classList.toggle("has", !!$("results").firstChild)).observe($("results"), {childList:true});
+
+// The gold button travels between its place in the bottom row and the search icon in the field, and the field unfolds from that icon.
+// The field itself never moves: an iPhone would scroll the page to follow it.
+function fly(opening){
+  const btn = $("searchBtn"), icon = $("f").querySelector("button:not(.clear)").getBoundingClientRect();
+  if(icon.bottom < 0) return []; // field scrolled away: the button just comes out of the bar
+  const low = "translate(" + btn.offsetLeft + "px," + btn.offsetTop + "px)"; // its place, without the transform it hides with
+  const high = "translate(" + (icon.left + icon.width / 2 - 28) + "px," + (icon.top + icon.height / 2 - 28) + "px) scale(" + icon.width / 56 + ")";
+  const f = el("div", "flyer"); f.setAttribute("aria-hidden", "true"); f.append(btn.firstElementChild.cloneNode(true)); document.body.append(f);
+  root.classList.add("flying");
+  const shutClip = "inset(-30px -30px -30px 100%)", openClip = "inset(-30px -30px -30px -30px)", opt = {duration:opening ? 380 : 320, easing:EASE, fill:"both"};
+  const go = f.animate([{transform:opening ? low : high}, {transform:opening ? high : low}], opt);
+  const land = () => { f.remove(); root.classList.remove("flying"); };
+  go.onfinish = go.oncancel = land;
+  return [go, $("f").animate([{clipPath:opening ? shutClip : openClip}, {clipPath:opening ? openClip : shutClip}], opt)];
+}
+function openLayer(){
+  if(Date.now() < lockUntil || searching()) return;
+  layerEnd?.(); // still closing: finish that first
+  const calm = prefersReducedMotion();
+  closeMenu();
+  sslot.style.height = sslot.offsetHeight ? sslot.offsetHeight + "px" : ""; // Home keeps its height while the field is away
+  clearResults(); $("q").value = "";
+  layerOn = true;
+  layerIn.append(sbox, $("results"));
+  layer.hidden = sback.hidden = false; layer.scrollTop = 0;
+  mainEl.inert = true;
+  $("q").focus({preventScroll:true}); // in the tap itself, otherwise an iPhone does not open the keyboard
+  root.classList.add("layer-on");
+  if(!calm){
+    const anims = fly(true); anims[1]?.finished.then(() => anims[1].cancel(), () => {});
+    sback.animate([{opacity:0}, {opacity:1}], {duration:260, easing:"ease-out"});
+    if(!recentEl.hidden) recentEl.animate([{opacity:0, transform:"translateY(-8px)"}, {opacity:1, transform:"none"}], {duration:240, delay:140, fill:"backwards", easing:EASE});
+  }
+  syncSearchBtn(); syncBar();
+}
+function closeLayer(now){
+  if(!layerOn) return;
+  clearTimeout(barTimer); clearTimeout(searchTimer); searchRun++; if(searchAbort) searchAbort.abort();
+  lockUntil = Date.now() + 450;
+  layerOn = false;
+  mainEl.inert = false;
+  $("q").blur(); recentEl.hidden = true;
+  root.classList.remove("closing-on", "layer-on");
+  const calm = now || prefersReducedMotion(), anims = calm ? [] : fly(false);
+  if(!calm) anims.push(sback.animate([{opacity:1}, {opacity:0}], {duration:300, fill:"both", easing:"ease-in-out"}), $("results").animate([{opacity:1}, {opacity:0}], {duration:160, fill:"both"}));
+  if(!calm && anims.length < 4) anims.push(sbox.animate([{opacity:1}, {opacity:0}], {duration:160, fill:"both"}));
+  syncSearchBtn();
+  let timer = 0;
+  const end = layerEnd = () => {
+    if(layerEnd !== end) return;
+    layerEnd = null; clearTimeout(timer);
+    layer.hidden = sback.hidden = true;
+    clearResults(); $("q").value = "";
+    sslot.append(sbox, $("results")); sslot.style.height = "";
+    anims.forEach(a => a.cancel());
+    updateSticky();
+  };
+  if(calm) end(); else timer = setTimeout(end, 330);
+}
+$("searchBtn").onclick = openLayer;
+layer.addEventListener("click", e => { if(!$("results").firstChild && (e.target === layer || e.target === layerIn || e.target === $("results"))) closeLayer(); }); // tap beside the field while nothing is found yet
+document.addEventListener("keydown", e => { if(e.key === "Escape" && layerOn && !document.querySelector("dialog[open]")){ e.preventDefault(); closeLayer(); } });
 
 buildHome();
 updateInterestRow();
