@@ -176,10 +176,10 @@ details.others>summary::after{color:var(--mut)}
 details.others[open]>summary{margin-bottom:12px}
 
 /* ---------- Home carousels ---------- */
-.home h2.sec{display:flex;align-items:center;gap:12px;margin:14px 0 4px;font-size:1.1rem;font-weight:800}
-.sec .ico{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);object-fit:cover;background:var(--line)}
-.sec .flag{display:grid;place-items:center;background:none;font-size:1.3rem;line-height:1}
-.sec svg.ico{padding:7px;background:var(--chip);color:var(--acc)}
+.home h2.sec{display:flex;align-items:center;gap:8px;min-height:32px;margin:14px 0 4px;font-size:1.1rem;font-weight:800}
+.sec .ico{flex:none;width:24px;height:24px}
+.sec .flag{display:grid;place-items:center;font-size:1.25rem;line-height:1}
+.sec svg.ico{color:var(--acc)}
 .home .chiplabel{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px;color:var(--mut);font-size:.95rem}
 .svcbtn{display:inline-flex;align-items:center;gap:4px;min-height:28px;height:28px;padding:0 8px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut)}
 .svcbtn img{display:block;width:16px;height:16px;border-radius:4px}
@@ -754,7 +754,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.9";
+const APP_VERSION = "2.4.11";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -2214,14 +2214,13 @@ addEventListener("scroll", () => {
 const offscreen = "IntersectionObserver" in window ? new IntersectionObserver(es => { for(const e of es) e.target.classList.toggle("paused", !e.isIntersecting); }) : null;
 offscreen?.observe($("f"));
 
-// Line icons for the new rows (trend arrow, gem), in the same tile as the sparkle.
-function rowIcon(key){
-  if(key === "new") return sparkleIcon();
-  if(key === "heart"){ const h = lineIcon(["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"], 24, 2); h.setAttribute("class", "ico"); return h; }
-  const svg = svgIcon(key === "trend" ? ["M3 17l6-6 4 4 8-8", "M15 7h6v6"] : ["M6 3h12l4 6-10 12L2 9z", "M2 9h20M9 3l3 6 3-6M12 21L9 9M12 21l3-12"], "ico");
-  svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "2"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
-  return svg;
-}
+// Filled icons for the row titles (sparkle, heart, gem, flame). They sit straight on the dark page, without a tile.
+const ROW_ICONS = {
+  heart:["M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"],
+  gem:["M6.6 3h2.8l-2 5H2.6z", "M11 3h2l2.2 5H8.8z", "M14.6 3h2.8l4 5h-4.8z", "M2.6 9.6h4.9l2.9 9.6z", "M9.1 9.6h5.8L12 20.8z", "M21.4 9.6h-4.9l-2.9 9.6z"], // facets with gaps, so it still reads as a gem
+  trend:["M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"]
+};
+const rowIcon = key => key === "new" ? sparkleIcon() : svgIcon(ROW_ICONS[key], "ico", {fill:"currentColor"});
 
 // Built once. Changing country only updates the chips' look and the rows' content.
 function buildHome(){
