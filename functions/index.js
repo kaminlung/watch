@@ -21,11 +21,12 @@ export function previewTags({kind, id}, d, origin){
   const name = d.title || d.name;
   if(!name) return "";
   const year = (d.release_date || d.first_air_date || "").slice(0, 4);
-  // The wide picture gives a big preview in WhatsApp; a poster or a portrait photo gives a small one next to the text.
+  // WhatsApp shows upright pictures at full height, which fills the screen. So: the wide picture, or else a square cut
+  // by TMDB (around the face for people; a wide cut takes off hair and chin).
   const wide = kind !== "person" && d.backdrop_path;
   const image = wide ? IMG + "w1280" + d.backdrop_path
-    : d.poster_path ? IMG + "w500" + d.poster_path
-    : d.profile_path ? IMG + "h632" + d.profile_path : "";
+    : d.poster_path ? IMG + "w600_and_h600_bestv2" + d.poster_path
+    : d.profile_path ? IMG + "w600_and_h600_face" + d.profile_path : "";
   // The film's own description, or how a person's biography starts. Without one, a general line.
   const text = shorten(d.overview || d.biography) || (kind === "person"
     ? [JOBS[d.known_for_department], "See where to watch their movies and shows"].filter(Boolean).join(" · ")
@@ -38,7 +39,7 @@ export function previewTags({kind, id}, d, origin){
     "og:description": text,
   };
   if(image) tags["og:image"] = image;
-  if(wide){ tags["og:image:width"] = "1280"; tags["og:image:height"] = "720"; }
+  if(image){ tags["og:image:width"] = wide ? "1280" : "600"; tags["og:image:height"] = wide ? "720" : "600"; }
   return Object.entries(tags).map(([k, v]) => '\n<meta property="' + k + '" content="' + esc(v) + '">').join("")
     + '\n<meta name="twitter:card" content="' + (wide ? "summary_large_image" : "summary") + '">';
 }
