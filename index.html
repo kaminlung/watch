@@ -343,6 +343,7 @@ dialog::backdrop{background:rgba(4,4,6,.55);-webkit-backdrop-filter:blur(10px);b
 .menu button[aria-checked="true"]{color:#fff3d6;font-weight:600}
 .menu i{font-style:normal;color:var(--acc);opacity:0}
 .menu [aria-checked="true"] i{opacity:1}
+.menu .go i{opacity:1;color:var(--mut)}
 /* Filter drawer */
 .ftitle{margin:0}
 .dbody{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
@@ -3057,7 +3058,7 @@ async function drawPills(box){
   const resetBtn = el("button", "ireset", "Reset my changes");
   resetBtn.type = "button";
   const syncReset = () => { resetBtn.hidden = !(add.g.length + add.c.length + mute.g.length + mute.c.length + mute.p.length + ["g", "c", "p"].reduce((n, t) => n + interests.more[t].length, 0)); };
-  // One pill. Tapping opens a small menu: More, Normal or Remove (Remove shows an Undo message).
+  // One pill. Tapping opens a small menu: More, Normal or Remove, for people also View person (Remove shows an Undo message).
   const pill = (type, k, label) => {
     const on = isMore(type, k), b = el("button", "chipb ipill" + (on ? " on" : ""), label);
     b.type = "button";
@@ -3065,7 +3066,8 @@ async function drawPills(box){
     b.setAttribute("aria-label", label + ": " + (on ? "more" : "normal"));
     b.setAttribute("aria-haspopup", "menu");
     const key = type === "p" ? [k, label] : k, learned = type === "p" ? true : L[type].has(k);
-    b.onclick = () => openMenu(b, {items:[["more", "More"], ["normal", "Normal"], ["remove", "Remove"]], multi:false, isOn:v => v === (isMore(type, k) ? "more" : "normal"), pick:v => {
+    b.onclick = () => openMenu(b, {items:[...(type === "p" ? [["view", "View person", true]] : []), ["more", "More"], ["normal", "Normal"], ["remove", "Remove"]], multi:false, isOn:v => v === (isMore(type, k) ? "more" : "normal"), pick:v => {
+      if(v === "view"){ openPerson({id:k, name:label}); return; }
       if(v !== "remove"){ setMore(type, k, v === "more"); redraw(); return; }
       const before = JSON.stringify(interests);
       setMore(type, k, false); setInterest(type, key, false, learned);
@@ -3304,10 +3306,10 @@ function openMenu(anchor, {items, isOn, multi, pick}){
   const m = el("div", "menu");
   m.setAttribute("role", "menu");
   const sync = () => [...m.children].forEach((b, i) => b.setAttribute("aria-checked", String(isOn(items[i][0]))));
-  items.forEach(([v, label]) => {
-    const b = el("button");
-    b.type = "button"; b.setAttribute("role", multi ? "menuitemcheckbox" : "menuitemradio");
-    const tick = el("i"); tick.append(lineIcon(["M5 12.5l4.5 4.5L19 7"], 16, 2.4));
+  items.forEach(([v, label, go]) => { // go: opens something instead of being a choice (an arrow, no tick)
+    const b = el("button", go ? "go" : null);
+    b.type = "button"; b.setAttribute("role", go ? "menuitem" : multi ? "menuitemcheckbox" : "menuitemradio");
+    const tick = el("i"); tick.append(lineIcon([go ? "M9 5l7 7-7 7" : "M5 12.5l4.5 4.5L19 7"], 16, 2.4));
     b.append(el("span", null, label), tick);
     b.onclick = () => { pick(v); sync(); if(!multi) closeMenu(); };
     m.append(b);
