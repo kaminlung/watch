@@ -626,6 +626,13 @@ html:has(input:not([type=range]):focus) #searchBtn{opacity:0;visibility:hidden;t
 html.layer-on:has(input:focus) #tabbar{transition:opacity .16s,visibility 0s .16s}
 }
 @media(prefers-reduced-motion:reduce){#tabbar,#tabbar .tab,#tabbar .shut,#tabbar .shut svg,#searchBtn{transition:none!important}}
+/* ---------- Back to top: glass, above the search button, on Home once you are down among the rows ---------- */
+#topBtn{position:fixed;left:calc(50% + var(--barw,214px) / 2 - 18px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px);z-index:26;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(18,17,16,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 36px rgba(0,0,0,.5);color:var(--fg);opacity:0;visibility:hidden;transform:translateY(20px) scale(.6);transition:transform .32s cubic-bezier(.3,.85,.25,1),opacity .2s,visibility 0s .2s}
+#topBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.top-on #topBtn{opacity:1;visibility:visible;transform:none;transition:transform .32s cubic-bezier(.3,.85,.25,1),opacity .2s,visibility 0s}
+.top-on #topBtn:active{transform:scale(.94);transition:transform .1s}
+html:has(body>#toast.show) #topBtn{opacity:0;visibility:hidden} /* a message uses the same spot */
+@media(prefers-reduced-motion:reduce){#topBtn{transition:none!important}}
 body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 /* Browse page: the title, then straight into the filter bar. The country chip is always there. */
 #pgBrowse .browse{margin-top:-4px} /* lines the filter bar up with the search bar and the For you tabs */
@@ -723,6 +730,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <button type="button" class="tab" data-p="you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 21a7.5 7.5 0 0115 0"/></svg><span>For you</span></button>
 </nav>
 <button type="button" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<button type="button" id="topBtn" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
 <div id="slayer" hidden><div class="sin"></div></div>
 <div id="sback" hidden></div>
 
@@ -761,7 +769,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.5";
+const APP_VERSION = "2.5.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -3628,7 +3636,11 @@ shut.onclick = closeSearch;
 let layerOn = false, fieldInView = true, layerEnd = null;
 const layer = $("slayer"), layerIn = layer.firstChild, sback = $("sback"), sslot = $("sslot"), sbox = sslot.querySelector(".sbox"), mainEl = document.querySelector("main");
 const EASE = "cubic-bezier(.3,.85,.25,1)";
-const syncSearchBtn = () => root.classList.toggle("sbtn-on", !searching() && (page !== "home" || !fieldInView));
+const syncSearchBtn = () => { root.classList.toggle("sbtn-on", !searching() && (page !== "home" || !fieldInView)); syncTopBtn(); };
+// Back to top: on Home, once you have scrolled three quarters of a screen.
+const syncTopBtn = () => root.classList.toggle("top-on", page === "home" && !searching() && scrollY > innerHeight * .75);
+addEventListener("scroll", syncTopBtn, {passive:true});
+$("topBtn").onclick = () => showPage("home"); // same as tapping the Home tab
 new IntersectionObserver(es => { if(layerOn || sbox.parentNode !== sslot) return; fieldInView = es[es.length - 1].isIntersecting; syncSearchBtn(); }).observe($("f"));
 new MutationObserver(() => layer.classList.toggle("has", !!$("results").firstChild)).observe($("results"), {childList:true});
 
