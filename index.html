@@ -479,19 +479,18 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 @keyframes fanL{0%,45%,100%{rotate:-12deg;translate:0 0}55%{rotate:-18deg;translate:-2px -4px}70%{rotate:-12deg;translate:0 0}}
 @keyframes fanR{0%,45%,100%{rotate:9deg;translate:0 0}55%{rotate:15deg;translate:2px -6px}70%{rotate:9deg;translate:0 0}}
 
-#inspire{height:92dvh;max-width:560px;touch-action:none;overscroll-behavior:none}
-@media(min-width:700px){#inspire{height:min(780px,86dvh)}}
-#inspire .top .chipb{position:absolute;left:10px;top:10px;min-height:32px;padding:0 12px;font-size:.85rem;font-weight:600;background:rgba(255,255,255,.12)} /* keep above the phone rules, which move it below the status bar */
-/* On phones it is a full screen (no gap above), so the cards can be as big as the space allows. */
-@media(max-width:699px){
-  #inspire,.app #inspire{height:100dvh;max-height:100dvh;max-width:none;border:0;border-radius:0}
-  #inspire .top{height:calc(52px + var(--clear));padding-top:var(--clear)}
-  #inspire .x{top:calc(var(--clear) + 6px)}
-  #inspire .top .chipb{top:calc(var(--clear) + 10px)}
-}
-#inspire::before{display:none}
+/* Its own page (a tab). It fills the screen behind the small line above the title and the bottom bar; nothing on it scrolls. The big title makes room for the poster. */
+#inspire{position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;--ptop:max(20px,calc(var(--clear) + 8px));padding:calc(var(--ptop) + 30px) 0 calc(max(12px,env(safe-area-inset-bottom)) + 56px + 12px);touch-action:none;overscroll-behavior:none}
+.on-inspire .titlebar{position:relative;z-index:2;width:max-content}
+.on-inspire h1,.on-inspire .credit{display:none}
+#inspire .in{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;max-width:640px;flex:0 1 760px;min-height:0}
+@media(max-width:600px){#inspire{--ptop:calc(env(safe-area-inset-top) + max(20px,5vh))}} /* the same start as main on phones */
+.on-inspire .titlebar>*{color:rgba(244,241,234,.8);text-shadow:0 1px 8px rgba(0,0,0,.5)} /* readable on the colours of any poster */
+#inspire .country{position:absolute;z-index:2;right:max(16px,env(safe-area-inset-right));top:-38px;min-height:32px;padding:0 12px;font-size:.85rem;font-weight:600;background:rgba(255,255,255,.12)}
 #inspire .amb{position:absolute;inset:-30px;z-index:0;pointer-events:none;background:center/cover no-repeat;opacity:0;filter:blur(38px) saturate(150%);transform:scale(1.15);transition:opacity .8s ease}
+#inspire .glow{position:absolute;inset:0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)} /* fades into the page colour, which is all an iPhone paints at the very bottom */
 #inspire .amb.on{opacity:.55}
+#inspire .glow::after{content:"";position:absolute;inset:0 0 auto;height:140px;background:linear-gradient(rgba(9,9,11,.6),transparent)}
 #inspire .stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;margin:8px 16px 0;padding-bottom:16px}
 #inspire .deck{position:relative;flex:none;width:min(100cqw,calc((100cqh - 71px) * 2 / 3));aspect-ratio:2/3;touch-action:none;user-select:none;-webkit-user-select:none}
 .scard{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#17140f;border:1px solid rgba(255,255,255,.22);box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25);cursor:grab;will-change:transform;
@@ -530,6 +529,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 /* Bookmark: a wide secondary button right under the cards (the stack peeks out about 40px below the top card, hence the gap). */
 #inspire .mrow{flex:none;display:flex;gap:10px;justify-content:center;margin-top:27px}
 #inspire .markbtn{position:relative;z-index:2;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:rgba(12,11,10,.55);color:var(--fg);font-size:.92rem;font-weight:600;-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);transition:background-color .2s,border-color .2s,color .2s,transform .1s}
+@media(max-width:359px){#inspire .mrow{gap:8px}#inspire .markbtn{gap:6px;padding:0 11px;font-size:.84rem}}
 #inspire .markbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #inspire .markbtn.on{color:#f6dc9b;border-color:rgba(246,220,155,.5);background:rgba(246,220,155,.12)}
 #inspire .markbtn.on svg{fill:currentColor}
@@ -539,7 +539,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .inote.show{opacity:1;translate:-50% 0}
 #inspire .inote svg{flex:none;width:14px;height:14px}
 @media(prefers-reduced-motion:reduce){#inspire .inote{transition:none}}
-#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:0 16px max(16px,env(safe-area-inset-bottom))}
+#inspire .acts{position:relative;z-index:1;flex:none;display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:0 16px}
 #inspire .act{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--fg);font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 #inspire .act i{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid var(--line);background:rgba(12,11,10,.55);-webkit-backdrop-filter:var(--glass);backdrop-filter:var(--glass);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4);transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s;transform:scale(var(--s,1))}
 #inspire .act svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -550,7 +550,8 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 #inspire .act.small svg{width:20px;height:20px}
 #inspire .act.small{color:var(--mut)}
 #inspire .act:disabled{opacity:.35}
-@media(max-height:640px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
+@media(max-height:480px){#inspire .in{flex-direction:row;align-items:center}#inspire .stage{align-self:stretch;padding-bottom:0}} /* phone held sideways: the round buttons sit beside the card */
+@media(max-height:720px){#inspire .act i{width:54px;height:54px}#inspire .act.small i{width:40px;height:40px}}
 /* For you, first state: nothing saved yet. Same gold panel as the Get inspired button, with two posters peeking over the top edge. */
 .first{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;margin:calc(var(--lead) + 40px) 0 0;padding:0 22px 22px;border-radius:22px;text-align:center;color:#1a1203}
 .first .bg{border-radius:22px}
@@ -584,7 +585,7 @@ button.cc.more:focus:not(:focus-visible){outline:none}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .page[hidden]{display:none}
 #tabbar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));z-index:30;translate:-50% 0;display:flex;gap:2px;width:max-content;max-width:calc(100% - 32px);padding:4px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(18,17,16,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 36px rgba(0,0,0,.5)}
-#tabbar .tab{position:relative;flex:none;display:grid;justify-items:center;align-content:center;gap:1px;min-width:64px;min-height:46px;padding:0 14px;border-radius:99px;background:none;color:var(--mut);font-size:.66rem;font-weight:600;letter-spacing:.02em;transition:color .2s,background-color .25s,box-shadow .25s}
+#tabbar .tab{position:relative;flex:none;display:grid;justify-items:center;align-content:center;gap:1px;min-width:clamp(54px,16vw,64px);min-height:46px;padding:0 6px;border-radius:99px;background:none;color:var(--mut);font-size:.66rem;font-weight:600;letter-spacing:.02em;transition:color .2s,background-color .25s,box-shadow .25s}
 #tabbar .tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #tabbar .tab[aria-current="page"]{color:#fff3d6;background:linear-gradient(180deg,rgba(246,220,155,.3),rgba(224,180,90,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 18px rgba(224,180,90,.22)}
 #tabbar .tab[aria-current="page"] svg{color:#f6dc9b}
@@ -693,6 +694,18 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div id="home" class="home"></div>
   </section>
   <section class="page" id="pgBrowse" hidden></section>
+  <section class="page" id="inspire" aria-label="Get inspired: swipe through picks" hidden>
+    <div class="glow" aria-hidden="true"><div class="amb"></div><div class="amb"></div></div>
+    <div class="in">
+    <button type="button" class="chipb dd country" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
+    <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Not interested</span></button><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button></div></div>
+    <div class="acts">
+      <button type="button" class="act skip" id="actSkip" aria-label="Skip"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></i>Skip</button>
+      <button type="button" class="act small undo" id="actUndo" aria-label="Undo the last choice" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
+      <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg></i>Liked it</button>
+    </div>
+    </div>
+  </section>
   <section class="page" id="pgYou" hidden>
     <div class="stick-sentinel" id="ysent"></div>
     <div class="stickybar ybar" id="ybar">
@@ -713,6 +726,7 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
 <nav id="tabbar" aria-label="Pages">
   <button type="button" class="tab" data-p="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></button>
   <button type="button" class="tab" data-p="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM15 4h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5a1 1 0 011-1zM5 14h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4a1 1 0 011-1zM15 14h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4a1 1 0 011-1z"/></svg><span>Browse</span></button>
+  <button type="button" class="tab" data-p="inspire"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9.5" y="4" width="10.5" height="15.5" rx="2" transform="rotate(8 14.75 11.75)"/><path d="M6.6 6.3l-2 .6a1.6 1.6 0 00-1 2l3.2 10.3"/></svg><span>Inspire</span></button>
   <button type="button" class="tab" data-p="you"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 21a7.5 7.5 0 0115 0"/></svg><span>For you</span></button>
 </nav>
 <button type="button" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
@@ -750,27 +764,12 @@ body>#toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 66px)}
   <div class="dbody" id="pbody"></div>
 </dialog>
 
-<dialog id="inspire" aria-label="Get inspired: swipe through picks">
-  <div class="amb" aria-hidden="true"></div><div class="amb" aria-hidden="true"></div>
-  <div class="top">
-    <span class="handle"></span>
-    <button type="button" class="chipb dd" id="inspireCountry" aria-haspopup="menu" aria-label="Country for the picks"></button>
-    <button type="button" class="x" id="closeInspire" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
-  </div>
-  <div class="stage"><p class="inote" id="inspireNote" aria-live="polite"></p><div class="deck" id="deck"></div><div class="mrow"><button type="button" class="markbtn skipbtn" id="actSeen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg><span>Not interested</span></button><button type="button" class="markbtn" id="actMark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg><span>Add to watchlist</span></button></div></div>
-  <div class="acts">
-    <button type="button" class="act skip" id="actSkip" aria-label="Skip"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></svg></i>Skip</button>
-    <button type="button" class="act small undo" id="actUndo" aria-label="Undo the last choice" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i>Undo</button>
-    <button type="button" class="act like" id="actLike" aria-label="Liked it"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 000-7.8z"/></svg></i>Liked it</button>
-  </div>
-</dialog>
-
 <div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
 
 <script>
 /* ================= Settings ================= */
 // Version shown next to the small line above the title. Small fix: +0.01 (1.10 > 1.11). Bigger change: next tenth (1.10 > 1.20). Big overhaul: 2.00. Keep the history in CLAUDE.md.
-const APP_VERSION = "2.4.14";
+const APP_VERSION = "2.5.1";
 // Streaming Availability key (RapidAPI). Optional: adds subtitle info.
 const API_KEY = "YOUR_RAPIDAPI_KEY_HERE";
 // TMDB key: movie search, posters, and streaming data when there is no key above.
@@ -1142,7 +1141,7 @@ window.addEventListener("popstate", () => {
   stepping = false;
   const want = history.state || {};
   pile.slice(wantDrawers()).forEach(slideClose);
-  for(const [d, flag] of [[$("filters"), "filters"], [$("inspire"), "insp"]]) if(d.open && !want[flag]) slideClose(d);
+  for(const [d, flag] of [[$("filters"), "filters"]]) if(d.open && !want[flag]) slideClose(d);
   dropEntries(); // a drawer that closed while we were stepping back
 });
 // With a drawer open, the mouse wheel only scrolls inside the drawer's own content; over the dimmed area or the handle it does nothing.
@@ -1168,8 +1167,7 @@ wireDrawer(sheet, $("closeSheet"));
 // Touch dragging (on desktop use the ✕). The handle and ✕ stay fixed; only `scroller` scrolls.
 // A downward drag that starts in the upper part of the drawer (or any downward drag while the content is at its top)
 // moves the drawer. It closes after being dragged down 20% of its height, or on a quick flick down; otherwise it springs back.
-// cardGrab (swipe overlay only): the drag on the swipe card, if there is one. That card decides if the drag is sideways (its own) or down (this drawer).
-function enableDragClose(dlg, scroller, cardGrab){
+function enableDragClose(dlg, scroller){
   const ZONE = 150, CLOSE_SHARE = 0.2;
   let startX = 0, startY = null, mode = null, inZone = false, outside = false, scroll0 = 0, lastY = 0, lastT = 0, speed = 0, dragY = 0; // speed: px/ms, down is positive
   const move = dy => { dragY = Math.max(0, dy); dlg.style.transform = "translateY(" + dragY + "px)"; };
@@ -1187,11 +1185,7 @@ function enableDragClose(dlg, scroller, cardGrab){
     if(outside){ e.preventDefault(); return; } // never scroll the page behind
     const y = e.touches[0].clientY, dy = y - startY;
     if(e.timeStamp > lastT){ speed = 0.6 * (y - lastY) / (e.timeStamp - lastT) + 0.4 * speed; lastY = y; lastT = e.timeStamp; }
-    const dx = Math.abs(e.touches[0].clientX - startX), card = cardGrab && cardGrab();
-    if(mode == null && card){
-      if(!card.axis) return; // not clear yet
-      if(card.axis === "x") mode = "side";
-    }
+    const dx = Math.abs(e.touches[0].clientX - startX);
     if(mode == null && dx > 4 && dx > Math.abs(dy)) mode = "side"; // swiping a row sideways (the faces) never moves the drawer
     if(mode == null && Math.abs(dy) > 4){
       mode = dy > 0 && (inZone || scroll0 <= 0) ? "drag" : "scroll";
@@ -1829,7 +1823,7 @@ function showToast(text, undo){
   toastUndo = undo;
   $("toastText").textContent = text;
   $("toastUndo").hidden = !undo;
-  const host = [sheet, $("inspire"), $("filters")].find(d => d.open) || document.body;
+  const host = [sheet, $("filters")].find(d => d.open) || document.body;
   if(toastEl.parentNode !== host) host.append(toastEl);
   toastEl.classList.remove("show");
   void toastEl.offsetWidth; // restart the slide-in when a new toast replaces an old one
@@ -1983,7 +1977,7 @@ const isFirstState = () => !bookmarks.length && !likes.length && !ghost && !inte
 function buildFirst(){
   const box = el("section", "first"), cards = el("span", "cards"), go = el("button", "start", "Start swiping");
   cards.append(el("i"), el("i")); cards.setAttribute("aria-hidden", "true");
-  go.type = "button"; go.append(svgIcon(["M9 5l7 7-7 7"])); go.onclick = openInspire;
+  go.type = "button"; go.append(svgIcon(["M9 5l7 7-7 7"])); go.onclick = () => showPage("inspire");
   box.append(el("span", "bg"), cards, el("b", null, "Get your own picks"),
     el("p", null, "To get the best suggestions and personal recommendations, use Get inspired to tell us which movies you like and which you don't."), go);
   if(ctaUrls) box.querySelectorAll(".cards i").forEach((c, i) => { c.style.backgroundImage = ctaUrls[i]; });
@@ -2315,8 +2309,8 @@ function applyRows(){
   });
 }
 /* ================= Inspire: swipe through picks ================= */
-// The gold button under the search bar opens an overlay of poster cards. Swipe left = not for me (hidden for good, and it nudges the taste
-// profile away from that title's genres), right = like, up = seen it. A wide Bookmark button sits under the cards. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
+// The Inspire tab (and the gold button on Home) shows poster cards. Swipe left = Skip, right = Liked it; up and down do nothing.
+// Not interested and Add to watchlist are buttons under the cards. Picks come from TMDB discover (the five services, subscription, in the chosen country), mixed from four pools:
 // your taste (bookmarks), made in the chosen country, related people, and a little randomness (see activeMix).
 // Every icon built in JavaScript comes from here (DOM calls, no innerHTML). attrs: extra SVG attributes such as width or fill.
 function svgIcon(paths, cls, attrs){
@@ -2336,7 +2330,7 @@ function buildCta(){
   cards.setAttribute("aria-hidden", "true");
   ct.append(el("b", null, "Get inspired"), el("small", null, "Swipe left to skip, right to like"));
   b.append(el("span", "bg"), cards, ct, svgIcon(["M9 5l7 7-7 7"], "go"));
-  b.onclick = openInspire;
+  b.onclick = () => showPage("inspire");
   return b;
 }
 // The two little cards on the button show real posters, from the first row that loads.
@@ -2349,7 +2343,8 @@ function ctaPosters(list){
   cards.forEach((c, i) => { c.style.backgroundImage = ctaUrls[i % 2]; });
 }
 
-const inspireDlg = $("inspire"), deckEl = $("deck"), ambs = [...inspireDlg.querySelectorAll(".amb")];
+const inspirePage = $("inspire"), deckEl = $("deck"), ambs = [...inspirePage.querySelectorAll(".amb")];
+const inspireOpen = () => !inspirePage.hidden;
 const SEEN_KEY = "seen", BIG_POSTER = "https://image.tmdb.org/t/p/w500";
 let seen = (() => { try{ const a = JSON.parse(localStorage.getItem(SEEN_KEY)); return Array.isArray(a) ? a.filter(k => /^(movie|tv):\d{1,9}$/.test(k)) : []; }catch{ return []; } })();
 const saveSeen = () => { seen = seen.slice(-3000); try{ localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }catch{} };
@@ -2759,7 +2754,7 @@ function fillDeck(fromFetch){
   while(st.deck.length < 3 && st.queue.length){
     const m = st.queue.shift(), node = buildSwipeCard(m);
     st.deck.push({m, node});
-    if(inspireDlg.open) node.classList.add("deal");
+    if(inspireOpen()) node.classList.add("deal");
     deckEl.append(node);
   }
   layoutDeck();
@@ -2899,7 +2894,7 @@ function undoSwipe(){
 }
 
 // Dragging the top card (pointer events: finger or mouse). Only sideways moves the card: left = Skip, right = Liked it.
-// The first 10px decide the direction and it stays that way: a drag down belongs to the drawer (it closes), up does nothing.
+// The first 10px decide the direction and it stays that way: a drag up or down does nothing.
 let grab = null;
 deckEl.addEventListener("pointerdown", e => {
   const top = inspire.deck[0];
@@ -2944,12 +2939,12 @@ $("actMark").onclick = () => commit("mark"); // saves it to the watchlist and mo
 $("actLike").onclick = () => commit("like");
 $("actUndo").onclick = undoSwipe;
 document.addEventListener("keydown", e => {
-  if(!inspireDlg.open || sheet.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
+  if(!inspireOpen() || layerOn || document.querySelector("dialog[open]") || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector(".menu")) return;
   if(e.key === "ArrowLeft"){ e.preventDefault(); commit("seen"); }
   else if(e.key === "ArrowRight"){ e.preventDefault(); commit("like"); }
 });
 
-// The country menu in the overlay's top bar. It starts on the home page's country and stays your own choice once changed.
+// The country menu at the top right. It starts on the home page's country and stays your own choice once changed.
 const inspireCountryBtn = $("inspireCountry");
 function paintInspireCountry(){ inspireCountryBtn.textContent = flag(inspire.region) + " " + inspire.region.toUpperCase(); inspireCountryBtn.setAttribute("aria-label", "Country for the picks: " + countryName(inspire.region)); }
 function resetInspire(cc){
@@ -2966,16 +2961,12 @@ inspireCountryBtn.onclick = () => openMenu(inspireCountryBtn, {
   pick:cc => { if(cc !== inspire.region){ inspire.manual = true; resetInspire(cc); } }
 });
 
-function openInspire(){
-  if(inspireDlg.open) return;
+function enterInspire(){ // called by showPage, once the page is visible
   const st = inspire;
   if(inspireStale && st.region){ inspireStale = false; resetInspire(st.region); } // your services changed: new picks
   inspireStale = false;
   if(!st.region) { st.region = homeRegion; paintInspireCountry(); }
   else if(!st.manual && st.region !== homeRegion) resetInspire(homeRegion);
-  inspireDlg.showModal();
-  inspireDlg.focus();
-  history.pushState({insp:1}, "");
   if(!st.deck.length && !st.loading) fillDeck();
   else if(!prefersReducedMotion()) st.deck.forEach(d => { d.node.classList.remove("deal"); void d.node.offsetWidth; d.node.classList.add("deal"); });
   updateInspireUI();
@@ -2983,19 +2974,13 @@ function openInspire(){
   let swiped = false; try{ swiped = !!localStorage.getItem("swiped"); }catch{}
   const top = st.deck[0];
   if(top && !swiped && !prefersReducedMotion()) setTimeout(() => {
-    if(inspireDlg.open && !grab && st.deck[0] === top)
+    if(inspireOpen() && !document.querySelector("dialog[open]") && !grab && st.deck[0] === top)
       top.node.animate([{transform:"translateX(0) rotate(0)"}, {transform:"translateX(38px) rotate(4deg)", offset:.3}, {transform:"translateX(-38px) rotate(-4deg)", offset:.7}, {transform:"translateX(0) rotate(0)"}], {duration:1100, easing:"ease-in-out"});
   }, 1000);
 }
-inspireDlg.addEventListener("close", () => {
-  closeMenu();
-  grab = null; deckEl.classList.remove("dragging"); dragProgress(0);
-  if(history.state && history.state.insp) history.back();
-});
-wireDrawer(inspireDlg, $("closeInspire"));
-enableDragClose(inspireDlg, deckEl, () => grab); // swiping down anywhere closes it, like the other drawers
-// Nothing in this overlay scrolls, so a touch never scrolls the page behind it (the country menu may scroll itself).
-inspireDlg.addEventListener("touchmove", e => { if(!e.target.closest(".menu")) e.preventDefault(); }, {passive:false});
+function leaveInspire(){ grab = null; deckEl.classList.remove("dragging"); dragProgress(0); }
+// Nothing on this page scrolls, so a touch never moves the page (the country menu may scroll itself).
+inspirePage.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
 
 /* ================= For you: the Interests tab ================= */
 // Your streaming services, then what the app has learned, as pills. Tap a pill for More, Normal or Remove; "Add" adds genres or
@@ -3545,9 +3530,9 @@ function goHome(){
 }
 
 /* ================= Pages and the tab bar ================= */
-// Home, Browse and For you are three pages in one document. The address shows the page (#browse, #you), without adding history
+// Home, Browse, Inspire and For you are four pages in one document. The address shows the page (#browse, #inspire, #you), without adding history
 // entries, so Back keeps closing drawers as before. Each page remembers where you had scrolled to.
-const PAGES = {home:"pgHome", browse:"pgBrowse", you:"pgYou"}, EYEBROW = {home:"Find a movie", browse:"Browse", you:"For you"};
+const PAGES = {home:"pgHome", browse:"pgBrowse", inspire:"inspire", you:"pgYou"}, EYEBROW = {home:"Find a movie", browse:"Browse", inspire:"Get inspired", you:"For you"};
 let page = "home";
 const pageScroll = {};
 function showPage(p){
@@ -3556,12 +3541,15 @@ function showPage(p){
   pageScroll[page] = scrollY;
   closeMenu();
   for(const [k, id] of Object.entries(PAGES)) $(id).hidden = k !== p;
+  if(page === "inspire") leaveInspire();
   page = p;
+  document.documentElement.classList.toggle("on-inspire", p === "inspire");
   $("eyebrow").textContent = EYEBROW[p];
   document.querySelectorAll("#tabbar .tab").forEach(t => { if(t.dataset.p === p) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
   ghost = null;
   if(p === "you") renderLib();
   if(p === "home" && interestsDirty) updateInterestRow();
+  if(p === "inspire") enterInspire();
   if(p === "browse" && !gridStarted) loadGrid(); // the grid waits until Browse is first opened
   history.replaceState(history.state, "", p === "home" ? location.pathname + location.search : "#" + p);
   scrollTo({top:pageScroll[p] || 0, behavior:"instant"});
@@ -3599,6 +3587,7 @@ function measureBar(){ // the bar's own width, so it can shrink from it and grow
   root.style.setProperty("--barw", Math.ceil(bar.getBoundingClientRect().width) + "px"); bar.offsetWidth; bar.style.transition = "";
 }
 measureBar(); document.fonts?.ready.then(measureBar);
+matchMedia("(max-width:400px)").addEventListener("change", measureBar); // the tabs are narrower on small screens
 const typing = () => document.activeElement === $("q");
 const searching = () => layerOn || (page === "home" && $("home").hidden);
 const hideHome = () => { if(!layerOn) $("home").hidden = true; }; // in the layer the page behind it stays as it is
@@ -3643,7 +3632,7 @@ shut.onclick = closeSearch;
 
 /* ================= Search button ================= */
 // The gold button next to the bottom bar opens search as a layer over the page you are on. There is one search: the field and its
-// results move from Home into the layer and back. The button shows on Browse and For you, and on Home once the field is out of view.
+// results move from Home into the layer and back. The button shows on Browse, Inspire and For you, and on Home once the field is out of view.
 let layerOn = false, fieldInView = true, layerEnd = null;
 const layer = $("slayer"), layerIn = layer.firstChild, sback = $("sback"), sslot = $("sslot"), sbox = sslot.querySelector(".sbox"), mainEl = document.querySelector("main");
 const EASE = "cubic-bezier(.3,.85,.25,1)";
